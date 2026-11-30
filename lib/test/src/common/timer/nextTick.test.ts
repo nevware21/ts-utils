@@ -12,9 +12,10 @@ import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { scheduleMicrotask, setMicroTaskFallbackOptions } from "../../../../src/timer/microtask";
 import { getProcessNextTick, hasProcessNextTick, scheduleNextTick, setNextTickFallbackOptions } from "../../../../src/timer/nextTick";
 import { _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
-import { scheduleTimeout } from "../../../../src/timer/timeout";
+import { scheduleTimeout, setTimeoutOverrides } from "../../../../src/timer/timeout";
 import { _clearTaskQueues } from "../../../../src/timer/microtasks/taskQueue";
 import { _resetSharedTimer } from "../../../../src/timer/microtasks/timerQueue";
+import { ITimerHandler } from "../../../../src/timer/handler";
 
 describe("nextTick tests", () => {
     let orgProcess: any;
@@ -49,6 +50,7 @@ describe("nextTick tests", () => {
         _clearTaskQueues();
         _resetSharedTimer();
         _resetMicrotaskQueueFns();
+        setTimeoutOverrides();
         setMicroTaskFallbackOptions();
         setNextTickFallbackOptions();
         setBypassLazyCache(false);
@@ -482,6 +484,58 @@ describe("nextTick tests", () => {
         }, 10);
     });
 
+    it("runs a callback whose request runs the timer-queue fallback at once, and doesn't throw the error of another nextTick which that run runs before it", () => {
+        let theGlobal: any = getGlobal();
+        let events: string[] = [];
+
+        theGlobal.process = {
+            version: orgProcess && orgProcess.version,
+            versions: orgProcess && orgProcess.versions,
+            nextTick: null
+        };
+        theGlobal.queueMicrotask = null;
+
+        // The override runs the callback at once (eg. a test shim), so the queue is run (and a nextTick's error,
+        // which is reported with a timeout, is thrown by the override) while a callback is being queued
+        setTimeoutOverrides([
+            (function (callback: () => void) {
+                callback();
+                return 1;
+            }) as any,
+            function () {
+                // Nothing is pending
+            }
+        ]);
+
+        // A runs inside the call which queued it, so its error (which stops the run) is thrown by that call
+        assert.throws(() => scheduleNextTick(() => {
+            events.push("A");
+
+            // Queued while the queue is run, so it is left queued when A's error stops the run
+            scheduleNextTick(() => {
+                events.push("C");
+                throw new Error("C failed");
+            }, {
+                useTimeout: true
+            });
+
+            throw new Error("A failed");
+        }, {
+            useTimeout: true
+        }), Error, "A failed");
+
+        // Its request resumes the run, which runs C (whose error is its own, so it doesn't stop the run or make this
+        // call throw) and then B
+        let handler = scheduleNextTick(() => {
+            events.push("B");
+        }, {
+            useTimeout: true
+        });
+
+        assert.deepEqual(events, ["A", "C", "B"], "B ran when the run resumed, after C");
+        assert.equal(handler.enabled, false, "B has run");
+    });
+
     it("supports callback arguments via custom fallback scheduling function", (done) => {
         let theGlobal: any = getGlobal();
         let scheduleCalls = 0;
@@ -756,6 +810,276 @@ describe("nextTick tests", () => {
         assert.isOk(thrown, "Expected an error when maxQueuedTasks is exceeded");
         assert.equal(thrown && thrown.name, "RangeError", "Expected a RangeError");
         assert.equal(thrown && thrown.message, "scheduleNextTick() queue depth exceeded [2]", "Expected Node-like nextTick depth error message");
+    });
+
+    describe("without process.nextTick or queueMicrotask, with the fallback queue's maxQueuedTasks or a custom scheduleFn", () => {
+        let flushes: Array<() => void>;
+        let events: string[];
+
+        beforeEach(() => {
+            let theGlobal: any = getGlobal();
+            flushes = [];
+            events = [];
+            theGlobal.process = {
+                version: orgProcess && orgProcess.version,
+                versions: orgProcess && orgProcess.versions,
+                nextTick: null
+            };
+            theGlobal.queueMicrotask = null;
+
+            // The queue is flushed when the test runs the captured callback
+            theGlobal.Promise = {
+                resolve: () => ({
+                    then: (flushFn: () => void) => {
+                        flushes.push(flushFn);
+                    }
+                })
+            };
+        });
+
+        it("a refresh() of a pending callback when the queue is full replaces it (the callback it replaces isn't counted)", () => {
+            let first = scheduleNextTick(() => {
+                events.push("first");
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            scheduleNextTick(() => {
+                events.push("second");
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            first.refresh();
+            assert.equal(first.enabled, true, "The refreshed callback is pending");
+
+            flushes[0]();
+            assert.deepEqual(events, ["second", "first"], "Each callback ran once, the refreshed one after the other");
+            assert.equal(first.enabled, false, "The refreshed callback has run");
+        });
+
+        it("a cancelled callback isn't counted against maxQueuedTasks", () => {
+            scheduleNextTick(() => {
+                events.push("cancelled-1");
+            }, {
+                maxQueuedTasks: 2
+            }).cancel();
+
+            scheduleNextTick(() => {
+                events.push("cancelled-2");
+            }, {
+                maxQueuedTasks: 2
+            }).cancel();
+
+            let third = scheduleNextTick(() => {
+                events.push("third");
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            assert.equal(third.enabled, true, "The callback is pending");
+            flushes[0]();
+            assert.deepEqual(events, ["third"], "Only the callback which wasn't cancelled ran");
+        });
+
+        it("a refresh() which can't be scheduled (the scheduleFn throws) keeps the pending callback", () => {
+            let queued: Array<() => void> = [];
+            let calls = 0;
+            let handler = scheduleNextTick(() => {
+                events.push("pending");
+            }, {
+                scheduleFn: (callback: () => void) => {
+                    if (calls++) {
+                        throw new RangeError("full");
+                    }
+
+                    queued.push(callback);
+                    return true;
+                }
+            });
+
+            assert.throws(() => handler.refresh(), RangeError, "full");
+            assert.equal(handler.enabled, true, "The callback which was pending is still pending");
+
+            queued[0]();
+            assert.deepEqual(events, ["pending"], "The pending callback ran");
+            assert.equal(handler.enabled, false, "The callback has run");
+        });
+
+        it("a refresh() which a full queue rejects keeps the pending callback (eg. other callbacks were queued with a higher limit)", () => {
+            let handler = scheduleNextTick(() => {
+                events.push("pending");
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            scheduleNextTick(() => {
+                events.push("other-1");
+            }, {
+                maxQueuedTasks: 10
+            });
+
+            scheduleNextTick(() => {
+                events.push("other-2");
+            }, {
+                maxQueuedTasks: 10
+            });
+
+            assert.throws(() => handler.refresh(), RangeError);
+            assert.equal(handler.enabled, true, "The callback which was pending is still pending");
+
+            flushes[0]();
+            assert.deepEqual(events, ["pending", "other-1", "other-2"], "The pending callback still ran");
+            assert.equal(handler.enabled, false, "The callback has run");
+        });
+
+        it("a refresh() whose scheduleFn runs the callback and then throws runs it once", () => {
+            let queued: Array<() => void> = [];
+            let calls = 0;
+            let handler = scheduleNextTick(() => {
+                events.push("ran");
+            }, {
+                scheduleFn: (callback: () => void) => {
+                    if (calls++) {
+                        // Runs the new callback, and then fails
+                        callback();
+                        throw new Error("failed after running it");
+                    }
+
+                    queued.push(callback);
+                    return true;
+                }
+            });
+
+            assert.throws(() => handler.refresh(), Error, "failed after running it");
+            assert.deepEqual(events, ["ran"], "The callback of the refresh() ran");
+            assert.equal(handler.enabled, false, "The callback has run");
+
+            queued[0]();
+            assert.deepEqual(events, ["ran"], "The callback which the refresh() replaced didn't run as well");
+        });
+
+        it("a maxQueuedTasks which isn't a number (eg. NaN) throws a RangeError, as it did before", () => {
+            assert.throws(() => scheduleNextTick(() => {
+                events.push("queued");
+            }, {
+                maxQueuedTasks: NaN
+            }), RangeError);
+
+            assert.deepEqual(flushes, [], "Nothing was queued");
+        });
+
+        it("a refresh() by a running callback, which a cancelled callback makes room for in a full queue, doesn't skip the pending callbacks", () => {
+            let third: ITimerHandler;
+            let first = scheduleNextTick(() => {
+                events.push("first");
+                if (events.length === 1) {
+                    // The queue is full, so the cancelled callback is removed (and only it, as the running callback
+                    // which this refresh() replaces has already run)
+                    third.cancel();
+                    first.refresh();
+                }
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            scheduleNextTick(() => {
+                events.push("second");
+            }, {
+                maxQueuedTasks: 2
+            });
+
+            third = scheduleNextTick(() => {
+                events.push("third");
+            }, {
+                maxQueuedTasks: 10
+            });
+
+            flushes[0]();
+            assert.deepEqual(events, ["first", "second", "first"], "The pending callback ran, then the refreshed one");
+            assert.equal(first.enabled, false, "The refreshed callback has run");
+        });
+
+        it("a cancel() made by the scheduleFn of a refresh() which then throws stops the pending callback", () => {
+            let queued: Array<() => void> = [];
+            let calls = 0;
+            let handler: ITimerHandler;
+            handler = scheduleNextTick(() => {
+                events.push("pending");
+            }, {
+                scheduleFn: (callback: () => void) => {
+                    if (calls++) {
+                        handler.cancel();
+                        throw new Error("failed after cancelling");
+                    }
+
+                    queued.push(callback);
+                    return true;
+                }
+            });
+
+            assert.throws(() => handler.refresh(), Error, "failed after cancelling");
+            assert.equal(handler.enabled, false, "The handler was cancelled");
+
+            queued[0]();
+            assert.deepEqual(events, [], "The cancelled callback didn't run");
+        });
+
+        it("a cancel() made by the scheduleFn of a refresh() stops its callback", () => {
+            let queued: Array<() => void> = [];
+            let calls = 0;
+            let handler: ITimerHandler;
+            handler = scheduleNextTick(() => {
+                events.push("ran");
+            }, {
+                scheduleFn: (callback: () => void) => {
+                    queued.push(callback);
+                    if (calls++) {
+                        handler.cancel();
+                    }
+
+                    return true;
+                }
+            });
+
+            handler.refresh();
+            assert.equal(handler.enabled, false, "The handler was cancelled");
+
+            queued.forEach((callback) => {
+                callback();
+            });
+
+            assert.deepEqual(events, [], "The cancelled callbacks didn't run");
+        });
+
+        it("a cancel() made by the scheduleFn of a refresh() of a cancelled callback stops its callback", () => {
+            let queued: Array<() => void> = [];
+            let cancelIt = false;
+            let handler: ITimerHandler;
+            handler = scheduleNextTick(() => {
+                events.push("ran");
+            }, {
+                scheduleFn: (callback: () => void) => {
+                    queued.push(callback);
+                    if (cancelIt) {
+                        handler.cancel();
+                    }
+
+                    return true;
+                }
+            });
+
+            handler.cancel();
+            cancelIt = true;
+            handler.refresh();
+            assert.equal(handler.enabled, false, "The handler was cancelled");
+
+            queued.forEach((callback) => {
+                callback();
+            });
+
+            assert.deepEqual(events, [], "The cancelled callbacks didn't run");
+        });
     });
 
     it("only counts the pending callbacks against maxQueuedTasks, so a callback can schedule another", (done) => {

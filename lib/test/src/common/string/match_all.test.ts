@@ -10,7 +10,7 @@ import { assert } from "@nevware21/tripwire-chai";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { polyStrMatchAll, strMatchAll } from "../../../../src/string/match_all";
 import { getKnownSymbol, hasSymbol } from "../../../../src/symbol/symbol";
-import { _initTestHooks, setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
 import { iterForOf } from "../../../../src/iterator/forOf";
 import { getGlobal } from "../../../../src/helpers/environment";
@@ -36,7 +36,6 @@ function _withoutMatchAll<T>(noFlags: boolean, callback: () => T): T {
         }
     });
 
-    _initTestHooks();
     setBypassLazyCache(true);
     try {
         orgSymbol && (theGlobal.Symbol = stubSymbol);

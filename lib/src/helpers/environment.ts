@@ -8,10 +8,10 @@
 
 import { NULL_VALUE, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalValue } from "../internal/global";
-import { ILazyValue, _initTestHooks, getLazy } from "./lazy";
+import { _globalLazyTestHooks, getLazy } from "./lazy";
 import { ICachedValue, createCachedValue } from "./cache";
 import { safe } from "./safe";
-import { ScheduleMicrotaskFn } from "./types";
+import { ILazyValue, ScheduleMicrotaskFn } from "./types";
 
 const WINDOW = "window";
 
@@ -31,7 +31,7 @@ let _cachedGlobal: ICachedValue<Window>;
 export function _getGlobalInstFn<T>(getFn: (...args: unknown[]) => T, theArgs?: unknown[]): () => T | null | undefined {
     let cachedValue: ICachedValue<T>;
     return function() {
-        if (_initTestHooks().lzy || !cachedValue) {
+        if (_globalLazyTestHooks.v.lzy || !cachedValue) {
             cachedValue = createCachedValue(safe(getFn, theArgs).v);
         }
         
@@ -89,7 +89,7 @@ export function lazySafeGetInst<T>(name: string | number | symbol) : ILazyValue<
  * cause the cached global to be reset.
  */
 export function getGlobal(useCached?: boolean): Window {
-    if (_initTestHooks().lzy || !_cachedGlobal || useCached === false) {
+    if (_globalLazyTestHooks.v.lzy || !_cachedGlobal || useCached === false) {
         _cachedGlobal = createCachedValue(safe(_getGlobalValue).v || NULL_VALUE);
     }
 

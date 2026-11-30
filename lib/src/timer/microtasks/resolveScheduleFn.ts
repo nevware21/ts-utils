@@ -6,10 +6,20 @@
  * Licensed under the MIT license.
  */
 
-import { isStrictUndefined } from "../../helpers/base";
+import { isFunction, isStrictUndefined } from "../../helpers/base";
+import { createCachedValue, ICachedValue } from "../../helpers/cache";
+import { getInst } from "../../helpers/environment";
+import { _globalLazyTestHooks } from "../../helpers/lazy";
 import { ScheduleMicrotaskFn } from "../../helpers/types";
-import { _getPromiseQueueFn } from "./promiseQueue";
-import { _eTaskQueueType } from "./taskQueue";
+import { UNDEF_VALUE } from "../../internal/constants";
+import { _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner, _resetRunner } from "./taskQueue";
+
+let _promiseCls: ICachedValue<PromiseConstructor | undefined>;
+const _promiseRunner: _IQueueRunner<PromiseConstructor> = {
+    r: (promiseCls, flushFn) => {
+        promiseCls.resolve().then(flushFn);
+    }
+};
 
 /**
  * @internal
@@ -37,8 +47,24 @@ export function _resolveScheduleFn(options: _IFallbackScheduleOptions | undefine
             ? options.useTimeout
             : (defaultOptions && defaultOptions.useTimeout));
         if (usePromise) {
-            // Use the Promise based fallback if available, otherwise use setTimeout
-            resolvedFn = _getPromiseQueueFn(taskQueueType);
+            // Use the Promise based fallback if available, otherwise use setTimeout. The global Promise is re-resolved
+            // when the lazy bypass flag is active (e.g. during tests) so that changes to the global Promise are
+            // reflected
+            if (_globalLazyTestHooks.v.lzy || !_promiseCls) {
+                let promClass = getInst<PromiseConstructor>("Promise");
+                if (promClass && isFunction(promClass.resolve)) {
+                    _promiseCls = createCachedValue(promClass);
+                    _promiseRunner.f = UNDEF_VALUE;
+                } else {
+                    // Clear stale Promise cache when Promise is unavailable or invalid so callers can
+                    // reliably fall back to timer-backed scheduling.
+                    _promiseCls = UNDEF_VALUE;
+                    _resetRunner(_promiseRunner);
+                }
+            }
+
+            // The Promise class is only cached when it's available
+            resolvedFn = _promiseCls ? _getRunnerQueueFn(_promiseRunner, _promiseCls.v, taskQueueType) : UNDEF_VALUE;
         }
     }
 

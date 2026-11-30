@@ -7,7 +7,8 @@
  */
 
 import { utcNow } from "../helpers/date";
-import { getLazy, ILazyValue } from "../helpers/lazy";
+import { getLazy } from "../helpers/lazy";
+import { ILazyValue } from "../helpers/types";
 import { mathRandom } from "../math/random";
 import { LENGTH } from "./constants";
 

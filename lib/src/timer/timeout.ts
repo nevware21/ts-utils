@@ -11,7 +11,7 @@ import { isArray, isFunction } from "../helpers/base";
 import { ClearTimeoutOverrideFn, TimeoutOverrideFn, TimeoutOverrideFuncs } from "../helpers/types";
 import { ArrSlice, CALL, LENGTH, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalConfig } from "../internal/global";
-import { ITimerHandler, _createTimerHandler } from "./handler";
+import { ITimerHandler, _createTimerHandler, _TimerHandler } from "./handler";
 
 export { ClearTimeoutOverrideFn, TimeoutOverrideFn, TimeoutOverrideFuncs };
 
@@ -35,12 +35,16 @@ function _getOverrides(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs | un
 }
 
 /**
- * Returns the override function to use: the given one, else the package instance override, else the global override
- * (at idx of the global [setTimeout, clearTimeout] pair). The caller falls back to the native function, which is only
- * read when there is no override, as a runtime may not define it (and only supply the overrides).
+ * @internal
+ * Returns the setTimeout (idx 0) or the clearTimeout (idx 1) which a timer started now uses: the given override, else
+ * the package instance override, else the global override (at idx of the global [setTimeout, clearTimeout] pair), else
+ * the native function, which is only read when there is no override, as a runtime may not define it (and only supply
+ * the overrides)
+ * @param idx - 0 for the setTimeout, 1 for the clearTimeout
+ * @param theFn - The timer's own override, if any
  */
-function _resolveFn<F>(theFn: F, packageFn: F | undefined, idx: number): F | undefined {
-    let result = isFunction(theFn) ? theFn : packageFn;
+export function _getTimeoutFn(idx: number, theFn?: TimeoutOverrideFn | ClearTimeoutOverrideFn): any {
+    let result = isFunction(theFn) ? theFn : (idx ? _clearTimeoutFn : _setTimeoutFn);
     if (!result) {
         // Get global timeout overrides if available
         let globalOverrides = _getGlobalConfig().tmOut;
@@ -49,7 +53,7 @@ function _resolveFn<F>(theFn: F, packageFn: F | undefined, idx: number): F | und
         }
     }
 
-    return result;
+    return result || (idx ? clearTimeout : setTimeout);
 }
 
 /**
@@ -58,73 +62,37 @@ function _resolveFn<F>(theFn: F, packageFn: F | undefined, idx: number): F | und
  * Creates the timer handler, the callers MUST pass a copy of their arguments (not the arguments object itself)
  * as the callback (`theArgs[0]`) is replaced with a wrapper and the arguments are kept and reused by `refresh()`
  * after the callers have returned.
+ * @param internal - The timer of the fallback microtask queues, whose start isn't a call (see _refreshingHandler)
  */
-function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, theArgs: any[]): ITimerHandler {
+export function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, theArgs: any[], internal?: any): ITimerHandler {
     let overrides = _getOverrides(overrideFn, UNDEF_VALUE);
 
     // Use package instance override functions if provided and no specific override was given
     // If no package overrides, try global overrides before falling back to native functions
-    let setFn = _resolveFn(overrides[0], _setTimeoutFn, 0) || setTimeout;
-    let clearFn = _resolveFn(overrides[1], _clearTimeoutFn, 1) || clearTimeout;
+    let setFn = _getTimeoutFn(0, overrides[0]);
+    let clearFn = _getTimeoutFn(1, overrides[1]);
 
     let timerFn = theArgs[0];
-    let starts = 0;
-    let starting = 0;
     theArgs[0] = function () {
-        let started = starts;
-        let cancelled: boolean | undefined;
-
-        // Microtask fallback hook for environments without native queueMicrotask support, this allows us to
-        // simulate the running of microtasks before standard timeouts.
-        try {
-            if (_microtaskCallback) {
-                // While a setTimeout override runs the callback synchronously the handler still has the previous
-                // (cleared) timer, which isn't the timer being run
-                let enabled = !starting && handler.h.enabled;
-
-                // Run any pending microtasks before running the timeout callback to allow any microtasks
-                // scheduled within the callback to run before the next timeout.
-                _runMicrotasks();
-
-                // Like a native microtask (which runs before the timer), a microtask which leaves the timer
-                // cancelled stops the callback
-                cancelled = enabled && !handler.h.enabled;
-            }
-        } finally {
-            // The timer has run, a timer started by a microtask (run above) is kept
-            handler.dn(started !== starts);
-        }
-
         // Pass this callbacks arguments directly (apply accepts any array-like), this function has no named
         // parameters and the arguments are not modified, so there is no need to slice them into a new array
-        !cancelled && fnApply(timerFn, UNDEF_VALUE, arguments);
+        _timerCallback(handler, true, timerFn, UNDEF_VALUE, arguments);
     };
 
     // The timer is started after the handler is assigned (rather than by _createTimerHandler()), as a setTimeout
-    // override may call the callback synchronously, which uses the handler
+    // override may call the callback synchronously, which uses the handler. When the callback is run synchronously
+    // (handler.dn()) the handler ignores the returned id, so it isn't enabled unless the callback (or a microtask run
+    // before it) started the timer again
     let handler = _createTimerHandler((timerId?: any) => {
         if (timerId && timerId.refresh) {
             timerId.refresh();
         } else {
-            timerId && fnApply(clearFn, UNDEF_VALUE, [ timerId ]);
-
-            // When the callback is run synchronously (handler.dn()) the handler ignores the returned id, so it isn't enabled.
-            // The starts in progress are counted (rather than a flag), as the override may first run another callback which
-            // starts this timer again (a nested start), and the count is restored when the setTimeout throws
-            starting++;
-            try {
-                timerId = fnApply(setFn, UNDEF_VALUE, theArgs);
-            } finally {
-                starting--;
-            }
+            timerId && clearFn(timerId);
+            timerId = fnApply(setFn, UNDEF_VALUE, theArgs);
         }
 
-        // Counted once the timer has been started (so not when the setTimeout throws)
-        starts++;
         return timerId;
-    }, function (timerId: any) {
-        fnApply(clearFn, UNDEF_VALUE, [ timerId ]);
-    });
+    }, clearFn, internal);
 
     startTimer && handler.h.refresh();
 
@@ -134,29 +102,50 @@ function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverrideFn |
 /**
  * @internal
  * @ignore
- * Runs the pending fallback microtasks (when there is no native queueMicrotask), which is done before the callback of a
- * timeout or an interval so (like native microtasks) they run before a timer which was started before them.
+ * Runs the callback of a timeout or an interval after the pending fallback microtasks (when a fallback queue has set
+ * the microtask callback, the timer-backed queue or a Promise / queueMicrotask runner whose implementation threw, see
+ * _ensureSharedTimer()), so (like native microtasks) they run before a timer which was started before them. Like a
+ * native microtask which runs before the timer, a microtask which cancels or refreshes the timer stops this call (a
+ * refreshed timer calls the callback when it is next due). Like a native microtask's error, which doesn't stop the
+ * timer, an error thrown by running them (when a microtask's error couldn't be reported) doesn't stop the callback,
+ * the error is thrown after it (unless the callback throws too, whose error then replaces it). A microtask which runs
+ * inside a call of other code doesn't throw it (eg. when a setTimeout override runs the timer at once while
+ * scheduleTimeout() starts it, see _runMicroTask()).
+ * @param handler - The timer's handler
+ * @param done - The timer is done once it has run (a timeout), a timer started by a microtask is then kept
+ * @param timerFn - The callback
+ * @param thisArg - The this of the callback
+ * @param args - The arguments of the callback
  */
-export function _runMicrotasks(): void {
+export function _timerCallback(handler: _TimerHandler, done: boolean, timerFn: any, thisArg: any, args: IArguments): void {
     let microTasksFn = _microtaskCallback;
-    if (microTasksFn) {
-        _microtaskCallback = UNDEF_VALUE;
-        microTasksFn();
+    let ops = handler.c();
+    let changed: boolean;
+
+    try {
+        if (microTasksFn) {
+            _microtaskCallback = UNDEF_VALUE;
+            microTasksFn();
+        }
+    } finally {
+        changed = ops !== handler.c();
+        done && handler.dn(changed);
+        !changed && fnApply(timerFn, thisArg, args);
     }
 }
 
 /**
  * @internal
  * Internal function to set the microtask callback used by the microtask scheduling functions, this is used as
- * a hook to allow the timeout implementation to run any pending microtasks before running a timeout callback
+ * a hook to allow the timeout implementation to run any pending microtasks before running a timeout callback. It is
+ * only set by the fallback queues' shared timer (with the function which flushes the queues), so it is set without a
+ * check
  * @since 0.15.0
  * @param queueFn - The function to be called to flush the microtask queue, this will be set by the microtask
  * scheduling functions when they need to schedule a flush of the microtask queue
  */
-export function _setMicrotaskCallback(queueFn: (() => void) | undefined): void {
-    if (!_microtaskCallback && isFunction(queueFn)) {
-        _microtaskCallback = queueFn;
-    }
+export function _setMicrotaskCallback(queueFn: () => void): void {
+    _microtaskCallback = queueFn;
 }
 
 /**
@@ -275,7 +264,7 @@ export function setTimeoutOverrides(overrideFn?: TimeoutOverrideFn | TimeoutOver
  */
 export function setGlobalTimeoutOverrides(overrideFn?: TimeoutOverrideFn | TimeoutOverrideFuncs): void {
     // Set the global timeout overrides, or reset them when no override is provided
-    _getGlobalConfig().tmOut = overrideFn ? _getOverrides(overrideFn, null) : undefined;
+    _getGlobalConfig().tmOut = overrideFn ? _getOverrides(overrideFn, null) : UNDEF_VALUE;
 }
 
 /**

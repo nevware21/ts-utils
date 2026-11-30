@@ -80,7 +80,7 @@ export {
 } from "./helpers/encode";
 export { deepExtend, objExtend } from "./helpers/extend";
 export { getValueByKey, setValueByKey, getValueByIter, setValueByIter } from "./helpers/get_set_value";
-export { ILazyValue, getLazy, setBypassLazyCache, getWritableLazy } from "./helpers/lazy";
+export { getLazy, setBypassLazyCache, getWritableLazy } from "./helpers/lazy";
 export { IGetLength, IGetLength as GetLengthImpl, getLength } from "./helpers/length";
 export { getIntValue, isInteger, isIntegerInRange, isFiniteNumber } from "./helpers/number";
 export { getPerformance, hasPerformance, elapsedTime, perfNow } from "./helpers/perf";
@@ -90,6 +90,7 @@ export { safeGet } from "./helpers/safe_get";
 export { safeGetLazy, safeGetWritableLazy, safeGetDeferred, safeGetWritableDeferred } from "./helpers/safe_lazy";
 export { throwError, throwTypeError, throwRangeError } from "./helpers/throw";
 export {
+    ILazyValue,
     ReadonlyRecord, Mutable, ValueOf, NonEmptyArray,
     ScheduleMicrotaskFn, MicrotaskFn, IAsyncGeneratorFunction
 } from "./helpers/types";
