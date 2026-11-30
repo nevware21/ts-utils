@@ -2,7 +2,7 @@
   {
     "name": "es5-full",
     "path": "lib/dist/es5/mod/ts-utils.js",
-    "limit": "42.75 kb",
+    "limit": "43 kb",
     "brotli": false,
     "running": false
   },
@@ -75,7 +75,7 @@
   {
     "name": "es5-strEndsWith",
     "path": "lib/dist/es5/mod/ts-utils.js",
-    "limit": "900 b",
+    "limit": "950 b",
     "import": "{ strEndsWith }",
     "gzip": true,
     "running": false

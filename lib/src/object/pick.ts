@@ -16,7 +16,9 @@ import { _objPropertyIsEnumerable } from "./property_is_enumerable";
 
 /**
  * Creates a new object composed of the picked enumerable own properties of `source`.
- * Only keys present in the `keys` array are included in the returned object.
+ * Only keys present in the `keys` array are included in the returned object, and (like
+ * {@link https://nevware21.github.io/ts-utils/typedoc/functions/objOmit.html | objOmit}) a property whose getter throws
+ * is skipped (since 0.20.0, it threw).
  * @since 0.14.0
  * @group Object
  * @typeParam T - The type of the source object
@@ -47,7 +49,16 @@ export function objPick<T>(source: T, keys: ArrayLike<PropertyKey>): Partial<T> 
     if (source && isArrayLike(keys)) {
         arrForEach(keys, (key) => {
             if (objHasOwn(source, key) && _objPropertyIsEnumerable(source, key)) {
-                (result as any)[key] = (source as any)[key];
+                let value: any;
+                try {
+                    value = (source as any)[key];
+                } catch (e) {
+                    // A property whose getter throws is skipped, like objOmit (which reads the values with
+                    // forEachOwnKey)
+                    return;
+                }
+
+                (result as any)[key] = value;
             }
         });
     }
