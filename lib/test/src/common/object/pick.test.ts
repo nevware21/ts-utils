@@ -84,6 +84,34 @@ describe("object pick utilities", () => {
             assert.equal((result as any).visible, 2);
             assert.isFalse("hidden" in result);
         });
+
+        it("should skip a picked property whose getter throws, like objOmit", () => {
+            const obj: any = {
+                a: 1,
+                get b(): number {
+                    throw new Error("getter b");
+                },
+                c: 3
+            };
+
+            const result: any = objPick(obj, ["a", "b", "c"]);
+            assert.deepEqual(result, { a: 1, c: 3 });
+            assert.isFalse("b" in result, "The property whose getter throws is skipped");
+
+            if (hasSymbol()) {
+                const sym = Symbol("s");
+                Object.defineProperty(obj, sym, {
+                    enumerable: true,
+                    get: () => {
+                        throw new Error("getter sym");
+                    }
+                });
+
+                const symResult: any = objPick(obj, ["a", sym]);
+                assert.deepEqual(symResult, { a: 1 });
+                assert.isFalse(sym in symResult, "The symbol property whose getter throws is skipped");
+            }
+        });
     });
 
     // ─── objOmit ────────────────────────────────────────────────────────────────
@@ -160,6 +188,20 @@ describe("object pick utilities", () => {
             assert.isFalse("a" in result);
             assert.equal(result[sym2], "symbol2");
             assert.isFalse(sym1 in result);
+        });
+
+        it("should skip a property whose getter throws", () => {
+            const obj: any = {
+                a: 1,
+                get b(): number {
+                    throw new Error("getter b");
+                },
+                c: 3
+            };
+
+            const result = objOmit(obj, ["c"]);
+            assert.deepEqual(result, { a: 1 });
+            assert.isFalse("b" in result, "The property whose getter throws is skipped");
         });
     });
 
