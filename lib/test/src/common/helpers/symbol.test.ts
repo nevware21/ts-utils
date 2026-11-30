@@ -10,7 +10,7 @@ import { assert } from "@nevware21/tripwire-chai";
 import { isUndefined } from "../../../../src/helpers/base";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { getInst } from "../../../../src/helpers/environment";
-import { _initTestHooks, setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { hasSymbol, getSymbol, getKnownSymbol, symbolKeyFor, symbolFor, newSymbol } from "../../../../src/symbol/symbol";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
 
@@ -131,7 +131,6 @@ describe("symbol helpers", () => {
         let _orgSymbol = Symbol;
         beforeEach(() => {
             _orgSymbol = Symbol;
-            _initTestHooks();
         });
 
         afterEach(() => {

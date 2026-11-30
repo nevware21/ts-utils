@@ -11,7 +11,7 @@ import { polyArrFind, polyArrFindIndex, polyArrFindLast, polyArrFindLastIndex, p
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { getKnownSymbol, hasSymbol } from "../../../../src/symbol/symbol";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
-import { _initTestHooks, setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { polyArrAt } from "../../../../src/array/at";
 import { polyArrFill } from "../../../../src/array/fill";
 import { polyArrWith } from "../../../../src/array/with";
@@ -996,7 +996,6 @@ describe("polyArrFrom with a String object", () => {
         let result: any;
 
         // Bypass the lazy cache, so the polyfills see that there is no Symbol
-        _initTestHooks();
         setBypassLazyCache(true);
         try {
             // eslint-disable-next-line no-global-assign
@@ -1021,7 +1020,6 @@ describe("polyArrFrom with a String object", () => {
         let result: any;
 
         // Bypass the lazy cache, so the polyfills see that there is no Symbol
-        _initTestHooks();
         setBypassLazyCache(true);
         try {
             // eslint-disable-next-line no-global-assign

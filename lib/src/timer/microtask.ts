@@ -14,7 +14,7 @@ import { _resolveScheduleFn } from "./microtasks/resolveScheduleFn";
 import { _eTaskQueueType } from "./microtasks/taskQueue";
 import { _addMicrotaskQueue } from "./microtasks/timerQueue";
 import { fnBindArgs } from "../funcs/fnBindArgs";
-import { LENGTH, UNDEF_VALUE } from "../internal/constants";
+import { UNDEF_VALUE } from "../internal/constants";
 import { MicrotaskFn, ScheduleMicrotaskFn } from "../helpers/types";
 
 let _defaultOptions: MicroTaskOptions | undefined;
@@ -74,11 +74,12 @@ export function setMicroTaskFallbackOptions(options?: MicroTaskOptions): void {
  * Schedules a callback to run in the microtask queue.
  *
  * It uses the native `queueMicrotask` when available, otherwise falls back to
- * `Promise.resolve().then(...)`, and if `Promise` is unavailable it falls back to
+ * `Promise.resolve().then(...)`, and if `Promise` is unavailable (or `Promise.resolve()` throws) it falls back to
  * `scheduleTimeout(..., 0)`. With the `scheduleTimeout` fallback the pending callbacks are also run just before the
  * callback of any timeout or interval created by this library (eg. {@link scheduleTimeout}, {@link createTimeout} or
  * {@link scheduleInterval}), so like native microtasks they run before a timer which was started before them (and one
- * which cancels that timer stops its callback), but not before a native `setTimeout()` / `setInterval()` callback.
+ * which cancels or refreshes that timer stops that call of its callback, a refreshed timer calls it when it is next
+ * due), but not before a native `setTimeout()` / `setInterval()` callback.
  * Unlike standard microtasks, this helper returns a cancellable `ITimerHandler`
  * so scheduled callbacks can be canceled before execution.
  * This provides consistent microtask scheduling behavior across all supported runtimes,
@@ -124,11 +125,12 @@ export function scheduleMicrotask(callback: () => void, options?: MicroTaskOptio
  * callback when it executes.
  *
  * It uses the native `queueMicrotask` when available, otherwise falls back to
- * `Promise.resolve().then(...)`, and if `Promise` is unavailable it falls back to
+ * `Promise.resolve().then(...)`, and if `Promise` is unavailable (or `Promise.resolve()` throws) it falls back to
  * `scheduleTimeout(..., 0)`. With the `scheduleTimeout` fallback the pending callbacks are also run just before the
  * callback of any timeout or interval created by this library (eg. {@link scheduleTimeout}, {@link createTimeout} or
  * {@link scheduleInterval}), so like native microtasks they run before a timer which was started before them (and one
- * which cancels that timer stops its callback), but not before a native `setTimeout()` / `setInterval()` callback.
+ * which cancels or refreshes that timer stops that call of its callback, a refreshed timer calls it when it is next
+ * due), but not before a native `setTimeout()` / `setInterval()` callback.
  * Unlike standard microtasks, this helper returns a cancellable `ITimerHandler`
  * so scheduled callbacks can be canceled before execution.
  * This provides consistent microtask scheduling behavior across all supported runtimes,
@@ -161,7 +163,8 @@ export function scheduleMicrotask<TArgs extends any[]>(callback: (...args: TArgs
     let callbackArgs: TArgs | undefined;
     let theOptions: MicroTaskOptions | undefined;
 
-    if (arguments[LENGTH] > 1 && argsOrOptions && isArray(argsOrOptions)) {
+    // The args are the second argument, so an array identifies them (no other check is needed)
+    if (isArray(argsOrOptions)) {
         callbackArgs = argsOrOptions as TArgs;
         theOptions = options;
     } else {

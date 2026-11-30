@@ -1,6 +1,6 @@
 import { assert } from "@nevware21/tripwire-chai";
 import { safeGetLazy, safeGetWritableLazy, safeGetDeferred, safeGetWritableDeferred } from "../../../../src/helpers/safe_lazy";
-import { ILazyValue } from "../../../../src/helpers/lazy";
+import { ILazyValue } from "../../../../src/helpers/types";
 import { ICachedValue } from "../../../../src/helpers/cache";
 
 describe("safeGetLazy", () => {

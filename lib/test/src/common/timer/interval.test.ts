@@ -9,6 +9,7 @@
 import * as sinon from "sinon";
 import { assert } from "@nevware21/tripwire-chai";
 import { scheduleInterval } from "../../../../src/timer/interval";
+import { getGlobal } from "../../../../src/helpers/environment";
 
 describe("interval tests", () => {
     let clock: sinon.SinonFakeTimers;
@@ -260,5 +261,162 @@ describe("scheduleInterval callback this", () => {
                 }
             }, 60);
         }, 20);
+    });
+});
+
+describe("scheduleInterval with a setInterval which runs the callback synchronously", () => {
+    let theGlobal: any;
+    let orgSetInterval: any;
+    let orgClearInterval: any;
+    let intervals: { [id: number]: () => void };
+    let nextId: number;
+    let runNow: boolean;
+
+    beforeEach(() => {
+        theGlobal = getGlobal();
+        orgSetInterval = theGlobal.setInterval;
+        orgClearInterval = theGlobal.clearInterval;
+        intervals = {};
+        nextId = 1;
+        runNow = false;
+
+        // A setInterval which runs the callback synchronously (before the id is returned) when runNow is set
+        theGlobal.setInterval = function (callback: () => void) {
+            let id = nextId++;
+            intervals[id] = callback;
+            if (runNow) {
+                runNow = false;
+                callback();
+            }
+
+            return id;
+        };
+
+        theGlobal.clearInterval = function (id: number) {
+            delete intervals[id];
+        };
+    });
+
+    afterEach(() => {
+        theGlobal.setInterval = orgSetInterval;
+        theGlobal.clearInterval = orgClearInterval;
+    });
+
+    it("keeps a cancel() made by the callback which its refresh() runs synchronously", () => {
+        let calls = 0;
+        let theInterval = scheduleInterval(() => {
+            calls++;
+            theInterval.cancel();
+        }, 10);
+
+        runNow = true;
+        theInterval.refresh();
+
+        assert.equal(calls, 1, "The callback was run synchronously");
+        assert.equal(theInterval.enabled, false, "The interval is cancelled");
+        assert.equal(Object.keys(intervals).length, 0, "The interval started by refresh() was cleared");
+    });
+
+    it("keeps a cancel() made by the callback which its refresh() runs synchronously, when it then throws to a setInterval which reports its error", () => {
+        let calls = 0;
+        let errors: string[] = [];
+        let syncSetInterval = theGlobal.setInterval;
+
+        // Like a host, the error of the callback is reported (rather than thrown by setInterval)
+        theGlobal.setInterval = function (callback: () => void) {
+            return syncSetInterval(function () {
+                try {
+                    callback();
+                } catch (e) {
+                    errors.push(e.message);
+                }
+            });
+        };
+
+        let theInterval = scheduleInterval(() => {
+            calls++;
+            theInterval.cancel();
+            throw new Error("callback failed");
+        }, 10);
+
+        runNow = true;
+        theInterval.refresh();
+
+        assert.deepEqual(errors, ["callback failed"], "The callback's error was reported");
+        assert.equal(calls, 1, "The callback was run synchronously");
+        assert.equal(theInterval.enabled, false, "The interval is cancelled");
+        assert.equal(Object.keys(intervals).length, 0, "The interval started by refresh() was cleared");
+    });
+
+    it("keeps the interval of a refresh() made by the callback which its refresh() runs synchronously, when it then throws to a setInterval which reports its error", () => {
+        let calls = 0;
+        let errors: string[] = [];
+        let syncSetInterval = theGlobal.setInterval;
+
+        // Like a host, the error of the callback is reported (rather than thrown by setInterval)
+        theGlobal.setInterval = function (callback: () => void) {
+            return syncSetInterval(function () {
+                try {
+                    callback();
+                } catch (e) {
+                    errors.push(e.message);
+                }
+            });
+        };
+
+        let theInterval = scheduleInterval(() => {
+            calls++;
+            if (calls === 1) {
+                // A nested start, whose setInterval doesn't run the callback
+                theInterval.refresh();
+                throw new Error("callback failed");
+            }
+        }, 10);
+
+        runNow = true;
+        theInterval.refresh();
+
+        assert.deepEqual(errors, ["callback failed"], "The callback's error was reported");
+        assert.equal(calls, 1, "The callback was run synchronously");
+        assert.equal(theInterval.enabled, true, "The interval is running");
+        assert.equal(Object.keys(intervals).length, 1, "Only the interval started by the callback's refresh() is running");
+        theInterval.cancel();
+        assert.equal(Object.keys(intervals).length, 0, "The interval was cleared");
+    });
+
+    it("keeps the interval of a refresh() made by the callback which its refresh() runs synchronously", () => {
+        let calls = 0;
+        let theInterval = scheduleInterval(() => {
+            calls++;
+            if (calls === 1) {
+                // A nested start, whose setInterval doesn't run the callback
+                theInterval.refresh();
+            }
+        }, 10);
+
+        runNow = true;
+        theInterval.refresh();
+
+        assert.equal(calls, 1, "The callback was run synchronously");
+        assert.equal(theInterval.enabled, true, "The interval is running");
+        assert.equal(Object.keys(intervals).length, 1, "Only the interval started by the callback's refresh() is running");
+        theInterval.cancel();
+        assert.equal(Object.keys(intervals).length, 0, "The interval was cleared");
+    });
+
+    it("keeps the new interval when the callback which its refresh() runs synchronously doesn't change it", () => {
+        let calls = 0;
+        let theInterval = scheduleInterval(() => {
+            calls++;
+        }, 10);
+
+        runNow = true;
+        theInterval.refresh();
+
+        assert.equal(calls, 1, "The callback was run synchronously");
+        assert.equal(theInterval.enabled, true, "The interval is running");
+        assert.equal(Object.keys(intervals).length, 1, "The interval started by refresh() is running");
+        theInterval.cancel();
+        assert.equal(Object.keys(intervals).length, 0, "The interval was cleared");
     });
 });

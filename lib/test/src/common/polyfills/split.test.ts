@@ -14,7 +14,7 @@ import { strSplit, strSymSplit } from "../../../../src/string/split";
 import { strSubstring } from "../../../../src/string/substring";
 import { getKnownSymbol, hasSymbol } from "../../../../src/symbol/symbol";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
-import { _initTestHooks, setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 
 describe("polyfill string split helpers", () => {
   
@@ -23,7 +23,6 @@ describe("polyfill string split helpers", () => {
         let _orgSymbol = Symbol;
         beforeEach(() => {
             _orgSymbol = Symbol;
-            _initTestHooks();
         });
     
         afterEach(() => {
@@ -276,7 +275,6 @@ describe("polyfill string split helpers", () => {
     function _withoutSymbol(cb: () => void) {
         const orgSymbol = Symbol;
 
-        _initTestHooks();
         setBypassLazyCache(true);
         try {
             // eslint-disable-next-line no-global-assign

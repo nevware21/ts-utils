@@ -15,7 +15,7 @@ import { _resolveScheduleFn } from "./microtasks/resolveScheduleFn";
 import { _addNextTickToQueue } from "./microtasks/timerQueue";
 import { _eTaskQueueType } from "./microtasks/taskQueue";
 import { fnBindArgs } from "../funcs/fnBindArgs";
-import { LENGTH, UNDEF_VALUE } from "../internal/constants";
+import { UNDEF_VALUE } from "../internal/constants";
 import { MicrotaskFn, ScheduleMicrotaskFn } from "../helpers/types";
 import { _getMicrotaskQueueFn } from "./microtasks/microtaskQueue";
 
@@ -44,10 +44,12 @@ export interface NextTickOptions {
     useTimeout?: boolean;
 
     /**
-     * The maximum number of queued nextTick callbacks that may be pending at once when using the fallback queues.
-     * When the limit is reached, scheduling throws a RangeError. A callback which has already run is not pending (so
-     * a callback which schedules another isn't limited by the callbacks run before it), while a cancelled callback
-     * is still counted until the queue is next run.
+     * The maximum number of queued nextTick callbacks that may be pending at once when using the fallback queues. A
+     * callback which has already run is not pending (so a callback which schedules another isn't limited by the
+     * callbacks run before it). When the limit is reached the callbacks which were cancelled (or replaced by a
+     * refresh()) aren't counted, and they are removed from the queue when the new callback fits (so a refresh() of a
+     * pending callback in a full queue replaces it), otherwise scheduling throws a RangeError (and a refresh() keeps
+     * the pending callback).
      */
     maxQueuedTasks?: number;
 }
@@ -138,7 +140,10 @@ export function hasProcessNextTick(): boolean {
  * When `scheduleFn` is provided, it is used before the Promise and timer-backed fallbacks, if
  * queueMicrotask is available it is used before all fallbacks.
  * When `useTimeout` is `true`, the timer-backed queue is used instead of the Promise fallback only
- * when native `process.nextTick` and `queueMicrotask` are unavailable.
+ * when native `process.nextTick` and `queueMicrotask` are unavailable. With the timer-backed queue (also used when
+ * `queueMicrotask()` or `Promise.resolve()` throws) the pending callbacks are also run just before the callback of any
+ * timeout or interval created by this library (eg. {@link scheduleTimeout} or {@link scheduleInterval}), like the
+ * {@link https://nevware21.github.io/ts-utils/typedoc/functions/scheduleMicrotask.html | scheduleMicrotask} fallback.
  * `maxQueuedTasks` controls the fallback queue depth limit; when omitted the fallback queue uses
  * the default limit (set via `setNextTickFallbackOptions`) or a Node-compatible default of 1000.
  * Setting/passing `maxQueuedTasks` to `0` disables the limit (for fallbacks only, the native
@@ -181,7 +186,10 @@ export function scheduleNextTick(callback: MicrotaskFn, options?: NextTickOption
  * When `scheduleFn` is provided, it is used before the Promise and timer-backed fallbacks, if
  * queueMicrotask is available it is used before all fallbacks.
  * When `useTimeout` is `true`, the timer-backed queue is used instead of the Promise fallback only
- * when native `process.nextTick` and `queueMicrotask` are unavailable.
+ * when native `process.nextTick` and `queueMicrotask` are unavailable. With the timer-backed queue (also used when
+ * `queueMicrotask()` or `Promise.resolve()` throws) the pending callbacks are also run just before the callback of any
+ * timeout or interval created by this library (eg. {@link scheduleTimeout} or {@link scheduleInterval}), like the
+ * {@link https://nevware21.github.io/ts-utils/typedoc/functions/scheduleMicrotask.html | scheduleMicrotask} fallback.
  * `maxQueuedTasks` controls the fallback queue depth limit; when omitted the fallback queue uses
  * the default limit (set via `setNextTickFallbackOptions`) or a Node-compatible default of 1000.
  * Setting/passing `maxQueuedTasks` to `0` disables the limit (for fallbacks only, the native
@@ -214,7 +222,8 @@ export function scheduleNextTick<TArgs extends any[]>(callback: (...args: TArgs)
     let callbackArgs: TArgs | undefined;
     let theOptions: NextTickOptions | undefined;
 
-    if (arguments[LENGTH] > 1 && argsOrOptions && isArray(argsOrOptions)) {
+    // The args are the second argument, so an array identifies them (no other check is needed)
+    if (isArray(argsOrOptions)) {
         callbackArgs = argsOrOptions as TArgs;
         theOptions = options;
     } else {

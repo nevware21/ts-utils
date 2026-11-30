@@ -40,7 +40,7 @@ import { iterForOf } from "../../../../src/iterator/forOf";
 import { getKnownSymbol, hasSymbol as hasSymbolFn } from "../../../../src/symbol/symbol";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
 import { getGlobal } from "../../../../src/helpers/environment";
-import { _initTestHooks, setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { polyStrSymSplit } from "../../../../src/polyfills/split";
 import { POLYFILL_TAG, POLYFILL_TYPE_NAME } from "../../../../src/internal/poly_helpers";
 import { _getGlobalConfig } from "../../../../src/internal/global";
@@ -104,7 +104,6 @@ describe("polyfills match the native functions", () => {
         const theGlobal: any = getGlobal();
         const orgSymbol = theGlobal.Symbol;
 
-        _initTestHooks();
         setBypassLazyCache(true);
         try {
             theGlobal.Symbol = theSymbol;

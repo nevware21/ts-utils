@@ -301,7 +301,7 @@ Node.js note:
 
 ### Known limitation in timer-backed fallback environments
 
-In older runtimes where `process.nextTick`, `queueMicrotask`, and Promise are not available, `scheduleNextTick()` falls back to `setTimeout(..., 0)`.
+In older runtimes where `process.nextTick`, `queueMicrotask`, and Promise are not available (or `queueMicrotask()` / `Promise.resolve()` throws), `scheduleNextTick()` falls back to `setTimeout(..., 0)`.
 
 In this mode:
 
@@ -326,6 +326,12 @@ scheduleNextTick(() => {
 // "user timeout"
 // "scheduleNextTick"
 ```
+
+### Errors thrown by fallback callbacks
+
+When `scheduleMicrotask()` or `scheduleNextTick()` uses a fallback (the Promise or timer-backed fallback), an error thrown by a callback doesn't stop the other callbacks, it is reported as an uncaught exception by a `setTimeout(..., 0)` which rethrows it. A call (`scheduleMicrotask()`, `scheduleNextTick()`, a handler's `refresh()` or `scheduleTimeout()`) never throws the error of another callback, only that of its own callback, when the fallback runs it inside the call (eg. a `setTimeout` override which runs its callbacks at once) and its error can't be reported.
+
+Edge case, the error is lost: when that reporting `setTimeout` throws (eg. a `setTimeoutOverrides()` override which throws) while the callback runs inside the call of another callback (eg. a `setTimeout` override or a `Promise` replacement which runs the queue at once), the error is neither reported nor thrown. Likewise with a `setTimeout` which runs its callbacks at once and throws their errors back (eg. a test shim), such an error is thrown inside that `setTimeout` and isn't passed on to the call.
 
 ### Practical guidance
 
