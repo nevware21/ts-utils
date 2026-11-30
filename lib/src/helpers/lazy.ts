@@ -9,25 +9,14 @@
 import { fnApply } from "../funcs/funcs";
 import { _GlobalTestHooks, _getGlobalConfig } from "../internal/global";
 import { objDefineProp } from "../object/define";
-import { ILazyValue } from "./types";
-
-export { ILazyValue };
+import { getDeferred } from "./cache";
+import { ICachedValue, ILazyValue } from "./types";
 
 /**
  * @internal
  * Internal flag which is set by the public {@link setBypassLazyCache}, should not be externally exported
  */
-export let _globalLazyTestHooks: _GlobalTestHooks;
-
-/**
- * @internal
- * @ignore
- * Initializes the global test hooks (when not already initialized) and returns them
- * @returns The global test hooks
- */
-export function _initTestHooks(): _GlobalTestHooks {
-    return _globalLazyTestHooks || (_globalLazyTestHooks = _getGlobalConfig());
-}
+export let _globalLazyTestHooks: ICachedValue<_GlobalTestHooks> = (/*#__PURE__*/getDeferred(_getGlobalConfig));
 
 /**
  * Create and return an readonly {@link ILazyValue} instance which will cache and return the value returned
@@ -66,20 +55,20 @@ export function _initTestHooks(): _GlobalTestHooks {
 /*#__NO_SIDE_EFFECTS__*/
 export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) => T>(cb: F | ((...args: Parameters<F>) => T), argArray?: Parameters<F>): ILazyValue<T> {
     let lazyValue = { } as ILazyValue<T>;
-    lazyValue.b = _initTestHooks().lzy;
+    lazyValue.b = _globalLazyTestHooks.v.lzy;
 
     objDefineProp(lazyValue, "v", {
         configurable: true,
         get: function () {
             let result = fnApply(cb, null, argArray);
-            if (!_globalLazyTestHooks.lzy) {
+            if (!_globalLazyTestHooks.v.lzy) {
                 // Just replace the value
                 objDefineProp(lazyValue, "v", {
                     value: result
                 });
             }
 
-            lazyValue.b = _globalLazyTestHooks.lzy;
+            lazyValue.b = _globalLazyTestHooks.v.lzy;
 
             return result;
         }
@@ -97,7 +86,7 @@ export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) =>
  * @param newValue - When `true` will cause all new lazy implementations to bypass the cached lookup.
  */
 export function setBypassLazyCache(newValue: boolean) {
-    _initTestHooks().lzy = newValue;
+    _globalLazyTestHooks.v.lzy = newValue;
 }
 
 /**
@@ -151,7 +140,7 @@ export function setBypassLazyCache(newValue: boolean) {
  */
 export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb: F | ((...args: Parameters<F>) => T), argArray?: Parameters<F>): ILazyValue<T> {
     let lazyValue = { } as ILazyValue<T>;
-    lazyValue.b = _initTestHooks().lzy;
+    lazyValue.b = _globalLazyTestHooks.v.lzy;
 
     let _setValue = (newValue: T) => {
         // Just replace the value
@@ -169,13 +158,13 @@ export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb
         configurable: true,
         get: function () {
             let result = fnApply(cb, null, argArray);
-            if (!_globalLazyTestHooks.lzy) {
+            if (!_globalLazyTestHooks.v.lzy) {
                 // Just replace the value
                 _setValue(result);
             }
             
-            if (_globalLazyTestHooks.lzy && lazyValue.b !== _globalLazyTestHooks.lzy) {
-                lazyValue.b = _globalLazyTestHooks.lzy;
+            if (_globalLazyTestHooks.v.lzy && lazyValue.b !== _globalLazyTestHooks.v.lzy) {
+                lazyValue.b = _globalLazyTestHooks.v.lzy;
             }
 
             return result;

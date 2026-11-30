@@ -9,7 +9,7 @@
 import { isFunction } from "../../helpers/base";
 import { createCachedValue, ICachedValue } from "../../helpers/cache";
 import { getInst, isNode } from "../../helpers/environment";
-import { _initTestHooks } from "../../helpers/lazy";
+import { _globalLazyTestHooks } from "../../helpers/lazy";
 import { ScheduleMicrotaskFn } from "../../helpers/types";
 import { UNDEF_VALUE } from "../../internal/constants";
 import { _runMicroTask } from "./runMicrotask";
@@ -22,34 +22,18 @@ let _nextTickFn: ICachedValue<ScheduleMicrotaskFn | undefined>;
 
 /**
  * @internal
- * @since 0.15.0
- */
-function _nextTickScheduleFn(processInst: IProcessLike): ScheduleMicrotaskFn {
-    return function(callback: () => void): void {
-        processInst.nextTick(() => {
-            _runMicroTask(callback);
-        });
-    };
-}
-
-/**
- * @internal
- * Resolves the process.nextTick-based scheduler from the current global state without caching.
- * @since 0.15.0
- */
-function _resolveProcessNextTickFn(): ScheduleMicrotaskFn | undefined {
-    let processInst = getInst<IProcessLike>("process");
-    return (isNode() && processInst && isFunction(processInst.nextTick)) ? _nextTickScheduleFn(processInst) : UNDEF_VALUE as any;
-}
-
-/**
- * @internal
  * Returns the process.nextTick-based scheduler, re-resolving globals when lazy bypass is active (e.g. tests).
  * @since 0.15.0
  */
 export function _getProcessNextTickFn(): ScheduleMicrotaskFn | undefined {
-    if (_initTestHooks().lzy || !_nextTickFn) {
-        _nextTickFn = createCachedValue(_resolveProcessNextTickFn());
+    if (_globalLazyTestHooks.v.lzy || !_nextTickFn) {
+        // Resolved from the current global state (again on each call while the lazy bypass is active)
+        let processInst = getInst<IProcessLike>("process");
+        _nextTickFn = createCachedValue((isNode() && processInst && isFunction(processInst.nextTick)) ? function(callback: () => void): void {
+            processInst.nextTick(() => {
+                _runMicroTask(callback);
+            });
+        } : UNDEF_VALUE as any);
     }
 
     return _nextTickFn.v;

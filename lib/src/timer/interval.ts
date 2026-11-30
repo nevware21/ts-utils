@@ -9,7 +9,7 @@
 import { fnApply } from "../funcs/funcs";
 import { ArrSlice, CALL, UNDEF_VALUE } from "../internal/constants";
 import { ITimerHandler, _createTimerHandler } from "./handler";
-import { _runMicrotasks } from "./timeout";
+import { _timerCallback } from "./timeout";
 
 /**
  * Repeatedly calls a function or executes a code snippet, with a fixed time delay between each call.
@@ -81,22 +81,53 @@ export function scheduleInterval<A extends any[]>(callback: (...args: A) => void
     // Copy the arguments as they are kept and reused by refresh() after this call has returned
     let theArguments = ArrSlice[CALL](arguments);
     let intervalFn = theArguments[0];
-    theArguments[0] = function (this: any) {
-        let enabled = handler.h.enabled;
 
-        // Like a timeout, any pending fallback microtasks are run first, and (like a native microtask, which runs
-        // before the timer) one which cancels the interval stops this call. The callback is called with the `this` which
-        // setInterval passes (eg. Node's Timeout, so `clearInterval(this)` or `this.unref()` work as they did when the
-        // callback was passed to setInterval directly)
-        _runMicrotasks();
-        (!enabled || handler.h.enabled) && fnApply(intervalFn, this, arguments);
+    // Counts the setInterval calls which are running, so a callback which setInterval runs synchronously (eg. a test
+    // shim which replaces the global setInterval) is identified
+    let starting = 0;
+
+    // Identifies that the callback which setInterval ran synchronously cancelled or refreshed the interval
+    let changed: boolean;
+
+    theArguments[0] = function (this: any) {
+        // The callback is called with the `this` which setInterval passes (eg. Node's Timeout, so `clearInterval(this)`
+        // or `this.unref()` work as they did when the callback was passed to setInterval directly)
+        if (starting) {
+            // While setInterval runs the callback synchronously the handler doesn't have the new interval yet (so a
+            // cancel() would be lost when it is stored), so the pending microtasks are left to run before a later
+            // timer's callback (or by the fallback timer)
+            let ops = handler.c();
+            try {
+                fnApply(intervalFn, this, arguments);
+            } finally {
+                // The callback cancelled or refreshed the interval (also when it then throws, eg. to a shim which
+                // reports its error), which is kept (rather than the interval which is being started, which is cleared
+                // once setInterval returns it)
+                if (ops !== handler.c()) {
+                    changed = true;
+                    handler.dn(true);
+                }
+            }
+        } else {
+            // Like a timeout, any pending fallback microtasks are run first
+            _timerCallback(handler, false, intervalFn, this, arguments);
+        }
     };
 
     let handler = _createTimerHandler((intervalId: any) => {
         intervalId && clearInterval(intervalId);
-        return fnApply(setInterval, UNDEF_VALUE, theArguments)
+        changed = false;
+        starting++;
+        try {
+            intervalId = fnApply(setInterval, UNDEF_VALUE, theArguments);
+        } finally {
+            starting--;
+        }
+
+        changed && clearInterval(intervalId);
+        return intervalId;
     }, (intervalId: any) => {
-        fnApply(clearInterval, UNDEF_VALUE, [ intervalId ]);
+        clearInterval(intervalId);
     });
 
     return handler.h.refresh();

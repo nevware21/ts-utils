@@ -144,13 +144,34 @@ export interface _TimerHandler {
     h: ITimerHandler,
 
     /**
-     * The callback function that should be called when the timer operation
-     * has completed and will not automatically rescheduled
+     * Called when the timer has fired and won't be rescheduled (a timeout, an idle callback or a scheduleMicrotask /
+     * scheduleNextTick task), before its callback is called (so a timer which the callback starts is kept), or with
+     * keep when a callback run synchronously while the timer is being started changed the timer (see scheduleInterval),
+     * so the refresh() in progress doesn't replace the current timer with the one it is starting
      * @param keep - Keep the current timer, as it was started (eg. by a refresh() from a microtask run before the
      * callback) after the timer which has completed, otherwise there is no pending timer
      */
-    dn: (keep?: boolean) => void
+    dn: (keep?: boolean) => void,
+
+    /**
+     * Returns the number of cancel() and refresh() calls (a refresh() is counted once it has started the timer), so the
+     * timer's callback can identify that the fallback microtasks which ran before it (or the callback itself, when
+     * setInterval runs it synchronously while the interval is being started) cancelled or refreshed the timer, and a
+     * scheduleMicrotask / scheduleNextTick task can identify that the queueFn which queued it cancelled the handler
+     */
+    c: () => number
 }
+
+/**
+ * @ignore
+ * @internal
+ * The handler whose refresh() is running, the innermost one (eg. the handler which a scheduleMicrotask() or a
+ * scheduleTimeout() call starts, also when a setTimeout override makes that call while it starts another timer),
+ * other than an internal handler (the timer of the fallback microtask queues, which a task's start starts), so a
+ * fallback microtask which that call runs synchronously (eg. when a setTimeout override runs its callback at once)
+ * and which isn't its own callback doesn't throw its error into that call (see _runMicroTask())
+ */
+export let _refreshingHandler: ITimerHandler | undefined;
 
 /**
  * @ignore
@@ -161,10 +182,11 @@ export interface _TimerHandler {
  * handler)
  * @param refreshFn - The function used to create/start or refresh the timer
  * @param cancelFn - The function used to cancel the timer.
+ * @param internal - The handler's refresh() doesn't change the _refreshingHandler (the fallback microtask queues' timer)
  * @returns The new ITimerHandler instance
  */
 /*#__NO_SIDE_EFFECTS__*/
-export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (timerId: T) => void): _TimerHandler {
+export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (timerId: T) => void, internal?: any): _TimerHandler {
     let ref = true;
     let timerId: T = NULL_VALUE;
     let theTimerHandler: ITimerHandler;
@@ -176,6 +198,9 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
     // stop the new timer from being kept
     let changes = 0;
 
+    // The number of cancel() and refresh() calls (see _TimerHandler.c)
+    let ops = 0;
+
     function _unref() {
         ref = false;
         timerId && (timerId as any)[UNREF] && (timerId as any)[UNREF]();
@@ -183,13 +208,27 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
     }
 
     function _cancel() {
+        ops++;
         timerId && cancelFn(timerId);
         timerId = NULL_VALUE;
     }
 
     function _refresh() {
         let change = changes;
-        let newTimerId = refreshFn(timerId);
+        let outer = _refreshingHandler;
+        let newTimerId: T;
+
+        // The innermost handler whose refresh() is running, unless this one is internal (see _refreshingHandler)
+        _refreshingHandler = internal ? outer : theTimerHandler;
+        try {
+            newTimerId = refreshFn(timerId);
+        } finally {
+            _refreshingHandler = outer;
+        }
+
+        // Counted once the timer has been started (so not when refreshFn throws, eg. a setTimeout override which
+        // throws, which then doesn't change the timer)
+        ops++;
         if (change === changes) {
             timerId = newTimerId;
         }
@@ -199,11 +238,6 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
         }
 
         return theTimerHandler;
-    }
-
-    function _setEnabled(value: boolean) {
-        !value && timerId && _cancel();
-        value && !timerId && _refresh();
     }
 
     theTimerHandler = {
@@ -229,7 +263,10 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
 
     theTimerHandler = objDefineProp(theTimerHandler, ENABLED, {
         get: () => !!timerId,
-        set: _setEnabled
+        set: (value: boolean) => {
+            !value && timerId && _cancel();
+            value && !timerId && _refresh();
+        }
     });
 
     return {
@@ -237,6 +274,7 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
         dn: (keep?: boolean) => {
             !keep && (timerId = NULL_VALUE);
             changes++;
-        }
+        },
+        c: () => ops
     };
 }

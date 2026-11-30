@@ -8,7 +8,6 @@
 
 import { assert } from "@nevware21/tripwire-chai";
 import { readArgs }  from "../../../../src/funcs/readArgs";
-import { _initTestHooks } from "../../../../src/helpers/lazy";
 import { getKnownSymbol, hasSymbol } from "../../../../src/symbol/symbol";
 import { WellKnownSymbols } from "../../../../src/symbol/well_known";
 
@@ -18,7 +17,6 @@ describe("args helpers", () => {
         let _orgSymbol = Symbol;
         beforeEach(() => {
             _orgSymbol = Symbol;
-            _initTestHooks();
         });
     
         afterEach(() => {

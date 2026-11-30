@@ -10,7 +10,7 @@ import { NULL_VALUE, SYMBOL, SYMBOL_TYPE, UNDEF_VALUE } from "../internal/consta
 import { polyGetKnownSymbol, polyNewSymbol, polySymbolFor, polySymbolKeyFor } from "../polyfills/symbol";
 import { WellKnownSymbols, _wellKnownSymbolMap } from "./well_known";
 import { _createIsWithPoly } from "../helpers/base";
-import { _initTestHooks } from "../helpers/lazy";
+import { _globalLazyTestHooks } from "../helpers/lazy";
 import { ICachedValue, createCachedValue } from "../helpers/cache";
 import { safe } from "../helpers/safe";
 import { getInst } from "../helpers/environment";
@@ -26,7 +26,7 @@ let _symbolKeyFor: ICachedValue<(sym: symbol) => string | undefined>;
  */
 /*#__NO_SIDE_EFFECTS__*/
 function _getSymbolValue(): ICachedValue<Symbol> {
-    return (!_initTestHooks().lzy ? _symbol : 0) || (_symbol = (/*#__PURE__*/createCachedValue(safe(getInst<Symbol>, [SYMBOL]).v)));
+    return (!_globalLazyTestHooks.v.lzy ? _symbol : 0) || (_symbol = (/*#__PURE__*/createCachedValue(safe(getInst<Symbol>, [SYMBOL]).v)));
 }
 
 function _getSymbolKey<R>(key: string) {
@@ -116,7 +116,7 @@ export function newSymbol(description?: string | number, noPoly?: boolean): symb
 /*#__NO_SIDE_EFFECTS__*/
 export function symbolFor(key: string): symbol {
     // Cause lazy symbol to get initialized
-    _symbolFor = ((!_initTestHooks().lzy ? _symbolFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.for>, ["for"]).v)));
+    _symbolFor = ((!_globalLazyTestHooks.v.lzy ? _symbolFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.for>, ["for"]).v)));
 
     return (_symbolFor.v || polySymbolFor)(key);
 }
@@ -131,7 +131,7 @@ export function symbolFor(key: string): symbol {
 /*#__NO_SIDE_EFFECTS__*/
 export function symbolKeyFor(sym: symbol): string | undefined {
     // Cause lazy symbol to get initialized
-    _symbolKeyFor = ((!_initTestHooks().lzy ? _symbolKeyFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.keyFor>, ["keyFor"]).v)));
+    _symbolKeyFor = ((!_globalLazyTestHooks.v.lzy ? _symbolKeyFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.keyFor>, ["keyFor"]).v)));
 
     return (_symbolKeyFor.v || polySymbolKeyFor)(sym);
 }
