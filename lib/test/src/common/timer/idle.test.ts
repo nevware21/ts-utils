@@ -270,6 +270,26 @@ describe("idle tests", () => {
                 assert.equal(handler.enabled, false, "Check that the handler is stopped");
             });
 
+            it("the deadline's timeRemaining() is never negative, like the native deadline", () => {
+                let remaining: number[] = [];
+
+                assert.ok(!hasIdleCallback(), "Expected the requestIdleCallback to not exist");
+                scheduleIdleCallback((deadline) => {
+                    remaining.push(deadline.timeRemaining());
+
+                    // Use more than the maximum execution time
+                    clock.tick(200);
+                    remaining.push(deadline.timeRemaining());
+                }, {
+                    timeout: 10
+                });
+
+                clock.tick(10);
+                assert.equal(remaining.length, 2, "The callback was called");
+                assert.ok(remaining[0] > 0, "Time was remaining at the start: " + remaining[0]);
+                assert.equal(remaining[1], 0, "No time remains once it is used up");
+            });
+
             it("set default timeout and execution time", () => {
                 let startTime = perfNow();
                 let idleCalled = 0;

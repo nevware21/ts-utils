@@ -1,5 +1,6 @@
 import { assert } from "@nevware21/tripwire-chai";
 import { safeGetLazy, safeGetWritableLazy, safeGetDeferred, safeGetWritableDeferred } from "../../../../src/helpers/safe_lazy";
+import { safeGet } from "../../../../src/helpers/safe_get";
 import { ICachedValue, ILazyValue } from "../../../../src/helpers/types";
 
 describe("safeGetLazy", () => {
@@ -357,5 +358,65 @@ describe("safeGetWritableDeferred", () => {
         (cachedValue as any).v = 100;
         assert.strictEqual(cachedValue.v, 100);
         assert.strictEqual(called, 1);
+    });
+});
+
+describe("safeGet with a callback which throws a falsy value", () => {
+    it("returns the default value", () => {
+        const values = [undefined, null, 0, "", false, NaN];
+        for (let lp = 0; lp < values.length; lp++) {
+            const thrown = values[lp];
+            assert.equal(safeGet(() => {
+                throw thrown;
+            }, "default"), "default", "throw " + String(thrown));
+        }
+    });
+
+    it("still returns a falsy result of the callback", () => {
+        assert.strictEqual(safeGet(() => 0, 42), 0);
+        assert.strictEqual(safeGet((): number => undefined, 42), undefined);
+    });
+
+    it("is used by safeGetLazy", () => {
+        assert.equal(safeGetLazy(() => {
+            throw undefined;
+        }, "default").v, "default");
+    });
+});
+
+describe("safeGet with an inherited e property", () => {
+    it("only identifies an error by its own e property", () => {
+        const objProto: any = Object.prototype;
+        const values = [undefined, null, 0, 1, "error"];
+        for (let lp = 0; lp < values.length; lp++) {
+            const inherited = values[lp];
+            const msg = "Object.prototype.e = " + String(inherited);
+            objProto.e = inherited;
+            try {
+                assert.equal(safeGet(() => 42, 99), 42, msg);
+                assert.equal(safeGet((a: number, b: number) => a + b, 0, [5, 10]), 15, msg);
+                assert.equal(safeGet((): number => {
+                    throw new Error("Test error");
+                }, 99), 99, msg);
+                assert.equal(safeGet((): number => {
+                    throw 0;
+                }, 99), 99, msg);
+            } finally {
+                delete objProto.e;
+            }
+        }
+    });
+
+    it("doesn't cache the default value in the lazy and deferred wrappers", () => {
+        const objProto: any = Object.prototype;
+        objProto.e = undefined;
+        try {
+            assert.equal(safeGetLazy(() => 42, 99).v, 42);
+            assert.equal(safeGetWritableLazy(() => 42, 99).v, 42);
+            assert.equal(safeGetDeferred(() => 42, 99).v, 42);
+            assert.equal(safeGetWritableDeferred(() => 42, 99).v, 42);
+        } finally {
+            delete objProto.e;
+        }
     });
 });

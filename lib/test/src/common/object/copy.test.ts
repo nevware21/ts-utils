@@ -669,4 +669,25 @@ describe("objCopyProps and objDeepCopy behaviors", () => {
         assert.strictEqual(result.second, partial, "The result which was set, not the source object");
         assert.notStrictEqual(result.second, shared);
     });
+
+    it("an object which is only tagged as a Date (without a getTime()) is kept like other class instances", function() {
+        if (typeof Symbol === "undefined" || !Symbol.toStringTag) {
+            this.skip();
+            return;
+        }
+
+        class FakeDate {
+            public value = 1;
+        }
+
+        (FakeDate.prototype as any)[Symbol.toStringTag] = "Date";
+        const fake = new FakeDate();
+        const realDate = new Date(1000);
+
+        const copy = objDeepCopy({ fake: fake, date: realDate });
+        assert.strictEqual(copy.fake, fake, "The tagged object is kept (rather than throwing)");
+        assert.notStrictEqual(copy.date, realDate, "A real Date is still copied");
+        assert.equal(copy.date.getTime(), 1000);
+        assert.strictEqual(objExtend({}, { fake: fake }).fake, fake, "objExtend");
+    });
 });

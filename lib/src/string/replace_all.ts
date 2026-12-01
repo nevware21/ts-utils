@@ -64,7 +64,8 @@ export const strReplaceAll: (value: string, searchValue: string | RegExp, replac
  * @param value - The string value to search and replace within.
  * @param searchValue - The value to search for. Can be a string, a global `RegExp`, or any object
  * with a `[Symbol.replace]` method.
- * @param replaceValue - The replacement string (may use `$&`, `$1`…`$n`, `$\`` and `$'` patterns)
+ * @param replaceValue - The replacement string (may use the `$&`, `$1`…`$n` and `$'` patterns, or `$` followed by a
+ * backtick for the text before the match)
  * or a replacer function called once per match.
  * @returns A new string with every occurrence of `searchValue` replaced by `replaceValue`.
  * @throws `TypeError` if `searchValue` is a `RegExp` without the global (`g`) flag.

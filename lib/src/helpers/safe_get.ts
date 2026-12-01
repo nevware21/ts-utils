@@ -6,6 +6,7 @@
  * Licensed under the MIT license.
  */
 
+import { objHasOwnProperty } from "../object/has_own_prop";
 import { safe } from "./safe";
 
 /**
@@ -65,6 +66,8 @@ import { safe } from "./safe";
 /*#__NO_SIDE_EFFECTS__*/
 export function safeGet<T, F extends (...args: any[]) => T = (...args: any[]) => T>(cb: F | ((...args: Parameters<F>) => T), defValue: T, argArray?: Parameters<F>): T {
     let result = safe(cb, argArray);
-    
-    return result.e ? defValue : result.v;
+
+    // The error is identified by its key (rather than its value), so a falsy thrown value (eg. undefined, null or 0)
+    // also returns the default value
+    return objHasOwnProperty(result, "e") ? defValue : result.v;
 }

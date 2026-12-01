@@ -308,3 +308,109 @@ describe("readArgs with a [Symbol.iterator] which isn't a function", () => {
         });
     });
 });
+
+describe("readArgs of an iterator with an end", () => {
+    it("doesn't read the value at the end", () => {
+        const iter = [1, 2, 3, 4, 5][Symbol.iterator]();
+
+        assert.deepEqual(readArgs(iter as any, 0, 2), [1, 2]);
+        assert.deepEqual(iter.next(), { value: 3, done: false }, "The value at the end is still the next value");
+    });
+
+    it("doesn't run another step of a generator", () => {
+        let steps = 0;
+        const gen = (function* () {
+            for (let lp = 1; lp <= 5; lp++) {
+                steps++;
+                yield lp;
+            }
+        })();
+
+        assert.deepEqual(readArgs(gen as any, 1, 3), [2, 3]);
+        assert.equal(steps, 3, "Only the values up to the end were generated");
+    });
+
+    it("doesn't read a value when the end is 0, it only closes the iterator (like iterTake(iter, 0))", () => {
+        const ends: any[] = [0, -0, NaN, 0.5];
+        for (let lp = 0; lp < ends.length; lp++) {
+            const end = ends[lp];
+            const calls: string[] = [];
+            const iter: any = {
+                next: () => {
+                    calls.push("next");
+                    return { value: 1, done: false };
+                },
+                return: () => {
+                    calls.push("return");
+                    return {};
+                }
+            };
+            iter[Symbol.iterator] = () => iter;
+
+            assert.deepEqual(readArgs(iter, 0, end), [], "readArgs(iter, 0, " + end + ")");
+            assert.deepEqual(calls, ["return"], "readArgs(iter, 0, " + end + ") only closes the iterator");
+        }
+    });
+
+    it("doesn't run a step of a generator when the end is 0", () => {
+        let steps = 0;
+        const gen = (function* () {
+            for (let lp = 1; lp <= 5; lp++) {
+                steps++;
+                yield lp;
+            }
+        })();
+
+        assert.deepEqual(readArgs(gen as any, 0, 0), []);
+        assert.equal(steps, 0, "No value was generated");
+    });
+
+    it("reads the iterator's next once, without calling it, before closing it when the end is 0 (like iterTake(iter, 0))", () => {
+        const calls: string[] = [];
+        const iter: any = {
+            get next() {
+                calls.push("get next");
+                return () => {
+                    calls.push("next");
+                    return { value: 1, done: false };
+                };
+            },
+            return: () => {
+                calls.push("return");
+                return {};
+            }
+        };
+        iter[Symbol.iterator] = () => iter;
+
+        assert.deepEqual(readArgs(iter, 0, 0), []);
+        assert.deepEqual(calls, ["get next", "return"]);
+    });
+
+    it("throws the error of the iterator's next getter when the end is 0, without closing it", () => {
+        const calls: string[] = [];
+        const iter: any = {
+            get next(): any {
+                calls.push("get next");
+                throw new RangeError("next getter");
+            },
+            return: () => {
+                calls.push("return");
+                return {};
+            }
+        };
+        iter[Symbol.iterator] = () => iter;
+
+        assert.throws(() => readArgs(iter, 0, 0), RangeError);
+        assert.deepEqual(calls, ["get next"], "The iterator isn't closed");
+    });
+
+    it("returns the same values as Array.from(value).slice(start, end)", () => {
+        const values = [1, 2, 3, 4, 5];
+        const ranges: any[] = [[0, 0], [0, 1], [1, 3], [2, 2.5], [3, 10], [4, 2], [0, NaN], [-2, undefined], [1, -1]];
+        for (let lp = 0; lp < ranges.length; lp++) {
+            const start = ranges[lp][0];
+            const end = ranges[lp][1];
+            assert.deepEqual(readArgs(values[Symbol.iterator]() as any, start, end), values.slice(start, end), "readArgs(iter, " + start + ", " + end + ")");
+        }
+    });
+});

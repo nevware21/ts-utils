@@ -19,6 +19,8 @@ import { _objCreateNull, _objGetOwnPropertyDescriptor, _objGetPrototypeOf } from
  * Definition of the Property Descriptor mappings for the objDefine functions.
  * If a descriptor has neither of value, writable, get and set keys, it is treated as a data descriptor.
  * If a descriptor has both [value or writable] and [get or set] keys, an exception is thrown.
+ * A key whose value is `undefined` is treated as not specified (since 0.20.0 also for the value, writable, get and
+ * set keys, so eg. `{ g: getter, v: undefined }` defines the getter, previously it threw a `TypeError`).
  * Only the descriptor's own (enumerable) descriptor keys (`c`, `e`, `v`, `w`, `g`, `s` and `l`) are read, so its
  * other keys (eg. `constructor`) and inherited properties (eg. from `Object.prototype`, or from a prototype of
  * the descriptor) are ignored (since 0.20.0, previously an inherited `l` was used and the getter of every own key
@@ -134,8 +136,10 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
             let propValue = value[key as keyof ObjDefinePropDescriptor];
             if (key === "l") {
                 lazyValue = propValue;
-            } else {
-                prop[propMap[key as keyof typeof propMap]] = isStrictUndefined(propValue) ? prop[propMap[key as keyof typeof propMap]] : propValue;
+            } else if (!isStrictUndefined(propValue)) {
+                // An undefined value is not specified (the descriptor key isn't added), so it keeps its default and
+                // (eg. an undefined "v" with a "g") doesn't make the descriptor both a data and an accessor descriptor
+                prop[propMap[key as keyof typeof propMap]] = propValue;
             }
         }
     }

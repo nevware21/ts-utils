@@ -526,3 +526,28 @@ describe("throw helpers", () => {
     });
 });
 
+describe("a createCustomError class called without new", () => {
+    it("returns an instance of the class, like the native Error", () => {
+        const MyError = createCustomError("MyError");
+        const theError = (MyError as any)("Hello");
+
+        assert.ok(theError instanceof MyError, "An instance of the class");
+        assert.ok(theError instanceof Error, "An instance of Error");
+        assert.equal(theError.name, "MyError");
+        assert.equal(theError.message, "Hello");
+        assert.ok(isError(theError), "Identified as an error");
+    });
+
+    it("calls the constructCb with the new instance", () => {
+        let constructed: any;
+        const MyError = createCustomError("MyError", (self) => {
+            constructed = self;
+            self.extra = 42;
+        });
+
+        const theError = (MyError as any)("Hello");
+        assert.strictEqual(constructed, theError);
+        assert.equal(theError.extra, 42);
+        assert.ok(theError instanceof MyError);
+    });
+});
