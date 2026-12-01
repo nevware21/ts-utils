@@ -128,7 +128,7 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     // getter of the descriptor is thrown (objForEachKey() skips the key, which would define the property with that
     // key's default, eg. an enumerable property, or an undefined value rather than a getter)
     for (const key in value) {
-        if (objHasOwn(value, key)) {
+        if (objHasOwn(value, key) && (key === "l" || objHasOwn(propMap, key))) {
             let propValue = value[key as keyof ObjDefinePropDescriptor];
             if (key === "l") {
                 lazyValue = propValue;
