@@ -7,9 +7,9 @@
  */
 
 import { getLazy, getWritableLazy } from "./lazy";
-import { getDeferred, getWritableDeferred, ICachedValue } from "./cache";
+import { getDeferred, getWritableDeferred } from "./cache";
 import { safeGet } from "./safe_get";
-import { ILazyValue } from "./types";
+import { ICachedValue, ILazyValue } from "./types";
 
 /**
  * Create and return an readonly {@link ILazyValue} instance which will cache and return the value returned

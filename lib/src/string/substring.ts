@@ -98,7 +98,7 @@ export function polyStrSubstr(value: string, start: number, length?: number): st
 
     let theLength = isStrictUndefined(length) ? value[LENGTH] : _toInt(length);
 
-    return theLength > 0 ? strSlice(value, theStart, theStart + theLength) : EMPTY;
+    return theLength > 0 ? value.slice(theStart, theStart + theLength) : EMPTY;
 }
 
 /**

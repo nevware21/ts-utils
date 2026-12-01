@@ -27,3 +27,17 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * ```
  */
 export const strReplace: (value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)) => string = (/*#__PURE__*/_unwrapFunction("replace", StrProto as any));
+
+/**
+ * @internal
+ * @ignore
+ * Calls the replace() of a value which is a primitive string (so it has the String.prototype.replace), which is
+ * smaller and faster than the strReplace() wrapper for the internal calls
+ * @param value - The (primitive) string
+ * @param searchValue - The value to search for
+ * @param replaceValue - The replacement
+ * @returns The new string
+ */
+export function _strReplace(value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)): string {
+    return value.replace(searchValue, replaceValue as any);
+}

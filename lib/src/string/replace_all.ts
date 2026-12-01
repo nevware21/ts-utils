@@ -17,7 +17,7 @@ import { _isRegExp, _isRegExpObj, _throwIfNotGlobal } from "../internal/is_regex
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toString } from "./as_string";
-import { strReplace } from "./replace";
+import { _strReplace } from "./replace";
 
 /**
  * The strReplaceAll() method returns a new string with all matches of a pattern replaced by a replacement.
@@ -114,7 +114,7 @@ export function polyStrReplaceAll(value: string, searchValue: string | RegExp, r
 
         if (!replaceSym && _isRegExpObj(searchValue)) {
             // On a runtime without Symbol.replace (eg. IE) a RegExp is used like its native [Symbol.replace]
-            return strReplace(_toString(value), searchValue as RegExp, replaceValue as any);
+            return _strReplace(_toString(value), searchValue as RegExp, replaceValue as any);
         }
     }
 
@@ -122,5 +122,5 @@ export function polyStrReplaceAll(value: string, searchValue: string | RegExp, r
     // and every occurrence of the searchValue is replaced
     let theValue = _toString(value);
 
-    return strReplace(theValue, createLiteralRegex(_toString(searchValue)), replaceValue as any);
+    return _strReplace(theValue, createLiteralRegex(_toString(searchValue)), replaceValue as any);
 }

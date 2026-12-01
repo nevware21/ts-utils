@@ -8,7 +8,6 @@
 
 import { ArrProto, FUNCTION, LENGTH, OBJECT, ObjClass, ObjProto } from "../internal/constants";
 import { isFunction, isStrictUndefined } from "../helpers/base";
-import { _objForEachKey } from "./for_each_key";
 import { objHasOwn } from "./has_own";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { ILazyValue } from "../helpers/types";
@@ -23,7 +22,7 @@ import { _objCreateNull, _objGetOwnPropertyDescriptor, _objGetPrototypeOf } from
  * Only the descriptor's own (enumerable) properties are used, so inherited properties (eg. from
  * `Object.prototype`, or from a prototype of the descriptor) are ignored (since 0.20.0, previously an
  * inherited `l` was used), and like `Object.defineProperty` a `null` or `undefined` descriptor throws a
- * `TypeError`.
+ * `TypeError` and an error thrown by a getter of the descriptor is thrown (so nothing is defined).
  * @since 0.6.0
  * @group Object
  */
@@ -93,7 +92,7 @@ export type ObjDefinePropDescriptorMap = Record<PropertyKey, ObjDefinePropDescri
  * @ignore
  * Mapping from ObjDefinePropDescriptor key to PropertyDescriptor key
  */
-const propMap: { [key in keyof ObjDefinePropDescriptor]: keyof PropertyDescriptor } = {
+const propMap: { [key in "e" | "c" | "v" | "w" | "g" | "s"]: keyof PropertyDescriptor } = {
     e: "enumerable",
     c: "configurable",
     v: "value",
@@ -118,21 +117,26 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     // the own properties of the value are used), so a property added to Object.prototype (eg. by prototype pollution
     // of "value", "get" or "l") can't change the defined property
     let prop: PropertyDescriptor = _objCreateNull();
-    let lazyValue: ILazyValue<any>;
+    let lazyValue: ILazyValue<any> | undefined;
     prop[propMap["c"]] = true;
     prop[propMap["e"]] = true;
 
     // Only the own keys of the value which are own keys of the propMap are used (an allow-list), so an unexpected key such
     // as "constructor" or one added to Object.prototype (eg. Object.prototype.x = "get") can't map to a descriptor key.
     // The value has been checked above, so its keys are read without the checks of objForEachKey() (the keys of a
-    // primitive, eg. the indexes of a string, aren't in the propMap)
-    _objForEachKey(value, (key: keyof ObjDefinePropDescriptor, propValue) => {
-        if (key === "l") {
-            lazyValue = propValue;
-        } else if (objHasOwn(propMap, key)) {
-            prop[propMap[key]] = isStrictUndefined(propValue) ? prop[propMap[key]] : propValue;
+    // primitive, eg. the indexes of a string, aren't in the propMap). Like Object.defineProperty() an error thrown by a
+    // getter of the descriptor is thrown (objForEachKey() skips the key, which would define the property with that
+    // key's default, eg. an enumerable property, or an undefined value rather than a getter)
+    for (const key in value) {
+        if (objHasOwn(value, key) && (key === "l" || objHasOwn(propMap, key))) {
+            let propValue = value[key as keyof ObjDefinePropDescriptor];
+            if (key === "l") {
+                lazyValue = propValue;
+            } else if (objHasOwn(propMap, key)) {
+                prop[propMap[key as keyof typeof propMap]] = isStrictUndefined(propValue) ? prop[propMap[key as keyof typeof propMap]] : propValue;
+            }
         }
-    });
+    }
 
     if (lazyValue) {
         // Asign a getter function to return the value when requested, a getter ("g") takes precedence
@@ -325,7 +329,8 @@ export function _pushOwnValue<T>(theArray: T[], value: T, idx: number = theArray
  * and configuration from the propDescMap argument. This will call {@link objDefineProperties} after creating the required
  * PropertyDescriptorMap from the propDescMap values. Only the own enumerable (string and symbol) keys of the
  * propDescMap are used, a key whose getter throws is skipped, and (like Object.defineProperties) a null or undefined
- * propDescMap throws a TypeError. Since 0.20.0 a key whose getter throws is skipped (its error was thrown) and a null
+ * propDescMap throws a TypeError, and an error thrown by a getter of one of its descriptors is thrown (as every
+ * descriptor is read first, nothing is defined). Since 0.20.0 a key whose getter throws is skipped (its error was thrown) and a null
  * or undefined propDescMap also throws without `Object.getOwnPropertySymbols`, eg. on IE (it returned the target).
  * Note, the default values (true) for `configurable` and `enumerable` are different from the defaults provided by objDefineProperties.
  * @since 0.6.0

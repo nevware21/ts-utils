@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { ArrSlice, CALL, FuncApply, FuncBind, FuncCall, LENGTH } from "../internal/constants";
+import { FuncApply, FuncBind, FuncCall } from "../internal/constants";
 import { BoundFunction } from "./types";
 
 /**
@@ -17,11 +17,9 @@ import { BoundFunction } from "./types";
  *
  * `fnBind` is the intrinsic `Function.prototype.bind` bound to the intrinsic `Function.prototype.call`, so
  * `fnBind(fn, thisArg, ...argArray)` is `fn.bind(thisArg, ...argArray)` without any wrapper function, and it doesn't
- * depend on the `bind`, `call` or `apply` properties of `fn` (which may have been overridden). On a runtime
- * without the native `Function.prototype.bind` (eg. ES3) it is a polyfill which returns a function that calls `fn`
- * with `thisArg` and the bound arguments followed by its own arguments, using the intrinsic
- * `Function.prototype.apply` (unlike a native bound function it can't be called with `new`, and it doesn't have the
- * `name` and `length` of `fn`). Which one is used is resolved once, when the module is loaded.
+ * depend on the `bind`, `call` or `apply` properties of `fn` (which may have been overridden). It needs the
+ * `Function.prototype.bind` of ES5 when the module is loaded (which reads it once), so on a runtime without it (eg.
+ * ES3) the module throws a `TypeError` when it is loaded unless a `bind` polyfill is loaded first (since 0.20.0).
  * @function
  * @since 0.9.8
  * @group Function
@@ -85,15 +83,7 @@ export const fnBind: {
      * list is not available, such as dynamic proxy wiring.
      */
     <F extends Function, T>(fn: F, thisArg: T, ...argArray: any[]): F;
-} = (FuncBind ? /*#__PURE__*/FuncCall.bind(FuncBind) : function (fn: Function, thisArg: any) {
-    // The polyfill (eg. ES3): the bound arguments are copied as they are kept, and the arguments of the new function are
-    // passed as-is when there are no bound arguments
-    let boundArgs = ArrSlice[CALL](arguments, 2);
-
-    return function () {
-        return FuncApply[CALL](fn, thisArg, boundArgs[LENGTH] ? boundArgs.concat(ArrSlice[CALL](arguments)) : arguments);
-    };
-});
+} = (/*#__PURE__*/FuncCall.bind(FuncBind));
 
 /**
  * The `fnApply` function calls the specified `fn` function with the given `thisArg` as the `this` value,
@@ -112,10 +102,10 @@ export const fnBind: {
  * `fnApply` is the intrinsic `Function.prototype.call` bound to the intrinsic `Function.prototype.apply`, so
  * `fnApply(fn, thisArg, argArray)` is `fn.apply(thisArg, argArray)` without any wrapper function, and it doesn't
  * depend on the `call` or `apply` properties of `fn` (which may have been overridden). As it is a bound intrinsic
- * function, when `fn` is not a function the `TypeError` thrown by the runtime names `fnApply` (or the name it was
- * imported as) rather than `fn`, eg. `"fnApply is not a function"` (since 0.20.0). It is created with
- * {@link fnBind}, so on a runtime without the native `Function.prototype.bind` (eg. ES3) it is a function which calls
- * the intrinsic `Function.prototype.apply`.
+ * function, when `fn` is not a function the runtime throws its own `TypeError`, whose message depends on the runtime
+ * and the call (since 0.20.0), eg. in V8 `"fnApply is not a function"` (or the name it was imported as) without an
+ * `argArray`, and `"Function.prototype.apply was called on ..."` with one. It is created with the
+ * `Function.prototype.bind` of ES5 when the module is loaded (`FuncCall.bind(FuncApply)`), so it needs it.
  *
  * @function
  * @since 0.9.8
@@ -162,7 +152,7 @@ export const fnBind: {
  * fnApply(module1.log, module2, [ "friend" ]); // my friend : 42
  * ```
  */
-export const fnApply: <F extends (...args: any) => any, T>(fn: F, thisArg: T, argArray?: ArrayLike<any>) => ReturnType<F> = (/*#__PURE__*/fnBind(FuncCall, FuncApply) as any);
+export const fnApply: <F extends (...args: any) => any, T>(fn: F, thisArg: T, argArray?: ArrayLike<any>) => ReturnType<F> = (/*#__PURE__*/FuncCall.bind(FuncApply) as any);
 
 /**
  * The `fnCall` function calls the function with the given `thisArg` as the `this` value and with
@@ -180,9 +170,8 @@ export const fnApply: <F extends (...args: any) => any, T>(fn: F, thisArg: T, ar
  * `fn.call(thisArg, ...args)` without any wrapper function or copying of the arguments, and it doesn't depend
  * on the `call` or `apply` properties of `fn` (which may have been overridden). As it is a bound intrinsic
  * function, when `fn` is not a function the `TypeError` thrown by the runtime names `fnCall` (or the name it was
- * imported as) rather than `fn`, eg. `"fnCall is not a function"` (since 0.20.0). It is created with
- * {@link fnBind}, so on a runtime without the native `Function.prototype.bind` (eg. ES3) it is a function which calls
- * the intrinsic `Function.prototype.apply`.
+ * imported as) rather than `fn`, eg. `"fnCall is not a function"` (since 0.20.0). It is created with the
+ * `Function.prototype.bind` of ES5 when the module is loaded (`FuncCall.bind(FuncCall)`), so it needs it.
  *
  * @function
  * @since 0.9.8
@@ -228,4 +217,4 @@ export const fnApply: <F extends (...args: any) => any, T>(fn: F, thisArg: T, ar
  * fnCall(module1.log, module2, "friend"); // my friend : 42
  * ```
  */
-export const fnCall: <F extends (...args: any) => any, T>(fn: F, thisArg: T, ...args: Parameters<F>) => ReturnType<F> = (/*#__PURE__*/fnBind(FuncCall, FuncCall) as any);
+export const fnCall: <F extends (...args: any) => any, T>(fn: F, thisArg: T, ...args: Parameters<F>) => ReturnType<F> = (/*#__PURE__*/FuncCall.bind(FuncCall) as any);

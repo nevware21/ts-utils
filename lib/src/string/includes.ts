@@ -13,7 +13,6 @@ import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _pureAssign } from "../internal/treeshake_helpers";
 import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction"
 import { _toString } from "./as_string";
-import { strIndexOf } from "./index_of";
 
 /**
  * The strIncludes() method performs a __case-sensitive__ search to determine whether one string
@@ -79,7 +78,7 @@ export function polyStrIncludes(value: string, searchString: string, position?: 
     // converted to strings (rather than the value's own indexOf() being used)
     let theValue = _toString(value);
 
-    return strIndexOf(theValue, _toSearchString(searchString), position) !== -1;
+    return theValue.indexOf(_toSearchString(searchString), position) !== -1;
 }
 
 /**

@@ -11,7 +11,8 @@ import { polyGetKnownSymbol, polyNewSymbol, polySymbolFor, polySymbolKeyFor } fr
 import { WellKnownSymbols, _wellKnownSymbolMap } from "./well_known";
 import { _createIsWithPoly } from "../helpers/base";
 import { _globalLazyTestHooks } from "../helpers/lazy";
-import { ICachedValue, createCachedValue } from "../helpers/cache";
+import { createCachedValue } from "../helpers/cache";
+import { ICachedValue } from "../helpers/types";
 import { safe } from "../helpers/safe";
 import { getInst } from "../helpers/environment";
 

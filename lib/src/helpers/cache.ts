@@ -11,8 +11,6 @@ import { NULL_VALUE } from "../internal/constants";
 import { objDefineProp } from "../object/define";
 import { ICachedValue } from "./types";
 
-export { ICachedValue };
-
 /**
  * Create and return a readonly {@link ICachedValue} instance that is populated with the provided value.
  * This is useful when you want to cache a previously fetched value and return it without having to re-fetch

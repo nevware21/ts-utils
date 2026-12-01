@@ -7,8 +7,9 @@
  */
 
 import { assert } from "@nevware21/tripwire-chai";
-import { getWritableDeferred, ICachedValue } from "../../../../src/helpers/cache";
+import { getWritableDeferred } from "../../../../src/helpers/cache";
 import { ISafeReturn, safe } from "../../../../src/helpers/safe";
+import { ICachedValue } from "../../../../src/helpers/types";
 
 describe("cache writable helpers", () => {
     describe("getWritableDeferred", () => {

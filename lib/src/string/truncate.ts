@@ -7,12 +7,11 @@
  */
 
 import { isNullOrUndefined } from "../helpers/base";
-import { EMPTY, LENGTH } from "../internal/constants";
+import { EMPTY, LENGTH, SUBSTRING } from "../internal/constants";
 import { _cutLength } from "../internal/surrogate";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _toInt } from "../helpers/length";
 import { asString } from "./as_string";
-import { strLeft } from "./substring";
 
 /**
  * Truncate the provided value to the requested maximum length and optionally append a suffix.
@@ -60,9 +59,9 @@ export function strTruncate(value: string, maxLength: number, suffix?: string): 
             let theSuffix = (!suffix && isNullOrUndefined(suffix)) ? EMPTY : asString(suffix);
 
             if (theSuffix[LENGTH] >= length) {
-                result = strLeft(theSuffix, _cutLength(theSuffix, length));
+                result = theSuffix[SUBSTRING](0, _cutLength(theSuffix, length));
             } else {
-                result = strLeft(result, _cutLength(result, length - theSuffix[LENGTH])) + theSuffix;
+                result = result[SUBSTRING](0, _cutLength(result, length - theSuffix[LENGTH])) + theSuffix;
             }
         }
     }

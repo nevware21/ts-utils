@@ -11,7 +11,7 @@
 export { arrAppend } from "./array/append";
 export { arrConcat } from "./array/concat";
 export { ArrPredicateCallbackFn, ArrPredicateCallbackFn2, ArrMapCallbackFn, ArrFlatMapCallbackFn, ArrFromMapFn } from "./array/callbacks";
-export { arrAt } from "./array/at";
+export { arrAt, polyArrAt } from "./array/at";
 export { arrToMap } from "./array/arrToMap";
 export { arrChunk } from "./array/chunk";
 export { arrCompact } from "./array/compact";
@@ -19,9 +19,9 @@ export { arrDifference } from "./array/difference";
 export { arrDrop } from "./array/drop";
 export { arrDropWhile } from "./array/drop_while";
 export { arrEvery, arrFilter } from "./array/every";
-export { arrFill } from "./array/fill";
+export { arrFill, polyArrFill } from "./array/fill";
 export { arrFind, arrFindIndex, arrFindLast, arrFindLastIndex } from "./array/find";
-export { arrFlatMap } from "./array/flatMap";
+export { arrFlatMap, polyArrFlatMap } from "./array/flatMap";
 export { arrFlatten } from "./array/flatten";
 export { arrForEach } from "./array/forEach";
 export { arrFrom } from "./array/from";
@@ -46,7 +46,7 @@ export { arrTakeWhile } from "./array/take_while";
 export { arrUnion } from "./array/union";
 export { arrUnique } from "./array/unique";
 export { arrUnzip } from "./array/unzip";
-export { arrWith } from "./array/with";
+export { arrWith, polyArrWith } from "./array/with";
 export { arrZip } from "./array/zip";
 export { fnApply, fnBind, fnCall } from "./funcs/funcs";
 export { fnBindArgs } from "./funcs/fnBindArgs";
@@ -61,7 +61,7 @@ export {
     isStrictNullOrUndefined, isStrictUndefined, isError, isPrimitive, isPrimitiveType, isMap, isMapLike, isSet, isSetLike,
     isWeakMap, isWeakSet, isBigInt, isAsyncFunction, isGenerator, isAsyncGenerator, isStringObject, isStringLike
 } from "./helpers/base";
-export { ICachedValue, createCachedValue, createDeferredCachedValue, getDeferred, getWritableDeferred } from "./helpers/cache";
+export { createCachedValue, createDeferredCachedValue, getDeferred, getWritableDeferred } from "./helpers/cache";
 export { CustomErrorConstructor, createCustomError, throwUnsupported } from "./helpers/customError";
 export { utcNow, polyUtcNow } from "./helpers/date";
 export { isElement, isElementLike } from "./helpers/dom";
@@ -90,9 +90,10 @@ export { safeGet } from "./helpers/safe_get";
 export { safeGetLazy, safeGetWritableLazy, safeGetDeferred, safeGetWritableDeferred } from "./helpers/safe_lazy";
 export { throwError, throwTypeError, throwRangeError } from "./helpers/throw";
 export {
-    ILazyValue,
+    ICachedValue, ILazyValue,
     ReadonlyRecord, Mutable, ValueOf, NonEmptyArray,
-    ScheduleMicrotaskFn, MicrotaskFn, IAsyncGeneratorFunction
+    ScheduleMicrotaskFn, MicrotaskFn, IAsyncGeneratorFunction,
+    TimeoutOverrideFn, ClearTimeoutOverrideFn, TimeoutOverrideFuncs
 } from "./helpers/types";
 export {
     DeepPartial, DeepPartialArray, DeepReadonly, DeepReadonlyArray, DeepRequired, DeepRequiredArray
@@ -168,7 +169,7 @@ export { strMatchAll } from "./string/match_all";
 export { strIsNullOrWhiteSpace, strIsNullOrEmpty } from "./string/is_null_or";
 export { strPadEnd, strPadStart } from "./string/pad";
 export { strReplace } from "./string/replace";
-export { strReplaceAll } from "./string/replace_all";
+export { strReplaceAll, polyStrReplaceAll } from "./string/replace_all";
 export { strRepeat } from "./string/repeat";
 export { strSlice } from "./string/slice";
 export { strStartsWith } from "./string/starts_with";
@@ -192,8 +193,7 @@ export { scheduleInterval } from "./timer/interval";
 export { scheduleMicrotask, MicroTaskOptions, setMicroTaskFallbackOptions } from "./timer/microtask";
 export { hasProcessNextTick, scheduleNextTick, getProcessNextTick, NextTickOptions, ProcessNextTickFn, setNextTickFallbackOptions } from "./timer/nextTick";
 export {
-    TimeoutOverrideFn, ClearTimeoutOverrideFn, TimeoutOverrideFuncs, scheduleTimeout, scheduleTimeoutWith,
-    createTimeout, createTimeoutWith, setTimeoutOverrides, setGlobalTimeoutOverrides
+    scheduleTimeout, scheduleTimeoutWith, createTimeout, createTimeoutWith, setTimeoutOverrides, setGlobalTimeoutOverrides
 } from "./timer/timeout";
 
 // Exporting the helpers, but not the "initialization" code to populate any missing values

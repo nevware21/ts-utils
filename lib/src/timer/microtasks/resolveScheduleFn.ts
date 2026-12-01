@@ -7,10 +7,10 @@
  */
 
 import { isFunction, isStrictUndefined } from "../../helpers/base";
-import { createCachedValue, ICachedValue } from "../../helpers/cache";
+import { createCachedValue } from "../../helpers/cache";
 import { getInst } from "../../helpers/environment";
 import { _globalLazyTestHooks } from "../../helpers/lazy";
-import { ScheduleMicrotaskFn } from "../../helpers/types";
+import { ICachedValue, ScheduleMicrotaskFn } from "../../helpers/types";
 import { UNDEF_VALUE } from "../../internal/constants";
 import { _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner, _resetRunner } from "./taskQueue";
 

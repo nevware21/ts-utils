@@ -13,8 +13,7 @@ import { scheduleMicrotask, setMicroTaskFallbackOptions } from "../../../../src/
 import { getProcessNextTick, hasProcessNextTick, scheduleNextTick, setNextTickFallbackOptions } from "../../../../src/timer/nextTick";
 import { _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
 import { scheduleTimeout, setTimeoutOverrides } from "../../../../src/timer/timeout";
-import { _clearTaskQueues } from "../../../../src/timer/microtasks/taskQueue";
-import { _resetSharedTimer } from "../../../../src/timer/microtasks/timerQueue";
+import { _clearTaskQueues, _resetSharedTimer } from "../../../../src/timer/microtasks/taskQueue";
 import { ITimerHandler } from "../../../../src/timer/handler";
 
 describe("nextTick tests", () => {

@@ -8,7 +8,8 @@
 
 import { fnApply, fnCall } from "../funcs/funcs";
 import { CONSTRUCTOR, NAME, PROTOTYPE } from "../internal/constants";
-import { objDefine } from "../object/define";
+import { objDefineProp } from "../object/define";
+import { _objCreateNull } from "../internal/own_props";
 import { objGetPrototypeOf } from "../object/object";
 import { objSetPrototypeOf } from "../object/set_proto";
 import { safe } from "./safe";
@@ -157,7 +158,11 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
 
     // The (non-enumerable) name of the class, its prototype and an instance whose prototype can't be set, objDefine()
     // doesn't change the descriptor so it is shared
-    let nameDesc = { v: name, c: true, e: false };
+    // A descriptor without a prototype (like objDefine()), so an inherited get, set or writable (eg. added to Object.prototype)
+    // can't change it, it is configurable and (by default) not enumerable or writable
+    let nameDesc: PropertyDescriptor = _objCreateNull();
+    nameDesc.value = name;
+    nameDesc.configurable = true;
     let ctorFn = function (this: any) {
         let _this = this;
         let theArgs = arguments;
@@ -179,7 +184,7 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
 
                     // A runtime which can't set the prototype (eg. IE 9 / 10) only copies the prototype's own enumerable
                     // properties, so also define the (non-enumerable) name on the instance
-                    objGetPrototypeOf(_self) !== orgProto && safe(objDefine, [_self, NAME, nameDesc]);
+                    objGetPrototypeOf(_self) !== orgProto && safe(objDefineProp, [_self, NAME, nameDesc]);
                 }
             }
 
@@ -204,11 +209,11 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
         }
     };
 
-    safe(objDefine, [ctorFn, NAME, nameDesc]);
+    safe(objDefineProp, [ctorFn, NAME, nameDesc]);
     let theClass: any = objSetPrototypeOf(ctorFn, theBaseClass);
     function __() {
         this[CONSTRUCTOR] = theClass;
-        safe(objDefine, [this, NAME, nameDesc]);
+        safe(objDefineProp, [this, NAME, nameDesc]);
     }
 
     // The base class is always a class (errorBase or Error), so the prototype inherits from its prototype

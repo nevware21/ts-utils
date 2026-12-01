@@ -11,7 +11,7 @@ import { _pureRef } from "../internal/treeshake_helpers";
 import { asString } from "../string/as_string";
 import { strCamelCase } from "../string/conversion";
 import { strPadStart } from "../string/pad";
-import { strReplace } from "../string/replace";
+import { _strReplace } from "../string/replace";
 import { strUpper } from "../string/upper_lower";
 import { isNumber, isStrictNullOrUndefined, isString, isUndefined } from "./base";
 import { throwError } from "./throw";
@@ -48,7 +48,7 @@ function _hasUtf8Bom(value: string): boolean {
 function _toBinary(value: string): string {
     // An unpaired surrogate is not valid text and encodeURIComponent() rejects it, so like TextEncoder it becomes U+FFFD
     return NON_LATIN1.test(value) || _hasUtf8Bom(value) ?
-        UTF8_BOM + strReplace(encodeURIComponent(strReplace(value, SURROGATES, (match) => match[1] ? match : "\uFFFD")), /%../g, (match) => _fromCharCode(parseInt(match.substring(1), 16))) :
+        UTF8_BOM + _strReplace(encodeURIComponent(_strReplace(value, SURROGATES, (match) => match[1] ? match : "\uFFFD")), /%../g, (match) => _fromCharCode(parseInt(match.substring(1), 16))) :
         value;
 }
 
@@ -66,7 +66,13 @@ function _decodeBase64(value: string): string {
         // also throws for a value which isn't valid)
         result = _fromBinary((typeof atob === FUNCTION ? atob : _decodeBase64Polyfill)(value));
     } catch (e) {
-        // Not a valid base64 value
+        // The native atob() threw, eg. a runtime whose atob() is stricter about the padding or whitespace, so the
+        // polyfill (which follows the spec) decides, it also throws for a value which isn't valid
+        try {
+            result = _fromBinary(_decodeBase64Polyfill(value));
+        } catch (e) {
+            // Not a valid base64 value
+        }
     }
 
     return result;
@@ -81,7 +87,7 @@ function _decodeBase64(value: string): string {
 function _fromBinary(value: string): string {
     if (value[LENGTH] > 3 && _hasUtf8Bom(value)) {
         try {
-            return decodeURIComponent(strReplace(value.substring(3), /[%\x80-\xFF]/g, (match) => "%" + match.charCodeAt(0)[TO_STRING](16)));
+            return decodeURIComponent(_strReplace(value.substring(3), /[%\x80-\xFF]/g, (match) => "%" + match.charCodeAt(0)[TO_STRING](16)));
         } catch (e) {
             // Not valid UTF-8, so the bytes are returned as-is
         }
@@ -142,7 +148,7 @@ function _fromBinary(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function normalizeJsName(jsName: string, camelCase?: boolean): string {
-    let result = strReplace(asString(jsName), INVALID_JS_NAME, "_");
+    let result = _strReplace(asString(jsName), INVALID_JS_NAME, "_");
 
     return !isUndefined(camelCase) ? strCamelCase(result, !camelCase) : result;
 }
@@ -192,7 +198,7 @@ export function encodeAsJson<T>(value: T, format?: boolean | number): string {
 
     if (isString(value)) {
         // encode if a character is not an alpha, numeric, space or some special characters
-        result = DBL_QUOTE + strReplace(value, /[^\w .,\-!@#$%\^&*\(\)_+={}\[\]:;|<>?]/g, (match) => {
+        result = DBL_QUOTE + _strReplace(value, /[^\w .,\-!@#$%\^&*\(\)_+={}\[\]:;|<>?]/g, (match) => {
             if(match === DBL_QUOTE || match === "\\") {
                 return "\\" + match;
             }
@@ -247,7 +253,7 @@ export function encodeAsHtml(value: string) {
         "'": "#39"
     });
     
-    return strReplace(asString(value), /[&<>"']/g, match => "&" + _htmlEntityCache[match] + ";");
+    return _strReplace(asString(value), /[&<>"']/g, match => "&" + _htmlEntityCache[match] + ";");
 }
 
 /**
@@ -321,7 +327,7 @@ export function decodeBase64(value: string): string {
  * @example
  * ```ts
  * encodeAsBase64Url("Hello"); // "SGVsbG8"
- * encodeAsBase64Url("+++///"); // "LSsvLw"
+ * encodeAsBase64Url(">>>???"); // "Pj4-Pz8_"
  * ```
  */
 /*#__NO_SIDE_EFFECTS__*/
@@ -329,7 +335,7 @@ export function encodeAsBase64Url(value: string): string {
     let encoded = encodeAsBase64(value);
 
     if (encoded) {
-        encoded = strReplace(strReplace(strReplace(encoded, /\+/g, "-"), /\//g, "_"), /=/g, "");
+        encoded = _strReplace(_strReplace(_strReplace(encoded, /\+/g, "-"), /\//g, "_"), /=/g, "");
     }
 
     return encoded || EMPTY;
@@ -348,7 +354,7 @@ export function encodeAsBase64Url(value: string): string {
  * @example
  * ```ts
  * decodeBase64Url("SGVsbG8"); // "Hello"
- * decodeBase64Url("LSsvLw"); // "+++///"
+ * decodeBase64Url("Pj4-Pz8_"); // ">>>???"
  * ```
  */
 /*#__NO_SIDE_EFFECTS__*/
@@ -357,7 +363,7 @@ export function decodeBase64Url(value: string): string {
 
     if (value || !isStrictNullOrUndefined(value)) {
         // Like atob() the padding is optional, so only the URL-safe characters need to be converted back
-        result = _decodeBase64(strReplace(strReplace(asString(value), /-/g, "+"), /_/g, "/"));
+        result = _decodeBase64(_strReplace(_strReplace(asString(value), /-/g, "+"), /_/g, "/"));
     }
 
     return result || value || EMPTY;
@@ -536,9 +542,9 @@ export function _decodeBase64Polyfill(str: string): string {
 
     if (str || !isStrictNullOrUndefined(str)) {
         // Like atob(), ASCII whitespace is ignored and the padding is optional
-        str = strReplace(asString(str), /[\t\n\f\r ]+/g, EMPTY);
+        str = _strReplace(asString(str), /[\t\n\f\r ]+/g, EMPTY);
         if (!(str[LENGTH] % 4)) {
-            str = strReplace(str, /==?$/, EMPTY);
+            str = _strReplace(str, /==?$/, EMPTY);
         }
 
         if (str[LENGTH] % 4 === 1 || /[^A-Za-z0-9+\/]/.test(str)) {

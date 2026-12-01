@@ -26,7 +26,7 @@ import { _timerCallback } from "./timeout";
  * @example
  * ```ts
  * let intervalCalled = 0;
- * let theIntervalTimer = scheduleInvertal(() => {
+ * let theIntervalTimer = scheduleInterval(() => {
  *     // This callback will be called every 100ms as this uses setInterval()
  *     intervalCalled++;
  * }, 100);
@@ -60,7 +60,7 @@ export function scheduleInterval<A extends any[]>(callback: (...args: A) => void
  * @example
  * ```ts
  * let intervalCalled = 0;
- * let theIntervalTimer = scheduleInvertal(() => {
+ * let theIntervalTimer = scheduleInterval(() => {
  *     // This callback will be called every 100ms as this uses setInterval()
  *     intervalCalled++;
  * }, 100);

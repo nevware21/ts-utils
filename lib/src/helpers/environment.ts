@@ -9,9 +9,9 @@
 import { NULL_VALUE, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalValue } from "../internal/global";
 import { _globalLazyTestHooks, getLazy } from "./lazy";
-import { ICachedValue, createCachedValue } from "./cache";
+import { createCachedValue } from "./cache";
 import { safe } from "./safe";
-import { ILazyValue, ScheduleMicrotaskFn } from "./types";
+import { ICachedValue, ILazyValue, ScheduleMicrotaskFn } from "./types";
 
 const WINDOW = "window";
 

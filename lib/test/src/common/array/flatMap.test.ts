@@ -236,9 +236,9 @@ describe("polyArrFlatMap", () => {
 });
 
 describe("arrFlatMap exports", () => {
-    it("should export arrFlatMap from the main index only", () => {
+    it("should export arrFlatMap and polyArrFlatMap from the main index", () => {
         assert.strictEqual(indexExports.arrFlatMap, arrFlatMap);
-        assert.isUndefined((indexExports as any).polyArrFlatMap);
+        assert.strictEqual(indexExports.polyArrFlatMap, polyArrFlatMap);
     });
 
     it("should export polyArrFlatMap from the polyfills entry", () => {

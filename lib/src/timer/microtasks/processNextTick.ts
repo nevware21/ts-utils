@@ -7,10 +7,10 @@
  */
 
 import { isFunction } from "../../helpers/base";
-import { createCachedValue, ICachedValue } from "../../helpers/cache";
+import { createCachedValue } from "../../helpers/cache";
 import { getInst, isNode } from "../../helpers/environment";
 import { _globalLazyTestHooks } from "../../helpers/lazy";
-import { ScheduleMicrotaskFn } from "../../helpers/types";
+import { ICachedValue, ScheduleMicrotaskFn } from "../../helpers/types";
 import { UNDEF_VALUE } from "../../internal/constants";
 import { _runMicroTask } from "./runMicrotask";
 

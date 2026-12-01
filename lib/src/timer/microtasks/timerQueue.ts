@@ -8,8 +8,6 @@
 
 import { _addToQueue, _eTaskQueueType, _ensureSharedTimer } from "./taskQueue";
 
-export { _resetSharedTimer } from "./taskQueue";
-
 /**
  * @internal
  * @since 0.15.0

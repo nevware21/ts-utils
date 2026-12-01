@@ -6,11 +6,12 @@
  * Licensed under the MIT license.
  */
 
-import { ICachedValue, createCachedValue } from "./cache";
+import { createCachedValue } from "./cache";
 import { utcNow } from "./date";
 import { getInst } from "./environment";
 import { _globalLazyTestHooks } from "./lazy";
 import { safe } from "./safe";
+import { ICachedValue } from "./types";
 
 let _perf: ICachedValue<Performance>
 

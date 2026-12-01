@@ -6,7 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { ICachedValue, createCachedValue } from "../helpers/cache";
+import { createCachedValue } from "../helpers/cache";
+import { ICachedValue } from "../helpers/types";
 import { ObjClass, __PROTO__ } from "../internal/constants";
 import { _pureAssign, _pureRef } from "../internal/treeshake_helpers";
 import { objForEachKey } from "./for_each_key";

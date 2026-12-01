@@ -611,6 +611,57 @@ describe("objDefine descriptor handling", () => {
         assert.isFalse(throwSym in target, "The symbol key whose getter throws is skipped");
     });
 
+    it("objDefine throws the error of a getter of the descriptor and defines nothing, like Object.defineProperty", () => {
+        ["v", "w", "e", "c", "g", "s", "l"].forEach((descKey) => {
+            const target: any = {};
+            const descriptor: any = {};
+            Object.defineProperty(descriptor, descKey, {
+                get: () => {
+                    throw new Error("descriptor " + descKey);
+                },
+                enumerable: true
+            });
+
+            assert.throws(() => objDefine(target, "a", descriptor), "descriptor " + descKey);
+            assert.isFalse("a" in target, "Nothing is defined when the " + descKey + " getter throws");
+        });
+
+        const native: any = {};
+        assert.throws(() => Object.defineProperty(native, "a", {
+            value: 1,
+            get enumerable(): boolean {
+                throw new Error("native");
+            }
+        }), "native");
+        assert.isFalse("a" in native);
+    });
+
+    it("objDefineProps throws the error of a getter of one of its descriptors and defines none of the properties, like Object.defineProperties", () => {
+        const target: any = {};
+        assert.throws(() => objDefineProps(target, {
+            a: { v: 1 },
+            b: {
+                get v(): any {
+                    throw new Error("descriptor b");
+                }
+            },
+            c: { v: 3 }
+        }), "descriptor b");
+        assert.deepEqual(Object.getOwnPropertyNames(target), [], "Nothing is defined");
+
+        const native: any = {};
+        assert.throws(() => Object.defineProperties(native, {
+            a: { value: 1 },
+            b: {
+                get value(): any {
+                    throw new Error("native");
+                }
+            },
+            c: { value: 3 }
+        }), "native");
+        assert.deepEqual(Object.getOwnPropertyNames(native), []);
+    });
+
     it("objDefineProps throws a TypeError for a null or undefined propDescMap, like Object.defineProperties", () => {
         assert.throws(() => objDefineProps({}, null as any), TypeError);
         assert.throws(() => objDefineProps({}, undefined as any), TypeError);

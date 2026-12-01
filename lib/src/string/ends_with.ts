@@ -7,12 +7,11 @@
  */
 
 import { isStrictUndefined } from "../helpers/base";
-import { LENGTH, StrProto } from "../internal/constants";
+import { LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toString } from "./as_string";
 import { _toSearchString } from "./includes";
-import { strSubstring } from "./substring";
 
 /**
  * This method lets you determine whether or not a string ends with another string. This method is case-sensitive.
@@ -53,5 +52,5 @@ export function polyStrEndsWith(value: string, searchString: string, length?: nu
     let end = +length;
     end = isStrictUndefined(length) || end > len ? len : (end || 0);
 
-    return strSubstring(theValue, end - searchValue[LENGTH], end) === searchValue;
+    return theValue[SUBSTRING](end - searchValue[LENGTH], end) === searchValue;
 }

@@ -9,7 +9,6 @@
 import { EMPTY, LENGTH } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { asString } from "./as_string";
-import { strIndexOf } from "./index_of";
 
 /**
  * Count the number of non-overlapping occurrences of a substring within the provided value.
@@ -46,7 +45,7 @@ export function strCount(value: string, searchString: string): number {
 
     if (matcher !== EMPTY) {
         let theValue = asString(value);
-        while ((pos = strIndexOf(theValue, matcher, pos)) !== -1) {
+        while ((pos = theValue.indexOf(matcher, pos)) !== -1) {
             count++;
             pos += matcher[LENGTH];
         }
