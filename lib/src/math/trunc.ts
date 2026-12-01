@@ -19,7 +19,7 @@ import { mathCeil, mathFloor } from "./floor";
  * @function
  * @group Math
  * @param value - The value to be truncated
- * @returns The integer path of the given number
+ * @returns The integer part of the given number
  */
 export const mathTrunc: (value: number) => number = (/* #__PURE__*/_pureAssign((/* #__PURE__*/_pureRef<typeof Math.trunc>(MathCls as any, "trunc")), polyMathTrunc));
 
@@ -32,7 +32,7 @@ export const mathTrunc: (value: number) => number = (/* #__PURE__*/_pureAssign((
  * @group Polyfill
  * @group Math
  * @param value - The value to be truncated
- * @returns The integer path of the given number
+ * @returns The integer part of the given number
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function polyMathTrunc(value: number): number {

@@ -124,7 +124,7 @@ export interface ITimerHandler {
      * // Will refresh / restart the time
      * theTimer.refresh()
      *
-     * let theTimer = scheduleTimeout(...);
+     * theTimer = scheduleTimeout(...);
      *
      * // Check if enabled
      * theTimer.enabled; // true

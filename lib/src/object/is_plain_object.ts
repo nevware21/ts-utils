@@ -11,14 +11,15 @@ import { CALL, CONSTRUCTOR, FUNCTION, FuncToString, ObjClass, OBJECT } from "../
 import { objHasOwnProperty } from "./has_own_prop";
 import { _objGetPrototypeOf } from "../internal/own_props";
 
-// Use to cache the result of Object.cont
+// Used to cache the source string of the Object constructor (from Function.prototype.toString())
 let _objCtrFnString: string;
 let _gblWindow: Window;
 
 /**
- * Checks to see if the past value is a plain object (not a class/array) value.
+ * Checks to see if the passed value is a plain object (not a class/array) value.
  * Object are considered to be "plain" if they are created with no prototype `Object.create(null)`
- * or by using the Object global (native) function, all other "objects" ar
+ * or by using the Object global (native) function, all other "objects" are not (eg. arrays, class instances and an
+ * object whose prototype is another object)
  * @since 0.4.4
  * @group Type Identity
  * @group Object
@@ -36,7 +37,7 @@ let _gblWindow: Window;
  *   }
  * });
  * myObj.foo = 1;
- * console.log(isPlainObject(myObj));                   // true
+ * console.log(isPlainObject(myObj));                   // false (its prototype is the {} object)
  *
  * console.log(isPlainObject(['a', 'b', 'c']));         // false
  * console.log(isPlainObject(new Date()));              // false

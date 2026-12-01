@@ -290,9 +290,10 @@ When using timer helpers, especially `scheduleNextTick()`, ordering depends on t
 
 ### Mixing direct native calls with `scheduleNextTick()`
 
-- In modern browser/worker runtimes (where native `process.nextTick` is not available), `scheduleNextTick()` typically uses native `queueMicrotask`.
-- If you directly call native `queueMicrotask()` and also call `scheduleNextTick()`, both callbacks are queued in the same microtask queue, so ordering is insertion/FIFO based.
-- This means `scheduleNextTick()` does not get special priority over a previously queued native `queueMicrotask()` callback in browser/worker environments.
+- In modern browser/worker runtimes (where native `process.nextTick` is not available), `scheduleNextTick()` adds its callbacks to its own queue, which is run in one native `queueMicrotask()` job (requested when the first callback is added).
+- So mixing it with direct native `queueMicrotask()` calls isn't insertion/FIFO ordered: a `scheduleNextTick()` callback which is added while that job is pending runs in it, before a native `queueMicrotask()` callback which was queued earlier, eg. `queueMicrotask(q1); scheduleNextTick(n1); queueMicrotask(q2); scheduleNextTick(n2);` runs `q1`, `n1`, `n2`, `q2`.
+- `scheduleMicrotask()` works the same way when it uses the Promise fallback (no native `queueMicrotask`): its callbacks run together in one Promise job, so a native Promise callback which was queued between two `scheduleMicrotask()` calls runs after both of them.
+- This also means `scheduleNextTick()` does not get special priority over a previously queued native `queueMicrotask()` callback in browser/worker environments.
 - For deterministic ordering, prefer one strategy per critical path: either use only native microtask APIs directly or use ts-utils wrappers (`scheduleNextTick()` / `scheduleMicrotask()`) consistently.
 
 Node.js note:
@@ -329,7 +330,7 @@ scheduleNextTick(() => {
 
 ### Errors thrown by fallback callbacks
 
-When `scheduleMicrotask()` or `scheduleNextTick()` uses a fallback (the Promise or timer-backed fallback), an error thrown by a callback doesn't stop the other callbacks, it is reported as an uncaught exception by a `setTimeout(..., 0)` which rethrows it. A call (`scheduleMicrotask()`, `scheduleNextTick()`, a handler's `refresh()` or `scheduleTimeout()`) never throws the error of another callback, only that of its own callback, when the fallback runs it inside the call (eg. a `setTimeout` override which runs its callbacks at once) and its error can't be reported.
+When `scheduleMicrotask()` or `scheduleNextTick()` uses a fallback queue (the Promise or timer-backed fallback, and in browser/worker runtimes every `scheduleNextTick()` call, see above), an error thrown by a callback doesn't stop the other callbacks, it is reported as an uncaught exception by a `setTimeout(..., 0)` which rethrows it. A call (`scheduleMicrotask()`, `scheduleNextTick()`, a handler's `refresh()` or `scheduleTimeout()`) never throws the error of another callback, only that of its own callback, when the fallback runs it inside the call (eg. a `setTimeout` override which runs its callbacks at once) and its error can't be reported.
 
 Edge case, the error is lost: when that reporting `setTimeout` throws (eg. a `setTimeoutOverrides()` override which throws) while the callback runs inside the call of another callback (eg. a `setTimeout` override or a `Promise` replacement which runs the queue at once), the error is neither reported nor thrown. Likewise with a `setTimeout` which runs its callbacks at once and throws their errors back (eg. a test shim), such an error is thrown inside that `setTimeout` and isn't passed on to the call.
 

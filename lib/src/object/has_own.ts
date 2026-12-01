@@ -11,8 +11,12 @@ import { _pureAssign, _pureRef } from "../internal/treeshake_helpers";
 import { ObjClass, ObjProto } from "../internal/constants";
 import { fnCall } from "../funcs/funcs";
 
-// The intrinsic Object.prototype.hasOwnProperty (so one which has been replaced isn't used)
-const _objHasOwnProperty: (this: any, prop: PropertyKey) => boolean = (/*#__PURE__*/_pureRef<typeof Object.prototype.hasOwnProperty>(ObjProto, "hasOwnProperty"));
+/**
+ * @internal
+ * @ignore
+ * The intrinsic Object.prototype.hasOwnProperty (so one which has been replaced isn't used)
+ */
+export const _objHasOwnProperty: (this: any, prop: PropertyKey) => boolean = (/*#__PURE__*/_pureRef<typeof Object.prototype.hasOwnProperty>(ObjProto, "hasOwnProperty"));
 
 
 /**

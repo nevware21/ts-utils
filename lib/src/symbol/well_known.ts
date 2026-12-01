@@ -5,7 +5,9 @@
  * Copyright (c) 2022 NevWare21 Solutions LLC
  * Licensed under the MIT license.
  */
-import { createEnumKeyMap } from "../helpers/enum";
+import { _assignMapValue } from "../internal/map";
+import { LENGTH } from "../internal/constants";
+import { objFreeze } from "../object/object";
 
 /**
  * Identifies the Symbol static properties which are symbols themselves as a constant
@@ -145,23 +147,30 @@ export const enum WellKnownSymbols {
     unscopables = 12
 }
 
+let _wellKnownSymbolMap: any;
+
 /**
  * @ignore
  * @internal
+ * Returns the (frozen) map of each well known symbol name and its {@link WellKnownSymbols} value to the name (like
+ * createEnumKeyMap() of the enum), created when it is first used. The names are listed in the order of their
+ * WellKnownSymbols values (so a name's index is its value), and each name is defined before its value (as
+ * createEnumKeyMap() does), without the enum helpers
+ * @returns The map
  */
-export const _wellKnownSymbolMap = (/*#__PURE__*/createEnumKeyMap<typeof WellKnownSymbols>({
-    asyncIterator: WellKnownSymbols.asyncIterator,
-    hasInstance: WellKnownSymbols.hasInstance,
-    isConcatSpreadable: WellKnownSymbols.isConcatSpreadable,
-    iterator: WellKnownSymbols.iterator,
-    match: WellKnownSymbols.match,
-    matchAll: WellKnownSymbols.matchAll,
-    replace: WellKnownSymbols.replace,
-    search: WellKnownSymbols.search,
-    species: WellKnownSymbols.species,
-    split: WellKnownSymbols.split,
-    toPrimitive: WellKnownSymbols.toPrimitive,
-    toStringTag: WellKnownSymbols.toStringTag,
-    unscopables: WellKnownSymbols.unscopables
-}));
+/*#__NO_SIDE_EFFECTS__*/
+export function _getWellKnownSymbolMap(): any {
+    if (!_wellKnownSymbolMap) {
+        let theMap: any = {};
+        let names = "asyncIterator,hasInstance,isConcatSpreadable,iterator,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables".split(",");
+        for (let idx = 0; idx < names[LENGTH]; idx++) {
+            _assignMapValue(theMap, names[idx], names[idx]);
+            _assignMapValue(theMap, idx, names[idx]);
+        }
+
+        _wellKnownSymbolMap = objFreeze(theMap);
+    }
+
+    return _wellKnownSymbolMap;
+}
 

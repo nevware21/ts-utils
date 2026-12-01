@@ -8,7 +8,7 @@
 
 import { NULL_VALUE, SYMBOL, SYMBOL_TYPE, UNDEF_VALUE } from "../internal/constants";
 import { polyGetKnownSymbol, polyNewSymbol, polySymbolFor, polySymbolKeyFor } from "../polyfills/symbol";
-import { WellKnownSymbols, _wellKnownSymbolMap } from "./well_known";
+import { WellKnownSymbols, _getWellKnownSymbolMap } from "./well_known";
 import { _createIsWithPoly } from "../helpers/base";
 import { _globalLazyTestHooks } from "../helpers/lazy";
 import { createCachedValue } from "../helpers/cache";
@@ -83,7 +83,7 @@ export function getSymbol(): Symbol {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPoly?: boolean): T {
-    let knownName = (_wellKnownSymbolMap as any)[name];
+    let knownName = _getWellKnownSymbolMap()[name];
 
     // Get the current lazy symbol or cause it to get initialized
     let sym: any = _getSymbolValue();

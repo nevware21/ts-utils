@@ -105,9 +105,9 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
     };
 
     // The visit map entry is given the result before a handler copies (with copy() or copyTo(), the only calls which can
-    // look the value up again) and once the handlers are done, so the value a recursive reference gets is the result. The
-    // result is a data property, rather than an accessor of the entry, as creating the accessor for every copied object
-    // was about half the cost of the copy (and an object literal accessor is ES5 syntax)
+    // look the value up again) and once the handlers are done (or one throws), so the value a later or recursive
+    // reference gets is the result. The result is a data property, rather than an accessor of the entry, as creating the
+    // accessor for every copied object was about half the cost of the copy (and an object literal accessor is ES5 syntax)
     const newEntry: _RecursiveVisitMap = { v: value };
     let details: IObjDeepCopyHandlerDetails = {
         type: theType,
@@ -133,11 +133,15 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
         if (theEntry === newEntry) {
             let idx = 0;
             let handler: ObjDeepCopyHandler | null = userHandler;
-            while (!(handler || (idx < defaultDeepCopyHandlers[LENGTH] ? defaultDeepCopyHandlers[idx++] : _defaultDeepCopyHandler))[CALL](ctx, details)) {
-                handler = NULL_VALUE;
+            try {
+                while (!(handler || (idx < defaultDeepCopyHandlers[LENGTH] ? defaultDeepCopyHandlers[idx++] : _defaultDeepCopyHandler))[CALL](ctx, details)) {
+                    handler = NULL_VALUE;
+                }
+            } finally {
+                // Also when a handler throws (and a handler which called copy() catches it), so a later reference gets
+                // the result which was set, rather than the source value
+                newEntry.v = details.result;
             }
-
-            newEntry.v = details.result;
         }
 
         return theEntry.v;
@@ -260,7 +264,14 @@ export interface IObjDeepCopyHandlerDetails {
 
     /**
      * Replace this value with the new deep copied value (defaults to the same as the value property) this value will be
-     * used when returning true from the handler. Ignored when the handler returns false.
+     * used when returning true from the handler. When the handler returns false the next handler is called with the
+     * same details, so for an object the default handlers either replace it (an array, a plain object or a `Date`) or
+     * keep it (eg. a class instance or a function), and only for a primitive value it is ignored.
+     *
+     * Since 0.20.0 the result is read when the handler calls `copy()` or `copyTo()` and once the handlers of the value
+     * are done (also when one throws), so a later or recursive reference to the same object gets that result, while a
+     * result set after the handlers are done (eg. through the details of another value which a handler kept) isn't used
+     * (v0.16.0 used the latest result).
      */
     result: any;
 

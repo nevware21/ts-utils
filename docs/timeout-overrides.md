@@ -37,9 +37,9 @@ import {
 } from "@nevware21/ts-utils";
 
 // 1. Package-level overrides (affects only the current package instance)
-function packageSetTimeout(callback, ms) {
+function packageSetTimeout(callback, ms, ...args) {
   console.log(`Package: Setting timeout for ${ms}ms`);
-  return setTimeout(callback, ms);
+  return setTimeout(callback, ms, ...args);
 }
 
 function packageClearTimeout(timeoutId) {
@@ -51,9 +51,9 @@ function packageClearTimeout(timeoutId) {
 setTimeoutOverrides([packageSetTimeout, packageClearTimeout]);
 
 // 2. Global overrides (affects all package instances)
-function globalSetTimeout(callback, ms) {
+function globalSetTimeout(callback, ms, ...args) {
   console.log(`Global: Setting timeout for ${ms}ms`);
-  return setTimeout(callback, ms);
+  return setTimeout(callback, ms, ...args);
 }
 
 function globalClearTimeout(timeoutId) {
@@ -156,9 +156,9 @@ import { setTimeoutOverrides, scheduleTimeout } from "@nevware21/ts-utils";
 
 // Package A sets its own overrides
 setTimeoutOverrides([
-  (callback, ms) => {
+  (callback, ms, ...args) => {
     console.log("Library A timeout");
-    return setTimeout(callback, ms);
+    return setTimeout(callback, ms, ...args);
   }
 ]);
 
@@ -184,9 +184,9 @@ import * as LibraryB from "./library-b";
 
 // Set global monitoring that affects all libraries
 setGlobalTimeoutOverrides([
-  (callback, ms) => {
+  (callback, ms, ...args) => {
     console.log(`Global monitor: Timeout created for ${ms}ms`);
-    return setTimeout(callback, ms);
+    return setTimeout(callback, ms, ...args);
   },
   (id) => {
     console.log(`Global monitor: Timeout cleared`);

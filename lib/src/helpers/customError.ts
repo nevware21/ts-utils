@@ -155,10 +155,10 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
     let orgName = theBaseClass[PROTOTYPE][NAME];
     let captureFn = Error.captureStackTrace;
 
-    // The (non-enumerable) name of the class, its prototype and an instance whose prototype can't be set, objDefine()
-    // doesn't change the descriptor so it is shared
-    // A descriptor without a prototype (like objDefine()), so an inherited get, set or writable (eg. added to Object.prototype)
-    // can't change it, it is configurable and (by default) not enumerable or writable
+    // The (non-enumerable) name of the class, its prototype and an instance whose prototype can't be set, which share
+    // the descriptor (Object.defineProperty() doesn't change it). It has no prototype (like objDefine()'s), so an
+    // inherited get, set or writable (eg. added to Object.prototype) can't change it, it is configurable and (by
+    // default) not enumerable or writable
     let nameDesc: PropertyDescriptor = _objCreateNull();
     nameDesc.value = name;
     nameDesc.configurable = true;

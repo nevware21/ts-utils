@@ -12,7 +12,8 @@ import { strReplace } from "./replace";
 
 /**
  * This method checks if the string `value` is null, undefined, an empty string or only contains
- * whiltespace `\t \r \n \f \v` characters.
+ * whitespace characters (those which `\s` matches in a regular expression, eg. `\t \r \n \f \v`, a space, a
+ * non-breaking space or `\uFEFF`).
  * @group String
  * @param value - The string value to be checked.
  * @returns `true` if the string is null, undefined an empty string or contains only whitespace characters.

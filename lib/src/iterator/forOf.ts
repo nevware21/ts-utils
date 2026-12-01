@@ -7,23 +7,26 @@
  */
 
 import { fnCall } from "../funcs/funcs";
-import { isArray, isFunction, isMap, isObject, isPrimitive, isSet, isStrictNullOrUndefined, isString, isStringObject } from "../helpers/base";
+import { isArray, isFunction, isMap, isObject, isSet, isStrictNullOrUndefined, isString, isStringObject } from "../helpers/base";
 import { asString } from "../string/as_string";
 import { _checkArrayLength, _toLength } from "../helpers/length";
 import { safe } from "../helpers/safe";
 import { throwTypeError } from "../helpers/throw";
-import { FUNCTION, NULL_VALUE, OBJECT } from "../internal/constants";
-import { _pushOwnValue } from "../object/define";
-import { _getIterKey, _hasNativeIterator, isIterator } from "./iterator";
+import { FUNCTION, LENGTH, NULL_VALUE, OBJECT } from "../internal/constants";
+import { _objCreateNull } from "../internal/own_props";
+import { _getIterKey, _hasNativeIterator } from "./iterator";
 
 /**
  * @internal
  * @ignore
- * Throws a TypeError when the value returned by the iterator's `next()` or `return()` is not an object, like for...of
+ * Throws a TypeError when the value returned by the iterator's `next()` or `return()` is not an object, like for...of.
+ * The type is checked with `typeof` (rather than with isPrimitive(), which a bundle of the iterator helpers otherwise
+ * doesn't need), so (like the native check) an object or a function is a result
  * @param result - The value returned by the iterator
  */
 export function _throwIfNotResult(result: any): void {
-    if (isPrimitive(result)) {
+    let resultType = typeof result;
+    if (!result || (resultType !== OBJECT && resultType !== FUNCTION)) {
         throwTypeError("Iterator result is not an object");
     }
 }
@@ -109,10 +112,12 @@ export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value
         // null or undefined is ignored) or doesn't return an iterator, and only an iterator which is not iterable is used
         // as-is
         let iterFn = (iter as any)[_getIterKey()];
+        let nextFn: any;
         if (!isStrictNullOrUndefined(iterFn)) {
             _iterForOf(fnCall(iterFn, iter), callbackfn, thisArg);
-        } else if (isIterator(iter)) {
-            _iterForOf(iter, callbackfn, thisArg);
+        } else if (isFunction(nextFn = (iter as any).next)) {
+            // An iterator which isn't iterable is used as-is, with the next() read above (so it is only read once)
+            _iterForOf(iter as Iterator<T>, callbackfn, thisArg, { n: nextFn });
         } else {
             // An array which isn't iterable (eg. on IE, or its own [Symbol.iterator] is undefined) has its values read by
             // index as they are iterated (like the native array iterator), a Map or Set (eg. IE 11) is processed using a
@@ -138,26 +143,32 @@ export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value
  * @param cb - When given (by the polyfills), each entry / value is passed to it as it is read (like the native Map and
  * Set iterators, which read the values live, so a value which the callback adds or deletes is or isn't read), rather
  * than being copied
- * @returns A new array of the entries of a Map or the values of a Set (empty when the cb is given), otherwise null
+ * @returns A new array-like (an object without a prototype, with a `length`) of the entries of a Map or the values of a
+ * Set (an empty array when the cb is given), otherwise null
  */
-export function _getMapSetValues(value: any, cb?: (value: any) => void): any[] | null {
-    let values: any[] = NULL_VALUE;
+export function _getMapSetValues(value: any, cb?: (value: any) => void): ArrayLike<any> | null {
+    let values: any = NULL_VALUE;
+    let len = 0;
     let isMapValue: boolean;
 
     // An object which is only identified as a Map or Set (eg. by its Symbol.toStringTag) without a forEach() function
     // isn't one, so (like a value which isn't iterable) it has no values. The value is identified before its forEach is
     // read, so (like the native functions) an array-like's own forEach (eg. a getter) isn't read
     if (((isMapValue = isMap(value)) || isSet(value)) && isFunction(value.forEach)) {
-        values = [];
+        values = cb ? [] : _objCreateNull();
         // Called with ["forEach"] (which the minifiers turn back into .forEach), as the ES3 checks of some consumers'
         // builds (eg. @microsoft/applicationinsights-rollup-es3, which checks every module before tree shaking) reject
         // a call of .forEach() in the ES5 output
         value["forEach"]((theValue: any, key: any) => {
             let entry = isMapValue ? [key, theValue] : theValue;
 
-            // Like polyArrFrom each value is added as an own property, so an Array.prototype setter doesn't stop it
-            cb ? cb(entry) : _pushOwnValue(values, entry);
+            // The copy has no prototype, so (like polyArrFrom adding each value as an own property) an Array.prototype
+            // setter or read-only index can't stop a value being added. It is only read by its indexes and length (by
+            // the index iterator, or Array.prototype.slice for readArgs)
+            cb ? cb(entry) : (values[len++] = entry);
         });
+
+        values[LENGTH] = len;
     }
 
     return values;
@@ -180,7 +191,7 @@ export function _getEmulatedStrValues(value: any): string[] | null {
     // Symbol.toStringTag)
     let isStr = isString(value);
 
-    return (isStr || isObject(value)) && !_hasNativeIterator.v && (isStr || isStringObject(value)) ?
+    return (isStr || isObject(value)) && !_hasNativeIterator() && (isStr || isStringObject(value)) ?
         (asString(value).match(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\s\S]/g) || []) : NULL_VALUE;
 }
 
@@ -228,8 +239,9 @@ export function _createIndexIterator<T>(values: ArrayLike<T>): Iterator<T> {
  * @param iter - The iterator to process
  * @param callbackfn - The function called for each value, it can return -1 to stop the iteration
  * @param thisArg - The this value of the callbackfn, the iterator is used when it is omitted, null or undefined
- * @param source - The iterator helper's source (from _asIterator), whose next() has already been read, so (like the
- * native GetIteratorDirect) it isn't read again, even when it isn't a function (calling it throws a TypeError)
+ * @param source - The `next()` which has already been read (by iterForOf for an iterator which isn't iterable, or an
+ * iterator helper's source from _asIterator), so (like the native GetIteratorDirect) it isn't read again, even when it
+ * isn't a function (calling it throws a TypeError)
  */
 export function _iterForOf<T>(iter: Iterator<T>, callbackfn: (value: T, count?: number, iter?: Iterator<T>) => void | number, thisArg?: any, source?: { n: Iterator<T>["next"] }): void {
     let count = 0;
@@ -248,13 +260,7 @@ export function _iterForOf<T>(iter: Iterator<T>, callbackfn: (value: T, count?: 
     try {
         for (;;) {
             iterResult = fnCall(nextFn, iter);
-
-            // The result is checked inline (only calling _throwIfNotResult to throw the TypeError when it isn't an
-            // object), as a call for every value is noticeably slower (eg. for a generator)
-            let resultType = typeof iterResult;
-            if (!iterResult || (resultType !== OBJECT && resultType !== FUNCTION)) {
-                _throwIfNotResult(iterResult);
-            }
+            _throwIfNotResult(iterResult);
 
             if (iterResult.done) {
                 break;

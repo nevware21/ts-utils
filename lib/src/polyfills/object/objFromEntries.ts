@@ -72,7 +72,7 @@ export function polyObjFromEntries<T = any>(entries: any): T {
         // (eg. IE 11) are added as they are read (live, like its iterator). Otherwise (and on a runtime with Symbol,
         // unlike iterForOf and the iterator helpers) the value isn't iterable (and like the native function it isn't
         // read for the error)
-        let values: any = _getEmulatedStrValues(entries) || (!_hasNativeIterator.v && (isArray(entries) ? entries : _getMapSetValues(entries, addEntry)));
+        let values: any = _getEmulatedStrValues(entries) || (!_hasNativeIterator() && (isArray(entries) ? entries : _getMapSetValues(entries, addEntry)));
         if (!values) {
             _throwTypeOf(entries, " is not iterable");
         }

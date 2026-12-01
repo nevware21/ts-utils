@@ -633,4 +633,40 @@ describe("objCopyProps and objDeepCopy behaviors", () => {
         const expected = copied + " " + copied + " " + copied + " | [] [\"child\"] [\"child\",\"value\"] \n";
         assert.equal(results, (hasMap ? "getter-only: " + expected : "") + "setter: " + expected);
     });
+
+    it("a later reference gets the result set by a handler which threw, when an outer handler catches the error", () => {
+        const shared = { value: 1 };
+        const source = { first: shared, second: shared };
+        let partial: any;
+        let threw = false;
+
+        const result: any = objDeepCopy(source, (details) => {
+            if (details.value === source) {
+                // Copies each key itself, catching the error of the first copy of shared
+                const target: any = details.result = {};
+                const keys = ["first", "second"];
+                for (let lp = 0; lp < keys.length; lp++) {
+                    try {
+                        target[keys[lp]] = details.copy((source as any)[keys[lp]], keys[lp]);
+                    } catch (e) {
+                        target[keys[lp]] = "error";
+                    }
+                }
+
+                return true;
+            }
+
+            if (details.value === shared && !threw) {
+                threw = true;
+                partial = details.result = { partial: true };
+                throw new Error("Copy failed");
+            }
+
+            return false;
+        });
+
+        assert.equal(result.first, "error");
+        assert.strictEqual(result.second, partial, "The result which was set, not the source object");
+        assert.notStrictEqual(result.second, shared);
+    });
 });

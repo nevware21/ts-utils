@@ -6,11 +6,12 @@
  * Licensed under the MIT license.
  */
 
-import { isArray, isUndefined } from "../helpers/base";
-import { isIterable, isIterator } from "../iterator/iterator";
-import { iterToArray } from "../iterator/iterToArray";
-import { fnApply } from "../funcs/funcs";
-import { LENGTH } from "../internal/constants";
+import { isArray, isFunction, isStrictNullOrUndefined, isUndefined } from "../helpers/base";
+import { _getIterKey } from "../iterator/iterator";
+import { _iterForOf } from "../iterator/forOf";
+import { fnApply, fnCall } from "../funcs/funcs";
+import { LENGTH, UNDEF_VALUE } from "../internal/constants";
+import { _pushOwnValue } from "../object/define";
 
 /**
  * Appends the `elms` to the `target` where the elms may be an array, a single object
@@ -65,13 +66,21 @@ import { LENGTH } from "../internal/constants";
 export function arrAppend<T>(target: T[], elms: T | T[] | Iterator<T>): T[] {
     if (!isUndefined(elms) && target) {
         let values: T[];
+        let iterFn: any;
+        let nextFn: any;
         if (isArray(elms)) {
             values = elms;
-        } else if (isIterator<T>(elms) || isIterable<T>(elms)) {
+        } else if (!isStrictNullOrUndefined(elms) && (isFunction(iterFn = (elms as any)[_getIterKey()]) || isFunction(nextFn = (elms as any).next))) {
             // Every value is read before any are appended (like spread), so the target isn't changed when the iterator
             // throws, and an iterator of the target (eg. its values()) doesn't also return the values which are appended
-            // (which never finishes)
-            values = iterToArray(elms);
+            // (which never finishes). Like spread [Symbol.iterator] and the iterator's next() are each read once: an
+            // iterable is processed using its iterator (any [Symbol.iterator] which isn't null or undefined is called, so
+            // one which isn't a function throws a TypeError), and an iterator which isn't iterable is used as-is with the
+            // next() read above
+            values = [];
+            _iterForOf(isStrictNullOrUndefined(iterFn) ? elms as Iterator<T> : fnCall(iterFn, elms), (value: T) => {
+                _pushOwnValue(values, value);
+            }, UNDEF_VALUE, isStrictNullOrUndefined(iterFn) ? { n: nextFn } : UNDEF_VALUE);
         }
 
         if (values) {

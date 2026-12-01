@@ -6,10 +6,11 @@
  * Licensed under the MIT license.
  */
 
-import { WellKnownSymbols, _wellKnownSymbolMap } from "../symbol/well_known";
+import { WellKnownSymbols, _getWellKnownSymbolMap } from "../symbol/well_known";
 import { EMPTY, LENGTH, SYMBOL, SYMBOL_TYPE, TO_STRING, UNDEF_VALUE } from "../internal/constants";
 import { _throwTypeOf } from "../internal/throwIf";
-import { objHasOwn } from "../object/has_own";
+import { _objHasOwnProperty, objHasOwn } from "../object/has_own";
+import { fnCall } from "../funcs/funcs";
 import { asString } from "../string/as_string";
 import { _GlobalPolySymbols, _getGlobalConfig } from "../internal/global";
 import { objKeys } from "../object/object";
@@ -156,8 +157,10 @@ export function polySymbolKeyFor(sym: symbol): string | undefined {
 export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
     !_wellKnownSymbolCache && (_wellKnownSymbolCache = {} as any);
     let result: symbol;
-    // Only a name of the map itself (not an inherited one, eg. "toString")
-    let knownName: WellKnownSymbols = objHasOwn(_wellKnownSymbolMap, name) ? (_wellKnownSymbolMap as any)[name] : UNDEF_VALUE;
+    // Only a name of the map itself (not an inherited one, eg. "toString"), checked with the intrinsic hasOwnProperty
+    // (the map is an object, so objHasOwn's checks of the value aren't needed)
+    let theMap = _getWellKnownSymbolMap();
+    let knownName: WellKnownSymbols = fnCall(_objHasOwnProperty, theMap, name) ? theMap[name] : UNDEF_VALUE;
     if (knownName) {
         result = (_wellKnownSymbolCache as any)[knownName] = _wellKnownSymbolCache[knownName] || polyNewSymbol(SYMBOL + "." + knownName);
     }
