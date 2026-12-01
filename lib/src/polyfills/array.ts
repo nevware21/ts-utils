@@ -442,15 +442,15 @@ export function polyArrFrom<T, U = T>(theValue: ArrayLike<T> | Iterable<T>, mapF
         // Like the native function (which creates the result before it reads an iterable) the result is created before
         // an emulated Map / Set iterator reads its values (live) and before a String object is converted (by its
         // emulated iterator)
-        if (!_hasNativeIterator.v && (isMap(theValue) || isSet(theValue) || isStringObject(theValue))) {
+        if (!_hasNativeIterator() && (isMap(theValue) || isSet(theValue) || isStringObject(theValue))) {
             result = isCtor ? new ctor() : [];
         }
 
-        let values: ArrayLike<any> = _getEmulatedStrValues(theValue) || (!_hasNativeIterator.v && _getMapSetValues(theValue, _addValue)) || ObjClass(theValue);
+        let values: ArrayLike<any> = _getEmulatedStrValues(theValue) || (!_hasNativeIterator() && _getMapSetValues(theValue, _addValue)) || ObjClass(theValue);
         // An emulated iterator (a string's values, an array or a Map / Set, whose values were added) is read like an
         // iterable (so a constructor is called without arguments), any other array-like's length is read once (and like
         // the native function, it is passed to a constructor, while an Array can't be longer than 2^32 - 1)
-        let isArr = !_hasNativeIterator.v && isArray(values);
+        let isArr = !_hasNativeIterator() && isArray(values);
         let len = isArr ? 0 : _toLength(values);
         if (!isCtor) {
             _checkArrayLength(len);

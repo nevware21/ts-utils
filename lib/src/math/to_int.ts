@@ -13,10 +13,10 @@ import { DUMP_ERR_MAX_LENGTH } from "../internal/constants";
 
 /**
  * Convert the provided value to an integer, like the ECMAScript ToIntegerOrInfinity(): the value is converted to a number
- * (once), NaN is 0, a fraction is truncated, and -0 (or a value between -1 and 0) is 0 (since 0.20.0, it was -0)
+ * (once), NaN is 0, a fraction is truncated, -0 is 0, and (since 0.20.0) a value between -1 and 0 is 0 (it was -0)
  * @group Math
  * @param value - The value to be converted to an integer.
- * @param throwInfinity - [Optional] Throws RangeError if value is Infinity, defaults to false
+ * @param throwInfinity - [Optional] Throws RangeError if value is Infinity (-Infinity is returned), defaults to false
  * @returns The value converted to an integer
  */
 /*#__NO_SIDE_EFFECTS__*/

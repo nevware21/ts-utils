@@ -76,4 +76,19 @@ describe("iterUnion", () => {
         assert.deepEqual(result, [4, 5, 6]);
         assert.deepEqual(searched, [NaN, -0, 4, 5, 5, 6], "The check of NaN and -0, then each value");
     });
+
+    it("only reads next once for an iterator which isn't iterable", () => {
+        let reads = 0;
+        let idx = 0;
+        const iter: any = {};
+        Object.defineProperty(iter, "next", {
+            get: () => {
+                reads++;
+                return () => idx < 3 ? { done: false, value: idx++ } : { done: true };
+            }
+        });
+
+        assert.deepEqual(iterUnion([9], iter), [9, 0, 1, 2]);
+        assert.equal(reads, 1, "next should only be read once");
+    });
 });

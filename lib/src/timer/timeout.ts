@@ -87,9 +87,9 @@ export function _createTimeoutWith(overrides: [any, any], theArgs: any[], intern
     };
 
     // The timer is started (by the caller's refresh()) after the handler is assigned (rather than by
-    // _createTimerHandler()), as a setTimeout override may call the callback synchronously, which uses the handler. When the callback is run synchronously
-    // (handler.dn()) the handler ignores the returned id, so it isn't enabled unless the callback (or a microtask run
-    // before it) started the timer again
+    // _createTimerHandler()), as a setTimeout override may call the callback synchronously, which uses the handler.
+    // When the callback is run synchronously (handler.dn()) the handler ignores the returned id, so it isn't enabled
+    // unless the callback (or a microtask run before it) started the timer again
     let handler = _createTimerHandler((timerId?: any) => {
         if (timerId && timerId.refresh) {
             timerId.refresh();
@@ -174,7 +174,7 @@ export function _setMicrotaskCallback(queueFn: () => void): void {
  * // The native clearTimeout will still be used
  * function customSetTimeout<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     console.log(`Setting timeout for ${ms}ms`);
- *     return setTimeout(callback, ms);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * // Set the timeout override function
@@ -193,7 +193,7 @@ export function _setMicrotaskCallback(queueFn: () => void): void {
  * // Override both setTimeout and clearTimeout with custom implementations
  * function customSetTimeout<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     console.log(`Setting timeout for ${ms}ms`);
- *     return setTimeout(callback, ms);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * function customClearTimeout(timeoutId: number) {
@@ -247,7 +247,7 @@ export function setTimeoutOverrides(overrideFn?: TimeoutOverrideFn | TimeoutOver
  * // Override with global custom setTimeout and clearTimeout implementations
  * function customSetTimeout<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     console.log(`Global: Setting timeout for ${ms}ms`);
- *     return setTimeout(callback, ms);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * function customClearTimeout(timeoutId: number) {
@@ -376,11 +376,12 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * let theTimeout = scheduleTimeoutWith(newSetTimeoutFn, () => {
@@ -402,18 +403,19 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * // Your own "clearTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
  * function newClearTimeoutFn(timeoutId: number) {
  *     overrideCalled ++;
- *     return clearTimeout( timeout);
+ *     clearTimeout(timeoutId);
  * }
  *
  * let theTimeout = scheduleTimeoutWith([newSetTimeoutFn, newClearTimeoutFn], () => {
@@ -459,11 +461,12 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * let theTimeout = scheduleTimeoutWith(newSetTimeoutFn, () => {
@@ -485,18 +488,19 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * // Your own "clearTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
  * function newClearTimeoutFn(timeoutId: number) {
  *     overrideCalled ++;
- *     return clearTimeout( timeout);
+ *     clearTimeout(timeoutId);
  * }
  *
  * let theTimeout = scheduleTimeoutWith([newSetTimeoutFn, newClearTimeoutFn], () => {
@@ -614,11 +618,12 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * let theTimeout = createTimeoutWith(newSetTimeoutFn, () => {
@@ -635,18 +640,19 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * // Your own "clearTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
  * function newClearTimeoutFn(timeoutId: number) {
  *     overrideCalled ++;
- *     return clearTimeout( timeout);
+ *     clearTimeout(timeoutId);
  * }
  *
  * let theTimeout = createTimeoutWith([newSetTimeoutFn, newClearTimeoutFn], () => {
@@ -687,11 +693,12 @@ export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * let theTimeout = createTimeoutWith(newSetTimeoutFn, () => {
@@ -708,18 +715,19 @@ export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn
  * @example
  * ```ts
  * let timeoutCalled = false;
+ * let overrideCalled = 0;
  * // Your own "setTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
- * function newSetTimeoutFn(callback: TimeoutOverrideFn) {
+ * function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs) {
  *     overrideCalled ++;
- *     return setTimeout(callback, timeout);
+ *     return setTimeout(callback, ms, ...args);
  * }
  *
  * // Your own "clearTimeout" implementation to allow you to perform additional operations or possible wrap
  * // the callback to add timings.
  * function newClearTimeoutFn(timeoutId: number) {
  *     overrideCalled ++;
- *     return clearTimeout( timeout);
+ *     clearTimeout(timeoutId);
  * }
  *
  * let theTimeout = createTimeoutWith([newSetTimeoutFn, newClearTimeoutFn], () => {

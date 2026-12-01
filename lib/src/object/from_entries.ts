@@ -65,7 +65,7 @@ export type ObjFromEntriesFn = {
  *
  * // Convert a Map to an object
  * const map = new Map([['name', 'John'], ['age', 30]]);
- * const obj = objFromEntries(map);
+ * const fromMap = objFromEntries(map);
  * // { name: "John", age: 30 }
  *
  * // Transforming an object

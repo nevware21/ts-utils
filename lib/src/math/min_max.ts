@@ -26,7 +26,7 @@ import { _pureRef } from "../internal/treeshake_helpers";
  * @example
  * ```ts
  * const x = 10, y = -20;
- * const z = Math.min(x, y); // -20
+ * const z = mathMin(x, y); // -20
  * ```
  */
 export const mathMin: (...values: number[]) => number = (/*#__PURE__*/_pureRef<typeof Math.min>(MathCls, "min"));

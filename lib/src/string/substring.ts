@@ -47,7 +47,7 @@ import { strSlice } from "./slice";
  * // Displays 'are'
  * console.log(strSubstring(anyString, 4, 7));
  *
- * // Displays '21'
+ * // Displays 'are'
  * console.log(strSubstring(anyString, 7, 4));
  *
  * // Displays 'Nevware'
@@ -115,7 +115,7 @@ export function polyStrSubstr(value: string, start: number, length?: number): st
  * @group String
  * @param value - The string value to return the substring from.
  * @param count - The number of characters to extract
- * @returns The substring based on the count number of characters from the right
+ * @returns The substring based on the count number of characters from the left
  * @example
  * ```ts
  * strLeft("Nevware21", -1); // ""

@@ -538,7 +538,7 @@ describe("polyfills match the native functions", () => {
     });
 
     describe("arrAppend", () => {
-        it("reads the [Symbol.iterator] to identify an iterable and again to iterate it (spread reads it once)", function() {
+        it("reads the [Symbol.iterator] of an iterable once, like spread", function() {
             if (!hasSymbol) {
                 this.skip();
                 return;
@@ -554,7 +554,7 @@ describe("polyfills match the native functions", () => {
             });
 
             assert.deepEqual(arrAppend([0], iterable), [0, 1, 2]);
-            assert.equal(reads, 2);
+            assert.equal(reads, 1, "[Symbol.iterator] was read once");
         });
 
         it("doesn't change the target when the iterator throws, like spread", function() {
@@ -667,13 +667,13 @@ describe("polyfills match the native functions", () => {
             });
         });
 
-        it("reads the next() of an iterator which isn't iterable to identify it and again to iterate it (the native GetIteratorDirect reads it once)", () => {
+        it("reads the next() of an iterator which isn't iterable once, like the native GetIteratorDirect", () => {
             const counts = { next: 0 };
 
-            // The iterator's next getter only returns its next() for the first read, so (as it's read again to iterate it)
-            // nothing is appended
-            assert.deepEqual(arrAppend([0], _directIterator([1, 2], counts)), [0], "The second read of next isn't a function");
-            assert.equal(counts.next, 2, "next was read twice");
+            // The iterator's next getter only returns its next() for the first read, so its values are only appended when
+            // the next() read to identify it is also used to iterate it
+            assert.deepEqual(arrAppend([0], _directIterator([1, 2], counts)), [0, 1, 2], "The next() of the first read was used");
+            assert.equal(counts.next, 1, "next was read once");
         });
 
         it("reads an array which uses the native array iterator by its indexes (unlike spread a replaced next() of the native array iterators isn't called), but uses it for an array iterator or an arguments object", function() {

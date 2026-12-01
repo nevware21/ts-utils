@@ -561,6 +561,26 @@ describe("create iterator helpers", () => {
             assert.equal(reads, 1, "return should only be read once");
             assert.strictEqual(returnThis, iter, "return() should be called with the iterator as this");
         });
+
+        it("only reads next once for an iterator which isn't iterable", () => {
+            let reads = 0;
+            let idx = 0;
+            const iter: any = {};
+            Object.defineProperty(iter, "next", {
+                get: () => {
+                    reads++;
+                    return () => idx < 3 ? { done: false, value: idx++ } : { done: true };
+                }
+            });
+
+            let values: number[] = [];
+            iterForOf(iter, (value: number) => {
+                values.push(value);
+            });
+
+            assert.deepEqual(values, [0, 1, 2]);
+            assert.equal(reads, 1, "next should only be read once");
+        });
     });
 });
 

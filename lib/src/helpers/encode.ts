@@ -158,7 +158,9 @@ export function normalizeJsName(jsName: string, camelCase?: boolean): string {
  * any character that is not an alpha, numeric, space or some special characters as `\uXXXX`
  * and will always be returned wrapped in double quotes `"xxx"`, if the value is any other
  * object it will be encoded using JSON.stringify() and if there is an exception encoding
- * with JSON.stringify() it will return the exception as a string using {@link dumpObj}().
+ * with JSON.stringify() (eg. for a circular reference or a BigInt) it will return the exception as a JSON string
+ * (since 0.20.0 escaped, so it can be parsed) using {@link dumpObj}(). Like JSON.stringify() a value which it can't
+ * represent (eg. `undefined`, a function or a symbol) returns `undefined`.
  * @since 0.9.0
  * @group Conversion
  * @group Value
@@ -210,8 +212,9 @@ export function encodeAsJson<T>(value: T, format?: boolean | number): string {
         try {
             result = JSON.stringify(value, NULL_VALUE, format ? (isNumber(format) ? format : 4) : UNDEF_VALUE);
         } catch (e) {
-            // Unable to convert to JSON
-            result = DBL_QUOTE + dumpObj(e) + DBL_QUOTE;
+            // Unable to convert to JSON, so the exception is returned as a JSON string (escaped, so the result can be
+            // parsed even though the message or stack contains quotes or line breaks)
+            result = JSON.stringify(dumpObj(e));
         }
     }
 

@@ -12,11 +12,11 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
 /**
  * The `strIndexOf()` method, given two arguments: the string and a substring to search for, searches
  * the entire calling string, and returns the index of the first occurrence of the specified substring.
- * Given a thrid argument: a number, the method returns the first occurrence of the specified substring
+ * Given a third argument: a number, the method returns the first occurrence of the specified substring
  * at an index greater than or equal to the specified number.
  * @function
  * @group String
- * @param value - The value to be checked for the seeach string
+ * @param value - The value to be checked for the search string
  * @param searchString - The substring to search for in the value
  * @param position - The starting position to search from
  * @example
@@ -26,7 +26,7 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * strIndexOf('hello world', '', 3) // returns 3
  * strIndexOf('hello world', '', 8) // returns 8
  *
- * // However, if the thrid argument is greater than the length of the string
+ * // However, if the third argument is greater than the length of the string
  * strIndexOf('hello world', '', 11) // returns 11
  * strIndexOf('hello world', '', 13) // returns 11
  * strIndexOf('hello world', '', 22) // returns 11
@@ -51,7 +51,7 @@ export const strIndexOf: (value: string, searchString: string, position?: number
  * at an index less than or equal to the specified number.
  * @function
  * @group String
- * @param value - The value to be checked for the seeach string
+ * @param value - The value to be checked for the search string
  * @param searchString - The substring to search for in the value
  * @param position - The starting position to search from
  * @example

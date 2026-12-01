@@ -81,4 +81,19 @@ describe("iterDifference", () => {
         // search for each of the 1,000 objects), so there is only one search for each value of the source
         assert.equal(searches, 3);
     });
+
+    it("only reads next once for an exclude iterator which isn't iterable", () => {
+        let reads = 0;
+        let idx = 0;
+        const iter: any = {};
+        Object.defineProperty(iter, "next", {
+            get: () => {
+                reads++;
+                return () => idx < 3 ? { done: false, value: idx++ } : { done: true };
+            }
+        });
+
+        assert.deepEqual(iterDifference([0, 1, 2, 3], iter), [3]);
+        assert.equal(reads, 1, "next should only be read once");
+    });
 });

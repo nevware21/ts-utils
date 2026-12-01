@@ -79,7 +79,7 @@ export function polyObjKeys(obj: any): string[] {
  *
  * // Array-like object with random key ordering
  * polyObjEntries({ 100: "a", 2: "b", 7: "c" });
- * // [ ['2', 'b'], ['7', 'c'], ['100', 'a'] ]*
+ * // [ ['2', 'b'], ['7', 'c'], ['100', 'a'] ]
  *
  * // Like Object.entries() a string returns its characters and null or undefined throws a TypeError
  * polyObjEntries("ab");

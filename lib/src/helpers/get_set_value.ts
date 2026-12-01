@@ -46,13 +46,13 @@ import { isSymbol } from "../symbol/symbol";
  * let value = getValueByKey(theValue, "Hello.Darkness.my", "friend");
  * // value === "old"
  *
- * let value = getValueByKey(theValue, "My.Old", "friend");
+ * value = getValueByKey(theValue, "My.Old", "friend");
  * // value === "friend"
  *
- * let value = getValueByKey(theValue, "come.to", "friend");
+ * value = getValueByKey(theValue, "come.to", "friend");
  * // value === { see: "you" }
  *
- * let value = getValueByKey(theValue, "friend", "friend");
+ * value = getValueByKey(theValue, "friend", "friend");
  * // value === "I've"
  * ```
  */
@@ -117,13 +117,13 @@ export function getValueByKey<V, T extends object = any>(target: T, path: string
  * let value = getValueByIter(theValue, ["Hello", "Darkness", "my"], "friend");
  * // value === "old"
  *
- * let value = getValueByIter(theValue, ["My", "Old"], "friend");
+ * value = getValueByIter(theValue, ["My", "Old"], "friend");
  * // value === "friend"
  *
- * let value = getValueByIter(theValue, ["come", "to"], "friend");
+ * value = getValueByIter(theValue, ["come", "to"], "friend");
  * // value === { see: "you" }
  *
- * let value = getValueByIter(theValue, ["friend"], "friend");
+ * value = getValueByIter(theValue, ["friend"], "friend");
  * // value === "I've"
  * ```
  */

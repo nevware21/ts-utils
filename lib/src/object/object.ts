@@ -71,8 +71,8 @@ export function _getProto(value: any) {
  * const o2 = { b: 2 };
  * const o3 = { c: 3 };
  *
- * const obj = objAssign(o1, o2, o3);
- * console.log(obj); // { a: 1, b: 2, c: 3 }
+ * const merged = objAssign(o1, o2, o3);
+ * console.log(merged); // { a: 1, b: 2, c: 3 }
  * console.log(o1);  // { a: 1, b: 2, c: 3 }, target object itself is changed.
  * ```
  */
@@ -215,12 +215,12 @@ export const objGetPrototypeOf: (value: any) => any = (/*#__PURE__*/_pureAssign(
  * // [ [ "Hello", "Darkness" ], [ "my", "old"], [ "friend", "." ] ]
  *
  * // Array-like object
- * objEntries({ 0: "a", 1: "b", 2: "c" }));
+ * objEntries({ 0: "a", 1: "b", 2: "c" });
  * // [ ['0', 'a'], ['1', 'b'], ['2', 'c'] ]
  *
  * // Array-like object with random key ordering
  * objEntries({ 100: "a", 2: "b", 7: "c" });
- * // [ ['2', 'b'], ['7', 'c'], ['100', 'a'] ]*
+ * // [ ['2', 'b'], ['7', 'c'], ['100', 'a'] ]
  * ```
  */
 export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => [string, T][] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.entries>(ObjClass, "entries")), polyObjEntries));
@@ -244,7 +244,7 @@ export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>
  * // [ "Darkness", "old", "." ]
  *
  * // Array-like object
- * objValues({ 0: "a", 1: "b", 2: "c" }));
+ * objValues({ 0: "a", 1: "b", 2: "c" });
  * // [ 'a', 'b', 'c']
  *
  * // Array-like object with random key ordering
@@ -253,8 +253,6 @@ export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>
  * ```
  */
 export const objValues: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => T[] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.values>(ObjClass, "values")), polyObjValues));
-
-// Add after objValues definition
 
 /**
  * The objIs() method determines whether two values are the same value.

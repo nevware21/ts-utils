@@ -73,6 +73,27 @@ describe("encodeAsJson helper", () => {
         assert.ok(strContains(invalidJson, "[object Error]"), "Contains Error: " + invalidJson);
         assert.ok(strContains(invalidJson, "circular structure"), "Contains circular structure " + invalidJson);
     });
+
+    it("returns the error of a value which can't be converted as a JSON string which can be parsed", () => {
+        let circular: any = { a: 1 };
+        circular.self = circular;
+        let throwingToJson = {
+            toJSON: () => {
+                throw new Error("A \"quoted\" message\nwith a line break");
+            }
+        };
+
+        let circularJson = encodeAsJson(circular);
+        let circularError = JSON.parse(circularJson);
+        assert.equal(typeof circularError, "string", "Parses to a string: " + circularJson);
+        assert.ok(strContains(circularError, "circular structure"), "Contains circular structure " + circularError);
+
+        // The quotes and line break of the message and stack (which dumpObj includes) don't stop it being parsed
+        let toJsonError = JSON.parse(encodeAsJson(throwingToJson));
+        assert.equal(typeof toJsonError, "string");
+        assert.ok(strContains(toJsonError, "quoted"), "Contains the message " + toJsonError);
+        assert.ok(strContains(toJsonError, "with a line break"), "Contains the message " + toJsonError);
+    });
 });
 
 describe("normalizeJsName", () => {

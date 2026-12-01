@@ -65,15 +65,15 @@ function _createRegExp(value: string, escapeRgx: RegExp, replaceFn: (value: stri
  * matches[0]; // "Hello";
  * matches[1]; // ""
  *
- * let matches = regex.exec("Hello Darkness");
+ * matches = regex.exec("Hello Darkness");
  * matches[0]; // "Hello Darkness"
  * matches[1]; // " Darkness"
  *
- * let matches = regex.exec("Darkness Hello");
+ * matches = regex.exec("Darkness Hello");
  * matches[0];  // "Hello"
  * matches[1]; // ""
  *
- * let regex.exec("Darkness Hello.");
+ * matches = regex.exec("Darkness Hello.");
  * matches[0]; // "Hello."
  * matches[1]; // "."
  * ```
@@ -110,22 +110,22 @@ export function createWildcardRegex(value: string, ignoreCase?: boolean, fullMat
  * ```ts
  * let regex = createFilenameRegex("*.txt");
  *
- * lat matches = regex.exec("Hello");
+ * let matches = regex.exec("Hello");
  * matches; // null
  *
- * let matches = regex.exec("ug.txt");
+ * matches = regex.exec("ug.txt");
  * matches[0]; // "ug.txt"
  * matches[1]; // "ug"
  *
- * let matches = regex.exec(" ug.txt ");
+ * matches = regex.exec(" ug.txt ");
  * matches[0]; // " ug.txt"
  * matches[1]; // " ug"
  *
- * let matches = regex.exec("C:\\temp\\ug.txt");
+ * matches = regex.exec("C:\\temp\\ug.txt");
  * matches[0]; // "C:\\temp\\ug.txt"
  * matches[1]; // "C:\\temp\\ug"
  *
- * let matches = regex.exec("/var/log/ug.txt");
+ * matches = regex.exec("/var/log/ug.txt");
  * matches[0]; // "/var/log/ug.txt"
  * matches[1]; // "/var/log/ug"
  * ```
@@ -176,38 +176,38 @@ export function createFilenameRegex(value: string, ignoreCase?: boolean, fullMat
  * let matches = regex.exec("Hello");
  * matches; // null
  *
- * let matches = regex.exec("Src/index.ts");
+ * matches = regex.exec("Src/index.ts");
  * matches; // null - Specify the ignoreCase if you want this to match
  *
- * let matches = regex.exec("src/index.ts");
+ * matches = regex.exec("src/index.ts");
  * matches[0]; // "src/index.ts"
  * matches[1]; // undefined;
  * matches[2]; // "index"
  *
- * let matches = regex.exec("src\\index.ts");
+ * matches = regex.exec("src\\index.ts");
  * matches[0]; // "src\\index.ts"
  * matches[1]; // undefined;
  * matches[2]; // "index"
  *
- * let matches = regex.exec("src/helpers/regexp.ts");
+ * matches = regex.exec("src/helpers/regexp.ts");
  * matches[0]; // "src/helpers/regexp.ts"
  * matches[1]; // "helpers/"
  * matches[2]; // "regexp"
  *
- * let matches = regex.exec("src\\helpers/regexp.ts");
+ * matches = regex.exec("src\\helpers/regexp.ts");
  * matches[0]; // "src\\helpers/regexp.ts"
  * matches[1]; // "helpers/"
  * matches[2]; // "regexp"
  *
- * let matches = regex.exec(" src/index.tsx ");
+ * matches = regex.exec(" src/index.tsx ");
  * matches[0]; // "src/index.ts"
  * matches[1]; // undefined
  * matches[2]; // "index"
  *
- * let matches = regex.exec(" src/helpers/regexp.ts. ");
+ * matches = regex.exec(" src/helpers/regexp.ts. ");
  * matches[0]; // "src/helpers/regexp.ts"
  * matches[1]; // "helpers/"
- * matches[2]; // "regexp"]);
+ * matches[2]; // "regexp"
  * ```
  */
 /*#__NO_SIDE_EFFECTS__*/
@@ -251,14 +251,14 @@ export function makeGlobRegex(value: string, ignoreCase?: boolean, fullMatch?: b
  * let matches = regex.exec("Hello.World");
  * matches[0]; // "Hello.World"
  *
- * let matches = regex.exec("HelloXWorld");
+ * matches = regex.exec("HelloXWorld");
  * matches; // null - dot does not match as wildcard
  *
  * let regex = createLiteralRegex("(test)");
- * let matches = regex.exec("(test)");
+ * matches = regex.exec("(test)");
  * matches[0]; // "(test)"
  *
- * let matches = regex.exec("test");
+ * matches = regex.exec("test");
  * matches; // null
  * ```
  */
