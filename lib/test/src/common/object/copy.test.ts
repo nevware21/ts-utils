@@ -10,7 +10,7 @@ import { assert } from "@nevware21/tripwire-chai";
 import { objCopyProps, objDeepCopy } from "../../../../src/object/copy";
 import { isDate } from "../../../../src/helpers/base";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
-import { objExtend } from "../../../../src/helpers/extend";
+import { deepExtend, objExtend } from "../../../../src/helpers/extend";
 import { getGlobal } from "../../../../src/helpers/environment";
 
 /**
@@ -584,5 +584,53 @@ describe("objCopyProps and objDeepCopy behaviors", () => {
         assert.equal(result.first, shared, "The instance isn't copied");
         assert.equal(result.second, shared);
         assert.equal(sharedCalls, 1, "The second reference uses the visited entry");
+    });
+
+    it("an index accessor added to Array.prototype doesn't stop a deep copy or change the path given to a handler", () => {
+        const source = { child: { value: 1 } };
+
+        // The library is used first, as its lists of unsafe targets are created on the first use
+        objDeepCopy(source);
+        objExtend({}, source);
+        deepExtend({}, source);
+
+        // Without a native Map (eg. IE 9 / 10) the fallback identity map adds its keys with push(), which a getter-only
+        // index accessor stops, so that case is only checked where there is a native Map
+        const hasMap = typeof Map === "function";
+
+        // Only strings are built while the accessor is defined, as writing an array index would use it
+        let results = "";
+        for (let lp = hasMap ? 0 : 1; lp < 2; lp++) {
+            Object.defineProperty(Array.prototype, 0, lp === 0 ? {
+                get: () => "inherited",
+                configurable: true
+            } : {
+                set: () => {
+                    // The value is lost
+                },
+                configurable: true
+            });
+
+            try {
+                let paths = "";
+                let copy = JSON.stringify(objDeepCopy(source));
+                let extended = JSON.stringify(objExtend({}, source));
+                let deepExtended = JSON.stringify(deepExtend({}, source));
+                objDeepCopy(source, (details) => {
+                    paths += JSON.stringify(details.path) + " ";
+                    return false;
+                });
+
+                results += (lp === 0 ? "getter-only" : "setter") + ": " + copy + " " + extended + " " + deepExtended + " | " + paths + "\n";
+            } catch (e) {
+                results += (lp === 0 ? "getter-only" : "setter") + ": threw " + e.message + "\n";
+            } finally {
+                delete (Array.prototype as any)[0];
+            }
+        }
+
+        const copied = "{\"child\":{\"value\":1}}";
+        const expected = copied + " " + copied + " " + copied + " | [] [\"child\"] [\"child\",\"value\"] \n";
+        assert.equal(results, (hasMap ? "getter-only: " + expected : "") + "setter: " + expected);
     });
 });

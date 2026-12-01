@@ -9,7 +9,7 @@
 import { getWindow, hasWindow } from "../helpers/environment";
 import { CALL, CONSTRUCTOR, FUNCTION, FuncToString, ObjClass, OBJECT } from "../internal/constants";
 import { objHasOwnProperty } from "./has_own_prop";
-import { objGetPrototypeOf } from "./object";
+import { _objGetPrototypeOf } from "../internal/own_props";
 
 // Use to cache the result of Object.cont
 let _objCtrFnString: string;
@@ -70,7 +70,7 @@ export function isPlainObject(value: any): value is object {
         }
 
         try {
-            let proto = objGetPrototypeOf(value);
+            let proto = _objGetPrototypeOf(value);
 
             // No prototype so looks like an object created with Object.create(null)
             result = !proto;
@@ -79,7 +79,8 @@ export function isPlainObject(value: any): value is object {
                     proto = proto[CONSTRUCTOR]
                 }
             
-                result = !!(proto && typeof proto === FUNCTION && FuncToString[CALL](proto) === _objCtrFnString);
+                // Object itself is identified without converting it to a string (_objCtrFnString is its string)
+                result = !!(proto && typeof proto === FUNCTION && (proto === ObjClass || FuncToString[CALL](proto) === _objCtrFnString));
             }
         } catch (ex) {
             // Something went wrong, so it's not an object we are playing with

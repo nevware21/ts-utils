@@ -12,7 +12,7 @@ import { getInst } from "../helpers/environment";
 import { safe } from "../helpers/safe";
 import { ArrProto, BooleanProto, DateProto, ErrorProto, FuncProto, LENGTH, NumberProto, ObjProto, PROTOTYPE, RegExpProto, StrProto } from "../internal/constants";
 import { objHasOwnProperty } from "./has_own_prop";
-import { objGetPrototypeOf } from "./object";
+import { _objGetPrototypeOf } from "../internal/own_props";
 
 /**
  * The built-in prototypes found so far
@@ -63,7 +63,7 @@ function _addUnsafeClasses(names: string[]): string[] {
         }).v;
 
         if (proto) {
-            arrForEach([proto, safe(objGetPrototypeOf, [proto]).v], (value) => {
+            arrForEach([proto, safe(_objGetPrototypeOf, [proto]).v], (value) => {
                 if (value && arrIndexOf(_unsafeTargets, value) === -1) {
                     _unsafeTargets.push(value);
                 }
