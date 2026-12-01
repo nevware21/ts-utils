@@ -19,6 +19,7 @@ import { mathMax } from "../math/min_max";
  * @param theArray - The array or array-like object to drop from
  * @param count - The number of elements to drop from the beginning
  * @returns A new array with the first n elements removed
+ * @throws TypeError if `theArray` is `null` or `undefined`
  * @example
  * ```ts
  * arrDrop([1, 2, 3, 4, 5], 2);    // [3, 4, 5]

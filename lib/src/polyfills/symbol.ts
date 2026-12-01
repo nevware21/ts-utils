@@ -13,7 +13,7 @@ import { objHasOwn } from "../object/has_own";
 import { asString } from "../string/as_string";
 import { _GlobalPolySymbols, _getGlobalConfig } from "../internal/global";
 import { objKeys } from "../object/object";
-import { objDefine } from "../object/define";
+import { _setOwnValue, objDefineProp } from "../object/define";
 import { POLYFILL_TAG, POLYFILL_TYPE_NAME, _isPolyfill } from "../internal/poly_helpers";
 import { _objCreateNull } from "../internal/own_props";
 import { _uniqueInstanceId } from "../internal/instance";
@@ -59,11 +59,12 @@ export function polyNewSymbol(description?: string | number): symbol {
     const symString = SYMBOL + "(" + (desc || EMPTY) + ")";
 
     function _setProp(name: string, value: any) {
-        objDefine(theSymbol as any, name, {
-            v: value,
-            e: false,
-            w: false
-        });
+        // A descriptor without a prototype (like objDefine()), so an inherited (eg. polluted) get, set or writable can't
+        // change it, with the same attributes as objDefine({ v: value, e: false, w: false }) (only configurable)
+        let prop: PropertyDescriptor = _objCreateNull();
+        prop.value = value;
+        prop.configurable = true;
+        objDefineProp(theSymbol as any, name, prop);
     }
 
     let theSymbol = _objCreateNull() as symbol;
@@ -98,12 +99,9 @@ export function polySymbolFor(key: string): symbol {
         let newSymbol: any = polyNewSymbol(key);
         let regId = objKeys(registry.s)[LENGTH];
         newSymbol[UNIQUE_REGISTRY_ID] = () => regId + "_" + newSymbol[TO_STRING]();
-        objDefine(registry.k, key, {
-            v: newSymbol,
-            w: true,
-            e: true,
-            c: true
-        });
+        // Defined (not assigned) as an own property, so a key such as "__proto__" is a registry key (also when the registry
+        // is a plain object from an older version), with a descriptor without a prototype, like objDefine({ v, w, e, c })
+        _setOwnValue(registry.k, key, newSymbol, true);
         registry.s[newSymbol[UNIQUE_REGISTRY_ID]()] = key;
     }
 

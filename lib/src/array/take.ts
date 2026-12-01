@@ -19,6 +19,7 @@ import { mathMax } from "../math/min_max";
  * @param theArray - The array or array-like object to take from
  * @param count - The number of elements to take from the beginning
  * @returns A new array containing the first n elements
+ * @throws TypeError if `theArray` is `null` or `undefined`
  * @example
  * ```ts
  * arrTake([1, 2, 3, 4, 5], 3);    // [1, 2, 3]

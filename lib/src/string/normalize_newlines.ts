@@ -9,7 +9,7 @@
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { throwTypeError } from "../helpers/throw";
 import { asString } from "./as_string";
-import { strReplace } from "./replace";
+import { _strReplace } from "./replace";
 import { arrIndexOf } from "../array/indexOf";
 import { UNDEF_VALUE } from "../internal/constants";
 
@@ -35,5 +35,5 @@ export function strNormalizeNewlines(value: string, newlineType?: "\n" | "\r\n" 
         throwTypeError("Unsupported newlineType value");
     }
 
-    return strReplace(asString(value), /\r\n|\n\r|\r|\n/g, target);
+    return _strReplace(asString(value), /\r\n|\n\r|\r|\n/g, target);
 }

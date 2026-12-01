@@ -161,7 +161,7 @@ export type CancelIdleCallback = (handle: number) => void;
  * @example
  * ```ts
  * let nativeIdleTimeouts = hasIdleCallback();
- * // true === idle timeouts are supported by the runtime otherwise false and the {@linke scheduleIdleCallback}
+ * // true === idle timeouts are supported by the runtime otherwise false and the {@link scheduleIdleCallback}
  * will use `setTimeout` instead.
  * ```
  */
@@ -256,16 +256,16 @@ export function setDefaultMaxExecutionTime(maxTime: number) {
  * ```ts
  * let idleCalled = false;
  * let idleTimedOut = false;
- * let theIdleTimer = scheduleIdleCallback((idleDeadline: IdleDeadline) => {
+ * let theIdleTimer = scheduleIdleCallback((idleDeadline: IIdleDeadline) => {
  *     // This callback will be called when the system is idle (via requestIdleCallback) or after the provided timeout 100ms
  *     idleCalled = true;
- *     idleTimedOut = idleDeadline?.didTimeout;
- *     while ((idleDeadline.timeRemaining() > 0 || deadline.didTimeout)) {
- *         // Do some background operations while there is time remaining or we timed out
+ *     idleTimedOut = idleDeadline.didTimeout;
+ *     while (idleDeadline.timeRemaining() > 0) {
+ *         // Do some background operations while there is time remaining
  *         // Unlike interval timers this callback will NOT be called again unless you call "refresh"
  *         // to restart it or create a new idle timer
  *     }
- * }, 100);
+ * }, { timeout: 100 });
  *
  * // Instead of calling cancelIdleCallback() with the returned value from requestIdleCallback() the returned
  * // handler instance can be used instead to cancel the idle timer

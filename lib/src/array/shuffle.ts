@@ -20,6 +20,7 @@ import { _arrSliceToArr } from "./slice";
  * @typeParam T - Identifies the base type of array elements
  * @param theArray - The array or array-like object to shuffle
  * @returns A new array with elements in random order
+ * @throws TypeError if `theArray` is `null` or `undefined`
  * @example
  * ```ts
  * arrShuffle([1, 2, 3, 4, 5]);  // e.g., [3, 1, 5, 2, 4]

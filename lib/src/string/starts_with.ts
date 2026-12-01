@@ -6,13 +6,12 @@
  * Licensed under the MIT license.
  */
 
-import { LENGTH, StrProto } from "../internal/constants";
+import { LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toInt } from "../helpers/length";
 import { _toString } from "./as_string";
 import { _toSearchString } from "./includes";
-import { strSubstring } from "./substring";
 
 /**
  * This method lets you determine whether or not a string begins with another string. This method is case-sensitive.
@@ -55,5 +54,5 @@ export function polyStrStartsWith(value: string, searchString: string, position?
     let pos = _toInt(position);
     pos = pos > 0 ? pos : 0;
 
-    return strSubstring(theValue, pos, pos + searchValue[LENGTH]) === searchValue;
+    return theValue[SUBSTRING](pos, pos + searchValue[LENGTH]) === searchValue;
 }

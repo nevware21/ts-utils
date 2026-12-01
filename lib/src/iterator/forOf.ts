@@ -149,7 +149,10 @@ export function _getMapSetValues(value: any, cb?: (value: any) => void): any[] |
     // read, so (like the native functions) an array-like's own forEach (eg. a getter) isn't read
     if (((isMapValue = isMap(value)) || isSet(value)) && isFunction(value.forEach)) {
         values = [];
-        value.forEach((theValue: any, key: any) => {
+        // Called with ["forEach"] (which the minifiers turn back into .forEach), as the ES3 checks of some consumers'
+        // builds (eg. @microsoft/applicationinsights-rollup-es3, which checks every module before tree shaking) reject
+        // a call of .forEach() in the ES5 output
+        value["forEach"]((theValue: any, key: any) => {
             let entry = isMapValue ? [key, theValue] : theValue;
 
             // Like polyArrFrom each value is added as an own property, so an Array.prototype setter doesn't stop it

@@ -13,8 +13,6 @@ import { ArrSlice, CALL, LENGTH, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalConfig } from "../internal/global";
 import { ITimerHandler, _createTimerHandler, _TimerHandler } from "./handler";
 
-export { ClearTimeoutOverrideFn, TimeoutOverrideFn, TimeoutOverrideFuncs };
-
 // Package instance timeout override functions
 let _setTimeoutFn: TimeoutOverrideFn | undefined;
 let _clearTimeoutFn: ClearTimeoutOverrideFn | undefined;

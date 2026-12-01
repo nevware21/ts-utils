@@ -109,7 +109,7 @@ export function polyStrPadStart(value: string, targetLength: number, padString?:
  * @group Polyfill
  * @group String
  * @param value - The value to be padded
- * @param targetLength - The length of the resulting string once the current `value`` has been padded. If
+ * @param targetLength - The length of the resulting string once the current `value` has been padded. If
  * the `targetLength` is lower than `value.length`, the current string will be returned as-is.
  * @param padString - The string to pad the current `value` with. If padString is too long to stay within
  * `targetLength`, it will be truncated. The default value for this parameter is " " (U+0020).

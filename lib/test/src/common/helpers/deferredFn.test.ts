@@ -7,8 +7,9 @@
  */
 
 import { assert } from "@nevware21/tripwire-chai";
-import { createDeferredCachedValue, getDeferred, ICachedValue } from "../../../../src/helpers/cache";
+import { createDeferredCachedValue, getDeferred } from "../../../../src/helpers/cache";
 import { ISafeReturn, safe } from "../../../../src/helpers/safe";
+import { ICachedValue } from "../../../../src/helpers/types";
 
 describe("cache helpers additional tests", () => {
     describe("createDeferredCachedValue with additional tests", () => {

@@ -9,7 +9,7 @@
 import { EMPTY, LENGTH, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _toString } from "../string/as_string";
-import { strReplace } from "../string/replace";
+import { _strReplace } from "../string/replace";
 
 // A single whitespace (or line terminator) character, the characters which the native trim functions remove
 const WHITESPACE = /\s/;
@@ -23,7 +23,7 @@ function _createTrimFn(trimStart: boolean, trimEnd?: boolean): (value: string) =
 
         if (value && trimStart) {
             // Anchored to the start, so it is only tried at the first character
-            value = strReplace(value, /^\s+/, EMPTY);
+            value = _strReplace(value, /^\s+/, EMPTY);
         }
 
         if (value && trimEnd) {

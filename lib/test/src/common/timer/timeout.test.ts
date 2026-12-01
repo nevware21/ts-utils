@@ -8,7 +8,8 @@
 
 import * as sinon from "sinon";
 import { assert } from "@nevware21/tripwire-chai";
-import { createTimeout, createTimeoutWith, scheduleTimeout, scheduleTimeoutWith, setTimeoutOverrides, setGlobalTimeoutOverrides, TimeoutOverrideFuncs } from "../../../../src/timer/timeout";
+import { createTimeout, createTimeoutWith, scheduleTimeout, scheduleTimeoutWith, setTimeoutOverrides, setGlobalTimeoutOverrides } from "../../../../src/timer/timeout";
+import { TimeoutOverrideFuncs } from "../../../../src/helpers/types";
 
 describe("timeout tests", () => {
     let clock: sinon.SinonFakeTimers;

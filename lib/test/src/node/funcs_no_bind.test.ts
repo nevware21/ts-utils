@@ -11,9 +11,43 @@ import * as esbuild from "esbuild";
 
 // Only run with Node, where the modules are bundled (by esbuild, while Function.prototype.bind exists, as the TypeScript
 // transpiler used by ts-node needs it) and the bundle is then run while the native Function.prototype.bind is removed
-// (like an ES3 runtime, eg. IE 8), as it is captured when the modules are loaded
+// (like an ES3 runtime), as it is read when the modules are loaded. Since 0.20.0 the native bind (or a polyfill of it,
+// loaded first) is needed when the modules are loaded, so the other tests use the modules loaded with a polyfill.
 describe("fnCall, fnApply and fnBind on a runtime without Function.prototype.bind", () => {
+    let bundleText: string;
     let noBind: { funcs: any, propIsEnum: any };
+
+    // An ES3 style polyfill (like the shims which an ES3 runtime loads first), which calls the function with the
+    // intrinsic apply (so not with the function's own call or apply)
+    const funcApply = Function.prototype.apply;
+    const arrSlice = Array.prototype.slice;
+    function bindPolyfill(this: Function, thisArg: any) {
+        const fn = this;
+        const boundArgs = arrSlice.call(arguments, 1);
+
+        return function () {
+            return funcApply.call(fn, thisArg, boundArgs.concat(arrSlice.call(arguments)));
+        };
+    }
+
+    function loadWithoutBind(polyfill?: Function) {
+        const bindDesc = Object.getOwnPropertyDescriptor(Function.prototype, "bind");
+        const theModule: any = { exports: {} };
+        try {
+            delete (Function.prototype as any).bind;
+            if (polyfill) {
+                (Function.prototype as any).bind = polyfill;
+            }
+
+            // eslint-disable-next-line no-new-func
+            new Function("module", "exports", bundleText)(theModule, theModule.exports);
+        } finally {
+            // Restored before any assertion
+            Object.defineProperty(Function.prototype, "bind", bindDesc);
+        }
+
+        return theModule.exports;
+    }
 
     before(function() {
         this.timeout(10000);
@@ -32,18 +66,13 @@ describe("fnCall, fnApply and fnBind on a runtime without Function.prototype.bin
             logLevel: "silent"
         });
 
-        const bindDesc = Object.getOwnPropertyDescriptor(Function.prototype, "bind");
-        const theModule: any = { exports: {} };
-        try {
-            delete (Function.prototype as any).bind;
-            // eslint-disable-next-line no-new-func
-            new Function("module", "exports", bundle.outputFiles[0].text)(theModule, theModule.exports);
-        } finally {
-            // Restored before any assertion
-            Object.defineProperty(Function.prototype, "bind", bindDesc);
-        }
+        bundleText = bundle.outputFiles[0].text;
+        noBind = loadWithoutBind(bindPolyfill);
+    });
 
-        noBind = theModule.exports;
+    it("the modules throw a TypeError when they are loaded without a bind polyfill", () => {
+        assert.throws(() => loadWithoutBind(), TypeError);
+        assert.isFunction(Function.prototype.bind, "Function.prototype.bind was restored");
     });
 
     it("fnCall calls the function with the this and the arguments", () => {

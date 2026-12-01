@@ -101,25 +101,25 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
         path: newPath
     };
 
-    // The result is an accessor of the visit map entry, so the value a recursive reference gets follows the result
+    // The visit map entry is given the result before a handler copies (with copy() or copyTo(), the only calls which can
+    // look the value up again) and once the handlers are done, so the value a recursive reference gets is the result. The
+    // result is a data property, rather than an accessor of the entry, as creating the accessor for every copied object
+    // was about half the cost of the copy (and an object literal accessor is ES5 syntax)
     const newEntry: _RecursiveVisitMap = { v: value };
     let details: IObjDeepCopyHandlerDetails = {
         type: theType,
         isPrim: isPrim,
         isPlain: isPlain,
         value: value,
-        get result() {
-            return newEntry.v;
-        },
-        set result(newValue: any) {
-            newEntry.v = newValue;
-        },
+        result: value,
         path: newPath,
         origin: ctx.src,
         copy: <T>(source: T, newKey?: string | number | symbol): T => {
+            newEntry.v = details.result;
             return _deepCopy(visitMap, source, isStrictUndefined(newKey) ? ctx : newCtx, newKey);
         },
         copyTo: <T>(target: T, source: T): T => {
+            newEntry.v = details.result;
             return _copyProps(visitMap, target, source, newCtx);
         }
     };
@@ -133,6 +133,8 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
             while (!(handler || (idx < defaultDeepCopyHandlers[LENGTH] ? defaultDeepCopyHandlers[idx++] : _defaultDeepCopyHandler))[CALL](ctx, details)) {
                 handler = NULL_VALUE;
             }
+
+            newEntry.v = details.result;
         }
 
         return theEntry.v;
@@ -188,10 +190,10 @@ function _copyProps<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, target: T, so
  *         // details.origin["b"]["d"] === The Date
  *
  *         // Create a clone the Date object and set as the "newValue"
- *         details.value = new Date(details.value.getTime());
+ *         details.result = new Date(details.value.getTime());
  *
  *         // Return true to indicate that we have "handled" the conversion
- *         // See objDeepCopy example for just reusing the original value (just don't replace details.value)
+ *         // See objDeepCopy example for just reusing the original value (just don't replace details.result)
  *         return true;
  *     }
  *
@@ -248,8 +250,8 @@ export interface IObjDeepCopyHandlerDetails {
     isPlain: boolean;
 
     /**
-     * The current value to be processed, replace this value with the new deep copied value to use when returning
-     * true from the handler. Ignored when the handler returns false.
+     * The current value to be processed (read-only), set the result to the new deep copied value to use when returning
+     * true from the handler.
      */
     readonly value: any;
 
@@ -329,7 +331,7 @@ export type ObjDeepCopyHandler = (details: IObjDeepCopyHandlerDetails) => boolea
  *         // details.origin["b"]["d"] === The Date
  *
  *         // Return true to indicate that we have "handled" the conversion
- *         // Which in this case will reuse the existing instance (as we didn't replace details.value)
+ *         // Which in this case will reuse the existing instance (as we didn't replace details.result)
  *         // See objCopyProps example for replacing the Date instance
  *         return true;
  *     }

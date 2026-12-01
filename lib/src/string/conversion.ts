@@ -9,7 +9,7 @@
 import { EMPTY, SUBSTRING, TO_LOWER_CASE, TO_UPPER_CASE } from "../internal/constants";
 import { _charLen } from "../internal/surrogate";
 import { asString } from "./as_string";
-import { strReplace } from "./replace";
+import { _strReplace } from "./replace";
 
 const SEPARATORS = "\\s\0-/:-@[-`{-\xA9\xAB-\xB1\xB4\xB6-\xB8\xBB\xBF\xD7\xF7\u2000-\u200B\u200E-\u206F\u20A0-\u20CF\u2190-\u245F\u2500-\u2775\u2794-\u2BFF\u3000-\u3004\u3008-\u3020\u3030\u3036\u3037\u303D-\u303F";
 const UPPER = "A-Z\xC0-\xD6\xD8-\xDE\u0386\u0388-\u038F\u0391-\u03AB\u0400-\u042F";
@@ -130,7 +130,7 @@ function _convertCase<T>(value: T, newPrefix: string, firstFn: (word: string) =>
         _caseWords = new RegExp("(?!$)\\s*([" + SEPARATORS + "]*)((?:" + upperLetter + ")+(?=" + upperLetter + "(?!s(?![a-z]))[a-z\xDF-\xF6\xF8-\xFF\u0390\u03AC-\u03CE\u0430-\u045F])|(?:" + upperLetter + ")*[^" + SEPARATORS + UPPER + "]*)", "g");
     }
 
-    return strReplace(asString(value), _caseWords, (_match: string, sep: string, word: string, offset: number) => {
+    return _strReplace(asString(value), _caseWords, (_match: string, sep: string, word: string, offset: number) => {
         // The first word is always at offset 0 (any leading separators are part of its match), a match without
         // a word is the trailing separators. The leading whitespace is not part of sep, so sep is only empty when
         // the separators are all whitespace (or there are none), which (like trimming) doesn't add a newPrefix
@@ -168,7 +168,7 @@ function _convertCase<T>(value: T, newPrefix: string, firstFn: (word: string) =>
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function strLetterCase<T>(value: T): string {
-    return strReplace(asString(value), _getWordRuns(), _letterWord);
+    return _strReplace(asString(value), _getWordRuns(), _letterWord);
 }
 
 /**
@@ -210,7 +210,7 @@ export function strCapitalizeWords<T>(value: T): string {
     // Uppercase the first character of each word and lowercase the remaining characters. The whole word is
     // lowercased first as some lowercase mappings depend on the preceding letters, eg. the Greek final sigma
     // (`"ΟΣ"` becomes `"Ος"` not `"Οσ"`)
-    return strReplace(asString(value), _getWordRuns(), (word: string) => _letterWord(word[TO_LOWER_CASE]()));
+    return _strReplace(asString(value), _getWordRuns(), (word: string) => _letterWord(word[TO_LOWER_CASE]()));
 }
 
 /**

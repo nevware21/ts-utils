@@ -12,10 +12,10 @@ import { getGlobal, getQueueMicrotask, hasQueueMicrotask } from "../../../../src
 import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { scheduleMicrotask, setMicroTaskFallbackOptions } from "../../../../src/timer/microtask";
 import { _getMicrotaskQueueFn, _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
-import { _addMicrotaskQueue, _resetSharedTimer } from "../../../../src/timer/microtasks/timerQueue";
+import { _addMicrotaskQueue } from "../../../../src/timer/microtasks/timerQueue";
 import { _runMicroTask } from "../../../../src/timer/microtasks/runMicrotask";
 import { createTimeout, scheduleTimeout, scheduleTimeoutWith, setTimeoutOverrides } from "../../../../src/timer/timeout";
-import { _clearTaskQueues, _eTaskQueueType } from "../../../../src/timer/microtasks/taskQueue";
+import { _clearTaskQueues, _eTaskQueueType, _resetSharedTimer } from "../../../../src/timer/microtasks/taskQueue";
 import { scheduleInterval } from "../../../../src/timer/interval";
 import { ITimerHandler } from "../../../../src/timer/handler";
 

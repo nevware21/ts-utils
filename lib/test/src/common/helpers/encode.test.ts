@@ -12,6 +12,7 @@ import {
     decodeBase64Url, encodeAsHex, decodeHex, encodeAsUri, decodeUri, _encodeBase64Polyfill,
     _decodeBase64Polyfill
 } from "../../../../src/helpers/encode";
+import { getGlobal } from "../../../../src/helpers/environment";
 import { strContains } from "../../../../src/string/includes";
 import { strRepeat } from "../../../../src/string/repeat";
 
@@ -703,5 +704,30 @@ describe("decoding a value which isn't valid Base64", () => {
         assert.equal(decodeBase64Url("SGVsbG8"), "Hello");
         assert.equal(decodeBase64Url("SGVs\nbG8"), "Hello");
         assert.equal(decodeBase64Url("_-8"), "\u00FF\u00EF");
+    });
+
+    it("uses the polyfill when the native atob() throws, eg. one which is stricter about the padding or whitespace", () => {
+        const gbl: any = getGlobal();
+        const nativeAtob = gbl.atob;
+        gbl.atob = function (value: string) {
+            if (value.length % 4 || /\s/.test(value)) {
+                throw new Error("InvalidCharacterError");
+            }
+
+            return nativeAtob ? nativeAtob(value) : _decodeBase64Polyfill(value);
+        };
+
+        try {
+            assert.equal(decodeBase64("SGVsbG8"), "Hello", "An unpadded value");
+            assert.equal(decodeBase64("SGVs\r\nbG8="), "Hello", "A wrapped value");
+            assert.equal(decodeBase64Url("SGVsbG8"), "Hello", "An unpadded URL-safe value");
+            assert.equal(decodeBase64("@@@@"), "@@@@", "A value which isn't valid Base64 is still returned as-is");
+        } finally {
+            if (nativeAtob) {
+                gbl.atob = nativeAtob;
+            } else {
+                delete gbl.atob;
+            }
+        }
     });
 });

@@ -46,9 +46,10 @@ export interface _IQueueRunner<K> {
 let _taskQueues: { [key in _eTaskQueueType]?: (() => void)[] } | undefined;
 
 /**
- * The number of tasks which have been run from each queue while it is being flushed, the tasks which have run remain
- * in the queue until the flush completes, so only the remaining (pending) tasks are counted against the maximum, and a
- * flush which was stopped by an error which escaped a task resumes after it
+ * The number of tasks which have been run from each queue while it is being flushed, the entries of the tasks which
+ * have run stay in the queue (cleared, so the tasks aren't kept) until the flush completes, so only the remaining
+ * (pending) tasks are counted against the maximum, and a flush which was stopped by an error which escaped a task
+ * resumes after it
  */
 let _runCount: number[] = [];
 
@@ -90,7 +91,11 @@ function _flushTaskQueue(queueType: _eTaskQueueType): void {
     while (queue[LENGTH] > queueIdx) {
         // Counted before the task runs, so a task which it schedules only counts the tasks which are still pending
         _runCount[queueType] = queueIdx + 1;
-        let task: any = queue[queueIdx++];
+        let task: any = queue[queueIdx];
+
+        // A task which has run isn't read again (only the pending ones are, see _addToQueue()), so it isn't kept (a long
+        // chain of microtasks, each queued by the one before it, would otherwise keep every task until the flush ends)
+        queue[queueIdx++] = UNDEF_VALUE;
 
         // A task which a call of other code runs synchronously (the innermost refresh() of a handler which isn't
         // internal, eg. the scheduleMicrotask() of another callback or a scheduleTimeout(), whose setTimeout runs the
