@@ -316,6 +316,37 @@ describe("timeout tests", () => {
         });
     });
 
+    it("doesn't use an index added to Array.prototype as the override of a timer which has none", () => {
+        let polluted: string[] = [];
+        let timeoutCalled = 0;
+        let timers: any[] = [];
+
+        (Array.prototype as any)[0] = function () {
+            polluted.push("setTimeout");
+        };
+        (Array.prototype as any)[1] = function () {
+            polluted.push("clearTimeout");
+        };
+
+        try {
+            timers.push(scheduleTimeout(() => {
+                timeoutCalled++;
+            }, 10));
+            timers.push(createTimeout(() => {
+                timeoutCalled++;
+            }, 10).refresh());
+        } finally {
+            delete (Array.prototype as any)[0];
+            delete (Array.prototype as any)[1];
+        }
+
+        clock.tick(10);
+        assert.equal(timeoutCalled, 2, "Both timers used the native setTimeout");
+        timers[0].refresh();
+        timers[0].cancel();
+        assert.deepEqual(polluted, [], "The Array.prototype indexes weren't used");
+    });
+
     describe("override timeout", () => {
         let overrideCalled = 0;
 

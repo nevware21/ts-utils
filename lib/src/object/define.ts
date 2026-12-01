@@ -19,10 +19,11 @@ import { _objCreateNull, _objGetOwnPropertyDescriptor, _objGetPrototypeOf } from
  * Definition of the Property Descriptor mappings for the objDefine functions.
  * If a descriptor has neither of value, writable, get and set keys, it is treated as a data descriptor.
  * If a descriptor has both [value or writable] and [get or set] keys, an exception is thrown.
- * Only the descriptor's own (enumerable) properties are used, so inherited properties (eg. from
- * `Object.prototype`, or from a prototype of the descriptor) are ignored (since 0.20.0, previously an
- * inherited `l` was used), and like `Object.defineProperty` a `null` or `undefined` descriptor throws a
- * `TypeError` and an error thrown by a getter of the descriptor is thrown (so nothing is defined).
+ * Only the descriptor's own (enumerable) descriptor keys (`c`, `e`, `v`, `w`, `g`, `s` and `l`) are read, so its
+ * other keys (eg. `constructor`) and inherited properties (eg. from `Object.prototype`, or from a prototype of
+ * the descriptor) are ignored (since 0.20.0, previously an inherited `l` was used and the getter of every own key
+ * was called), and like `Object.defineProperty` a `null` or `undefined` descriptor throws a `TypeError` and an
+ * error thrown by the getter of a descriptor key is thrown (so nothing is defined).
  * @since 0.6.0
  * @group Object
  */
@@ -121,18 +122,19 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     prop[propMap["c"]] = true;
     prop[propMap["e"]] = true;
 
-    // Only the own keys of the value which are own keys of the propMap are used (an allow-list), so an unexpected key such
-    // as "constructor" or one added to Object.prototype (eg. Object.prototype.x = "get") can't map to a descriptor key.
+    // Only the own keys of the value which are "l" or own keys of the propMap are read (an allow-list), so an unexpected
+    // key such as "constructor" (whose getter isn't called) or one added to Object.prototype (eg. Object.prototype.x =
+    // "get") can't map to a descriptor key.
     // The value has been checked above, so its keys are read without the checks of objForEachKey() (the keys of a
-    // primitive, eg. the indexes of a string, aren't in the propMap). Like Object.defineProperty() an error thrown by a
-    // getter of the descriptor is thrown (objForEachKey() skips the key, which would define the property with that
+    // primitive, eg. the indexes of a string, aren't in the propMap). Like Object.defineProperty() an error thrown by the
+    // getter of a descriptor key is thrown (objForEachKey() skips the key, which would define the property with that
     // key's default, eg. an enumerable property, or an undefined value rather than a getter)
     for (const key in value) {
         if (objHasOwn(value, key) && (key === "l" || objHasOwn(propMap, key))) {
             let propValue = value[key as keyof ObjDefinePropDescriptor];
             if (key === "l") {
                 lazyValue = propValue;
-            } else if (objHasOwn(propMap, key)) {
+            } else {
                 prop[propMap[key as keyof typeof propMap]] = isStrictUndefined(propValue) ? prop[propMap[key as keyof typeof propMap]] : propValue;
             }
         }
@@ -329,8 +331,8 @@ export function _pushOwnValue<T>(theArray: T[], value: T, idx: number = theArray
  * and configuration from the propDescMap argument. This will call {@link objDefineProperties} after creating the required
  * PropertyDescriptorMap from the propDescMap values. Only the own enumerable (string and symbol) keys of the
  * propDescMap are used, a key whose getter throws is skipped, and (like Object.defineProperties) a null or undefined
- * propDescMap throws a TypeError, and an error thrown by a getter of one of its descriptors is thrown (as every
- * descriptor is read first, nothing is defined). Since 0.20.0 a key whose getter throws is skipped (its error was thrown) and a null
+ * propDescMap throws a TypeError, and an error thrown by the getter of a descriptor key of one of its descriptors
+ * is thrown (as every descriptor is read first, nothing is defined). Since 0.20.0 a key whose getter throws is skipped (its error was thrown) and a null
  * or undefined propDescMap also throws without `Object.getOwnPropertySymbols`, eg. on IE (it returned the target).
  * Note, the default values (true) for `configurable` and `enumerable` are different from the defaults provided by objDefineProperties.
  * @since 0.6.0

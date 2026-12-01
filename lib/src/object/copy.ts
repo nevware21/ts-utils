@@ -93,7 +93,10 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
         return value;
     }
 
-    let newPath = ctx.path ? (isStrictUndefined(key) ? ctx.path : ctx.path.concat(key)) : [];
+    // The path is only read by a user handler (the default handlers don't use it), so it is only built when there is
+    // one, with concat(), which defines the key, so an index accessor added to Array.prototype doesn't stop the copy or
+    // change the path (push() would write through it)
+    let newPath = ctx.path ? (!userHandler || isStrictUndefined(key) ? ctx.path : ctx.path.concat(key)) : [];
 
     let newCtx: _DeepCopyContext = {
         handler: ctx.handler,

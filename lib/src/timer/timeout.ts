@@ -34,6 +34,14 @@ function _getOverrides(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs | un
 
 /**
  * @internal
+ * @ignore
+ * The overrides of a timer which has none, with own elements (like _getOverrides()), so an index added to
+ * Array.prototype isn't used as an override
+ */
+export const _noOverrides: [any, any] = [UNDEF_VALUE, UNDEF_VALUE];
+
+/**
+ * @internal
  * Returns the setTimeout (idx 0) or the clearTimeout (idx 1) which a timer started now uses: the given override, else
  * the package instance override, else the global override (at idx of the global [setTimeout, clearTimeout] pair), else
  * the native function, which is only read when there is no override, as a runtime may not define it (and only supply
@@ -60,11 +68,12 @@ export function _getTimeoutFn(idx: number, theFn?: TimeoutOverrideFn | ClearTime
  * Creates the timer handler, the callers MUST pass a copy of their arguments (not the arguments object itself)
  * as the callback (`theArgs[0]`) is replaced with a wrapper and the arguments are kept and reused by `refresh()`
  * after the callers have returned.
+ * The timer isn't started, the callers which start it call refresh() (which returns the handler).
+ * @param overrides - The [setTimeout, clearTimeout] overrides of the timer (from _getOverrides(), or _noOverrides), only
+ * the ...With() functions can be passed an override, so the others don't include _getOverrides()
  * @param internal - The timer of the fallback microtask queues, whose start isn't a call (see _refreshingHandler)
  */
-export function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, theArgs: any[], internal?: any): ITimerHandler {
-    let overrides = _getOverrides(overrideFn, UNDEF_VALUE);
-
+export function _createTimeoutWith(overrides: [any, any], theArgs: any[], internal?: any): ITimerHandler {
     // Use package instance override functions if provided and no specific override was given
     // If no package overrides, try global overrides before falling back to native functions
     let setFn = _getTimeoutFn(0, overrides[0]);
@@ -77,8 +86,8 @@ export function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverr
         _timerCallback(handler, true, timerFn, UNDEF_VALUE, arguments);
     };
 
-    // The timer is started after the handler is assigned (rather than by _createTimerHandler()), as a setTimeout
-    // override may call the callback synchronously, which uses the handler. When the callback is run synchronously
+    // The timer is started (by the caller's refresh()) after the handler is assigned (rather than by
+    // _createTimerHandler()), as a setTimeout override may call the callback synchronously, which uses the handler. When the callback is run synchronously
     // (handler.dn()) the handler ignores the returned id, so it isn't enabled unless the callback (or a microtask run
     // before it) started the timer again
     let handler = _createTimerHandler((timerId?: any) => {
@@ -91,8 +100,6 @@ export function _createTimeoutWith(startTimer: boolean, overrideFn: TimeoutOverr
 
         return timerId;
     }, clearFn, internal);
-
-    startTimer && handler.h.refresh();
 
     return handler.h;
 }
@@ -342,7 +349,7 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * ```
  */
 export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(true, UNDEF_VALUE, ArrSlice[CALL](arguments));
+    return _createTimeoutWith(_noOverrides, ArrSlice[CALL](arguments)).refresh();
 }
 
 /**
@@ -510,7 +517,7 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
   * ```
  */
 export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(true, overrideFn, ArrSlice[CALL](arguments, 1));
+    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), ArrSlice[CALL](arguments, 1)).refresh();
 }
 
 /**
@@ -580,7 +587,7 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * ```
  */
 export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(false, UNDEF_VALUE, ArrSlice[CALL](arguments));
+    return _createTimeoutWith(_noOverrides, ArrSlice[CALL](arguments));
 }
 
 /**
@@ -728,5 +735,5 @@ export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn
  * ```
  */
 export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(false, overrideFn, ArrSlice[CALL](arguments, 1));
+    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), ArrSlice[CALL](arguments, 1));
 }

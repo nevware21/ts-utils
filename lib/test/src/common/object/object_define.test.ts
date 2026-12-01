@@ -662,6 +662,35 @@ describe("objDefine descriptor handling", () => {
         assert.deepEqual(Object.getOwnPropertyNames(native), []);
     });
 
+    it("only reads the descriptor keys of a descriptor, the getter of any other key isn't called", () => {
+        const reads: string[] = [];
+        const descriptor: any = {
+            get v() {
+                reads.push("v");
+                return 1;
+            },
+            get other(): any {
+                reads.push("other");
+                throw new Error("other");
+            }
+        };
+        Object.defineProperty(descriptor, "constructor", {
+            get: () => {
+                reads.push("constructor");
+                throw new Error("constructor");
+            },
+            enumerable: true
+        });
+
+        const target: any = {};
+        objDefine(target, "a", descriptor);
+        objDefineProps(target, { b: descriptor });
+
+        assert.equal(target.a, 1);
+        assert.equal(target.b, 1);
+        assert.deepEqual(reads, ["v", "v"], "Only the v getter is read, once for each property");
+    });
+
     it("objDefineProps throws a TypeError for a null or undefined propDescMap, like Object.defineProperties", () => {
         assert.throws(() => objDefineProps({}, null as any), TypeError);
         assert.throws(() => objDefineProps({}, undefined as any), TypeError);

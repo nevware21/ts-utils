@@ -12,11 +12,13 @@ import { objForEachKey } from "./for_each_key";
 import { polyObjEntries, polyObjValues } from "../polyfills/object/objKeys";
 import { polyObjIs } from "../polyfills/object/objIs";
 import { _pureAssign, _pureRef } from "../internal/treeshake_helpers";
-import { objIsFrozen } from "./object_state";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _objGetPrototypeOf } from "../internal/own_props";
 
 const _objFreeze = (/*#__PURE__*/_pureRef<typeof Object.freeze>(ObjClass, "freeze"));
+
+// Only used where Object.freeze exists (ES5), so the native Object.isFrozen does too
+const _objIsFrozen = (/*#__PURE__*/_pureRef<typeof Object.isFrozen>(ObjClass, "isFrozen"));
 
 export function _doNothing<T>(value: T) {
     return  value;
@@ -122,7 +124,7 @@ export const objKeys: (value: any) => string[] = (/*#__PURE__*/_pureRef<typeof O
  * @param visited - An array to track visited objects to prevent infinite recursion.
  */
 function _deepFreeze(val: any, visited: any[]): any {
-    if ((isArray(val) || isObject(val) || isFunction(val)) && !objIsFrozen(val)) {
+    if ((isArray(val) || isObject(val) || isFunction(val)) && !_objIsFrozen(val)) {
         // If already visited, don't process again to prevent infinite recursion
         for (let lp = 0; lp < visited[LENGTH]; lp++) {
             if (visited[lp] === val) {

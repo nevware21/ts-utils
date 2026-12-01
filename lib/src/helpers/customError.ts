@@ -9,8 +9,7 @@
 import { fnApply, fnCall } from "../funcs/funcs";
 import { CONSTRUCTOR, NAME, PROTOTYPE } from "../internal/constants";
 import { objDefineProp } from "../object/define";
-import { _objCreateNull } from "../internal/own_props";
-import { objGetPrototypeOf } from "../object/object";
+import { _objCreateNull, _objGetPrototypeOf } from "../internal/own_props";
 import { objSetPrototypeOf } from "../object/set_proto";
 import { safe } from "./safe";
 
@@ -178,13 +177,13 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
             let _self = fnApply(theBaseClass, _this, superArgsFn ? superArgsFn(theArgs) : theArgs) || _this;
             if (_self !== _this) {
                 // Looks like runtime error constructor reset the prototype chain, so restore it
-                let orgProto = objGetPrototypeOf(_this);
-                if (orgProto !== objGetPrototypeOf(_self)) {
+                let orgProto = _objGetPrototypeOf(_this);
+                if (orgProto !== _objGetPrototypeOf(_self)) {
                     objSetPrototypeOf(_self, orgProto);
 
                     // A runtime which can't set the prototype (eg. IE 9 / 10) only copies the prototype's own enumerable
                     // properties, so also define the (non-enumerable) name on the instance
-                    objGetPrototypeOf(_self) !== orgProto && safe(objDefineProp, [_self, NAME, nameDesc]);
+                    _objGetPrototypeOf(_self) !== orgProto && safe(objDefineProp, [_self, NAME, nameDesc]);
                 }
             }
 

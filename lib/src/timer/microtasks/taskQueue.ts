@@ -12,7 +12,7 @@ import { ScheduleMicrotaskFn } from "../../helpers/types";
 import { LENGTH, UNDEF_VALUE } from "../../internal/constants";
 import { ITimerHandler, _refreshingHandler } from "../handler";
 import { _runMicroTask } from "./runMicrotask";
-import { _createTimeoutWith, _getTimeoutFn, _setMicrotaskCallback } from "../timeout";
+import { _createTimeoutWith, _getTimeoutFn, _noOverrides, _setMicrotaskCallback } from "../timeout";
 
 export const enum _eTaskQueueType {
     microtask = 0,
@@ -239,9 +239,9 @@ export function _ensureSharedTimer(failed: number): void {
         if (!handler) {
             // A new timer (when its setTimeout throws it is started by the next callback), which is internal, so its
             // starts (inside a task's start) don't change the call which a run inside them is isolated from
-            handler = timer.h = _createTimeoutWith(true, UNDEF_VALUE, [() => {
+            handler = timer.h = _createTimeoutWith(_noOverrides, [() => {
                 timer.r = 1;
-            }, 0], 1);
+            }, 0], 1).refresh();
         } else if (!handler.enabled) {
             handler.refresh();
         }
