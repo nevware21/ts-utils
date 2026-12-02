@@ -18,10 +18,16 @@ import { _objCreateNull, _objGetOwnPropertyDescriptor, _objGetPrototypeOf } from
 /**
  * Definition of the Property Descriptor mappings for the objDefine functions.
  * If a descriptor has neither of value, writable, get and set keys, it is treated as a data descriptor.
- * If a descriptor has both [value or writable] and [get or set] keys, an exception is thrown.
- * A key whose value is `undefined` is treated as not specified (since 0.20.0 also for the value, writable, get and
- * set keys, so eg. `{ g: getter, v: undefined }` defines the getter, previously it threw a `TypeError`).
- * Only the descriptor's own (enumerable) descriptor keys (`c`, `e`, `v`, `w`, `g`, `s` and `l`) are read, so its
+ * If a descriptor has both [value or writable] and [get or set] keys, an exception is thrown, even when a key's value
+ * is `undefined` (like `Object.defineProperty`, and an `l` is a getter), eg. `{ g: getter, v: undefined }` and
+ * `{ v: undefined, g: undefined }` throw a `TypeError`.
+ * An `undefined` `c` or `e` is treated as not specified (so it is `true`), and with an `l` an `undefined` `g` or `s`
+ * keeps the lazy value's getter or setter, otherwise (like `Object.defineProperty`) a key whose value is `undefined`
+ * is used, eg. `{ v: undefined }` replaces the value of an existing property and `{ g: undefined }` defines an
+ * accessor without a getter. This is since 0.20.1 (as in v0.16.0), 0.20.0 ignored an `undefined` `v`, `w`, `g` or
+ * `s`, so eg. `{ v: undefined }` didn't change the value of an existing property and `{ g: getter, v: undefined }`
+ * defined the getter.
+ * Only the descriptor's own enumerable descriptor keys (`c`, `e`, `v`, `w`, `g` and `s`) and its own `l` are read, so its
  * other keys (eg. `constructor`) and inherited properties (eg. from `Object.prototype`, or from a prototype of
  * the descriptor) are ignored (since 0.20.0, previously an inherited `l` was used and the getter of every own key
  * was called), and like `Object.defineProperty` a `null` or `undefined` descriptor throws a `TypeError` and an
@@ -93,15 +99,17 @@ export type ObjDefinePropDescriptorMap = Record<PropertyKey, ObjDefinePropDescri
 /**
  * @internal
  * @ignore
- * Mapping from ObjDefinePropDescriptor key to PropertyDescriptor key
+ * Mapping from ObjDefinePropDescriptor key to PropertyDescriptor key, the lazy value ("l") is mapped to itself, but
+ * it is read before the other keys (to create the getter and setter), so the loop in _createProp() skips it
  */
-const propMap: { [key in "e" | "c" | "v" | "w" | "g" | "s"]: keyof PropertyDescriptor } = {
+const propMap: { [key in "e" | "c" | "v" | "w" | "g" | "s" | "l"]: keyof PropertyDescriptor | "l" } = {
     e: "enumerable",
     c: "configurable",
     v: "value",
     w: "writable",
     g: "get",
-    s: "set"
+    s: "set",
+    l: "l"
 };
 
 /**
@@ -119,44 +127,44 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     // Object.defineProperty() also reads the inherited properties of the descriptor, so it has no prototype (and only
     // the own properties of the value are used), so a property added to Object.prototype (eg. by prototype pollution
     // of "value", "get" or "l") can't change the defined property
-    let prop: PropertyDescriptor = _objCreateNull();
-    let lazyValue: ILazyValue<any> | undefined;
+    let prop: PropertyDescriptor & { l?: ILazyValue<any> } = _objCreateNull();
     prop[propMap["c"]] = true;
     prop[propMap["e"]] = true;
 
-    // Only the own keys of the value which are "l" or own keys of the propMap are read (an allow-list), so an unexpected
-    // key such as "constructor" (whose getter isn't called) or one added to Object.prototype (eg. Object.prototype.x =
+    if (objHasOwn(value, "l")) {
+        let lazyValue = value.l;
+        if (lazyValue) {
+            // Assign a getter function to return the value when requested, a getter ("g") takes precedence
+            prop.get = () => lazyValue.v;
+
+            // If it has a setter then expose it as well, a setter ("s") takes precedence
+            // The setter is only read from the descriptor's own "set", rather than an inherited one
+            let desc = _objGetOwnPropertyDescriptor(lazyValue, "v");
+            if (desc && objHasOwn(desc, "set") && desc.set) {
+                prop.set = (newValue: any) => {
+                    lazyValue.v = newValue;
+                };
+            }
+        }
+    }
+
+    // Only the own keys of the value which are own keys of the propMap are read (an allow-list), so an unexpected key
+    // such as "constructor" (whose getter isn't called) or one added to Object.prototype (eg. Object.prototype.x =
     // "get") can't map to a descriptor key.
     // The value has been checked above, so its keys are read without the checks of objForEachKey() (the keys of a
     // primitive, eg. the indexes of a string, aren't in the propMap). Like Object.defineProperty() an error thrown by the
     // getter of a descriptor key is thrown (objForEachKey() skips the key, which would define the property with that
     // key's default, eg. an enumerable property, or an undefined value rather than a getter)
     for (const key in value) {
-        if (objHasOwn(value, key) && (key === "l" || objHasOwn(propMap, key))) {
+        // Only assign properties that are own keys of the value and are present in the propMap,
+        // excluding the lazy key "l"
+        if (key !== "l" && objHasOwn(value, key) && objHasOwn(propMap, key)) {
+            // As in v0.16.0 an undefined value keeps the current one (the default true for "c" / "e", or the lazy
+            // getter / setter for "g" / "s"), otherwise the key is added as undefined, eg. { v: undefined } replaces
+            // the value of an existing property. The descriptor has no prototype, so nothing inherited is read
+            let propKey = propMap[key as keyof typeof propMap];
             let propValue = value[key as keyof ObjDefinePropDescriptor];
-            if (key === "l") {
-                lazyValue = propValue;
-            } else if (!isStrictUndefined(propValue)) {
-                // An undefined value is not specified (the descriptor key isn't added), so it keeps its default and
-                // (eg. an undefined "v" with a "g") doesn't make the descriptor both a data and an accessor descriptor
-                prop[propMap[key as keyof typeof propMap]] = propValue;
-            }
-        }
-    }
-
-    if (lazyValue) {
-        // Asign a getter function to return the value when requested, a getter ("g") takes precedence
-        if (!prop.get) {
-            prop.get = () => lazyValue.v;
-        }
-
-        // If it has a setter then expose it as well, a setter ("s") takes precedence
-        // The setter is only read from the descriptor's own "set", rather than an inherited one
-        let desc = _objGetOwnPropertyDescriptor(lazyValue, "v");
-        if (desc && objHasOwn(desc, "set") && desc.set && !prop.set) {
-            prop.set = (newValue: any) => {
-                lazyValue.v = newValue;
-            };
+            prop[propKey] = isStrictUndefined(propValue) ? prop[propKey] : propValue;
         }
     }
 

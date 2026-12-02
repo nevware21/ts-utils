@@ -561,6 +561,20 @@ describe("objDefine with a polluted Object.prototype", () => {
         assert.equal(lazyValue.v, 12);
     });
 
+    it("a lazy value keeps its setter when Object.prototype has an s", () => {
+        const results: any = {};
+        _withPollution({ s: 1 }, () => {
+            const target: any = {};
+            objDefine(target, "a", { l: getWritableLazy(() => 9) });
+            target.a = 10;
+            results.value = target.a;
+            results.desc = Object.getOwnPropertyDescriptor(target, "a");
+        });
+
+        assert.ok(isFunction(results.desc.set), "The lazy value's setter should be defined");
+        assert.equal(results.value, 10);
+    });
+
     it("the polyfills which define values don't use an inherited value", () => {
         const results: any = {};
         _withPollution({ value: "polluted", 0: "inherited index" }, () => {
@@ -873,19 +887,18 @@ describe("_pushOwnValue", () => {
 });
 
 describe("objDefine with a descriptor key whose value is undefined", () => {
-    it("treats an undefined value as not specified, so a getter is defined", () => {
+    it("throws a TypeError for an undefined value with a getter (or an undefined getter with a value), like Object.defineProperty", () => {
         const target: any = {};
-        objDefine(target, "a", { g: () => 1, v: undefined });
-        objDefine(target, "b", { g: () => 2, w: undefined });
-        objDefine(target, "c", { l: getLazy(() => 3), v: undefined } as any);
-        objDefine(target, "d", { v: 4, g: undefined });
+        assert.throws(() => objDefine(target, "a", { g: () => 1, v: undefined }), TypeError);
+        assert.throws(() => objDefine(target, "b", { g: () => 2, w: undefined }), TypeError);
+        assert.throws(() => objDefine(target, "c", { l: getLazy(() => 3), v: undefined } as any), TypeError);
+        assert.throws(() => objDefine(target, "d", { v: 4, g: undefined }), TypeError);
 
-        assert.equal(target.a, 1);
-        assert.equal(target.b, 2);
-        assert.equal(target.c, 3);
-        assert.equal(target.d, 4);
-        assert.ok(isFunction(objGetOwnPropertyDescriptor(target, "a").get), "a is an accessor");
-        assert.equal(objGetOwnPropertyDescriptor(target, "d").value, 4, "d is a data property");
+        // A descriptor field is used when it is present, even when its value is undefined
+        assert.throws(() => Object.defineProperty({}, "a", { get: () => 1, value: undefined }), TypeError);
+        assert.throws(() => Object.defineProperty({}, "d", { value: 4, get: undefined }), TypeError);
+
+        assert.deepEqual(objKeys(target), [], "nothing is defined");
     });
 
     it("keeps the defaults for an undefined enumerable or configurable", () => {
@@ -895,5 +908,149 @@ describe("objDefine with a descriptor key whose value is undefined", () => {
         const desc = objGetOwnPropertyDescriptor(target, "a");
         assert.equal(desc.enumerable, true);
         assert.equal(desc.configurable, true);
+    });
+});
+
+describe("objDefine with an undefined descriptor key and an existing property", () => {
+    it("replaces an existing value with an undefined value, like Object.defineProperty", () => {
+        const getter = () => 7;
+        const results: any[] = [
+            objDefine({ x: 5 }, "x", { v: undefined }),
+            objDefine({ x: null }, "x", { v: undefined }),
+            objDefineProps({ x: 5 }, { x: { v: undefined } }),
+            objDefineGet({ x: 5 }, "x", undefined),
+            objDefine(Object.defineProperty({}, "x", { get: getter, configurable: true }) as any, "x", { v: undefined })
+        ];
+
+        const native: any = Object.defineProperty({ x: 5 }, "x", { value: undefined });
+        assert.isUndefined(native.x, "native");
+
+        for (let lp = 0; lp < results.length; lp++) {
+            const desc = objGetOwnPropertyDescriptor(results[lp], "x");
+            assert.isUndefined(results[lp].x, "result " + lp);
+            assert.isTrue("value" in desc, "result " + lp + " is a data property");
+            assert.isUndefined(desc.get, "result " + lp + " has no getter");
+        }
+    });
+
+    it("uses an undefined writable, so an existing writable property becomes read-only", () => {
+        const target: any = { a: 5, b: 6 };
+        objDefine(target, "a", { v: 1, w: undefined });
+        objDefine(target, "b", { w: undefined });
+
+        const native: any = Object.defineProperty({ a: 5 }, "a", { value: 1, writable: undefined });
+        assert.isFalse(objGetOwnPropertyDescriptor(native, "a").writable, "native");
+
+        const descA = objGetOwnPropertyDescriptor(target, "a");
+        assert.equal(descA.value, 1);
+        assert.isFalse(descA.writable, "a is read-only");
+
+        const descB = objGetOwnPropertyDescriptor(target, "b");
+        assert.equal(descB.value, 6, "b keeps its value");
+        assert.isFalse(descB.writable, "b is read-only");
+    });
+
+    it("uses an undefined getter or setter with a getter or setter, so it replaces the existing one", () => {
+        const target: any = {};
+        let setValue: any;
+        const setter = (value: any) => {
+            setValue = value;
+        };
+
+        objDefine(target, "a", { g: () => 7, s: setter });
+        objDefine(target, "a", { g: () => 8, s: undefined });
+        objDefine(target, "b", { g: () => 7 });
+        objDefine(target, "b", { g: undefined, s: setter });
+
+        const descA = objGetOwnPropertyDescriptor(target, "a");
+        assert.equal(target.a, 8);
+        assert.isUndefined(descA.set, "a's setter was removed");
+
+        const descB = objGetOwnPropertyDescriptor(target, "b");
+        assert.isUndefined(descB.get, "b's getter was removed");
+        assert.equal(descB.set, setter);
+        target.b = 3;
+        assert.equal(setValue, 3);
+    });
+
+    it("uses an undefined getter or setter without a value, so it defines an accessor, like Object.defineProperty", () => {
+        const target: any = { b: 5 };
+        objDefine(target, "a", { g: undefined });
+        objDefine(target, "b", { s: undefined });
+        objDefine(target, "c", { g: () => 7 });
+        objDefine(target, "c", { g: undefined, s: undefined });
+
+        const native: any = Object.defineProperty({ b: 5 }, "b", { set: undefined });
+        assert.isFalse("value" in objGetOwnPropertyDescriptor(native, "b"), "native is an accessor");
+
+        // A new property and an existing value become an accessor without a getter or setter, and an existing
+        // accessor loses its getter
+        const keys = ["a", "b", "c"];
+        for (let lp = 0; lp < keys.length; lp++) {
+            const desc = objGetOwnPropertyDescriptor(target, keys[lp]);
+            assert.isFalse("value" in desc, keys[lp] + " is an accessor");
+            assert.isUndefined(desc.get, keys[lp] + " has no getter");
+            assert.isUndefined(desc.set, keys[lp] + " has no setter");
+            assert.isUndefined(target[keys[lp]], keys[lp]);
+        }
+    });
+
+    it("throws a TypeError for an undefined key of the other kind of descriptor, also for an existing property, like Object.defineProperty", () => {
+        const getter = () => 7;
+        const setter = (value: any) => {
+            throw new Error("The setter is not called: " + value);
+        };
+        const target: any = { a: 5 };
+        const accessor: any = objDefine({} as any, "a", { g: getter, s: setter });
+        const descriptors: any[] = [
+            { v: undefined, g: getter },
+            { v: undefined, l: getLazy(() => 7) },
+            { v: undefined, w: undefined, s: setter },
+            { w: undefined, g: getter },
+            { v: 4, g: undefined },
+            { v: 4, s: undefined }
+        ];
+
+        for (let lp = 0; lp < descriptors.length; lp++) {
+            assert.throws(() => objDefine(target, "a", descriptors[lp]), TypeError);
+            assert.throws(() => objDefine(accessor, "a", descriptors[lp]), TypeError);
+        }
+
+        assert.throws(() => Object.defineProperty({}, "a", { value: undefined, get: getter }), TypeError);
+        assert.throws(() => Object.defineProperty({}, "a", { value: 4, set: undefined }), TypeError);
+
+        // Neither property was changed
+        assert.equal(target.a, 5);
+        assert.equal(accessor.a, 7);
+    });
+
+    it("throws a TypeError when both kinds of descriptor key are undefined, like Object.defineProperty", () => {
+        const target: any = { b: 5 };
+        assert.throws(() => objDefine(target, "a", { v: undefined, g: undefined }), TypeError);
+        assert.throws(() => objDefine(target, "b", { v: undefined, s: undefined }), TypeError);
+        assert.throws(() => objDefine(target, "b", { w: undefined, g: undefined, s: undefined }), TypeError);
+        assert.throws(() => Object.defineProperty({}, "a", { value: undefined, get: undefined }), TypeError);
+
+        assert.isFalse("a" in target, "a isn't defined");
+        assert.equal(target.b, 5, "b is unchanged");
+    });
+
+    it("keeps the lazy value's getter or setter for an undefined getter or setter, as in v0.16.0", () => {
+        const target: any = {};
+        objDefine(target, "a", { l: getLazy(() => 7), g: undefined });
+        objDefine(target, "b", { l: getWritableLazy(() => 9), s: undefined });
+        objDefine(target, "c", { l: getLazy(() => 7), g: () => 8 });
+
+        assert.equal(target.a, 7, "a uses the lazy value");
+        assert.equal(target.b, 9);
+        target.b = 10;
+        assert.equal(target.b, 10, "b uses the lazy value's setter");
+        assert.equal(target.c, 8, "a getter takes precedence over the lazy value");
+    });
+
+    it("still throws a TypeError when both kinds of descriptor key have a value", () => {
+        assert.throws(() => objDefine({} as any, "a", { v: 1, g: () => 7 }), TypeError);
+        assert.throws(() => objDefine({} as any, "a", { v: undefined, w: true, g: () => 7 }), TypeError);
+        assert.throws(() => objDefine({} as any, "a", { w: false, s: undefined, l: getLazy(() => 7) } as any), TypeError);
     });
 });

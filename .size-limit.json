@@ -68,7 +68,7 @@
   {
     "name": "es5-poly",
     "path": "lib/bundle/es5/ts-polyfills-utils.js",
-    "limit": "14.75 kb",
+    "limit": "13.75 kb",
     "brotli": false,
     "running": false
   },
