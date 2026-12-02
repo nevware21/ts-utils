@@ -1,6 +1,22 @@
-# Unreleased (Proposed 0.20.0)
+# Unreleased
+
+## Changelog
+
+### Features
+
+### Bug Fixes
+
+# v0.20.0 Dec 2nd, 2026
 
 ## Upgrading from v0.16.0
+
+### The focus of this release
+
+- **Performance:** the commonly used functions are faster, eg. `fnCall()` is ~1.8-30x faster per call, the helpers which wrap a native function (eg. `strIndexOf()` and `arrMap()`) ~23-51%, the case helpers (eg. `strCamelCase()`) ~1.3-2.4x, `iterUnion()` of 10,000 + 10,000 values takes ~0.93ms (v0.16.0 ~87ms), and `objDeepCopy()` and `objCopyProps()` no longer slow down quadratically as the number of objects grows when the runtime has a `Map` (eg. copying 16,000 objects takes ~8ms, v0.16.0 ~0.6s, while without a `Map`, eg. IE 9 / 10, the visited objects are still searched), see Performance Improvements
+- **Matching the native implementations:** the edge cases where a function or polyfill returned a different result, threw a different error (or none), or read its arguments or an iterator differently from the native function are fixed, eg. how values are converted (ToObject, ToString, ToNumber and IsRegExp), the `TypeError`s which are thrown, the iterator protocol (like `for...of`), sparse arrays and array-likes, see the breaking and behaviour changes below and Bug Fixes
+- **Bundle size:** the faster code paths, the native behaviour and further hardening against prototype pollution need more code, so the bundles are larger than v0.16.0, eg. `es5-full` is 43.15 kb (v0.16.0 37.02 kb, +16.5%), `es5-zip` 17.25 kb (13.85 kb, +24.6%) and `es5-poly` 13.2 kb (11.65 kb, +13.2%). A bundle which only uses some of the functions grows less, and some single imports are smaller (see Performance Improvements and [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html)), but a project which checks the size of its bundles may need to raise its limits, see "Size limits of the known dependent projects" below
+
+### Breaking and behaviour changes
 
 Most of the changes below make a function work as documented, or like the native function. These can change the result of existing code (the entries under Changelog have the details):
 
@@ -19,6 +35,24 @@ Most of the changes below make a function work as documented, or like the native
   - Functions: `fnCall`, `fnApply` and `fnBind` are bound functions (their `name` is `"bound call"` and `length` `1`), `arrSlice` is a `const` (`name` `""`, `length` `0`), the helpers which wrap a native function (eg. `strIndexOf`) have a `length` of `0`, and `mathToInt` converts a value between -1 and 0 (eg. `-0.5`) to `0` (was `-0`)
   - Timers: a fallback microtask which cancels or refreshes a timeout or an interval stops that call of its callback, the fallback queue also runs before a `scheduleInterval` callback, so `setInterval` is called with a wrapper of the callback (a test which checks the function passed to `setInterval` sees the wrapper), once a callback is in a fallback queue `scheduleMicrotask` and `scheduleNextTick` no longer throw when its run can't be requested (a native `queueMicrotask` which throws is still thrown by `scheduleMicrotask`), the `Promise` fallback's callbacks are run with a timeout when `Promise.resolve()` throws (they were run synchronously), and the timer-backed queue uses the current `setTimeout` (eg. a fake clock which is installed later)
   - Polyfills (only on a runtime without the native function, eg. IE, with the polyfills bundle, or for a direct call of a `poly` function): they throw a `TypeError` like the native functions (eg. for a `null` or `undefined` value, a callback which isn't a function, or a `Symbol` string argument), convert their values like the native functions (eg. ToObject, ToString and IsRegExp), and the `polyArrFind` functions call their callback with an `undefined` `this`. `arrFrom` no longer reads an iterator which isn't iterable (use `iterToArray`) and reads an array's length for each index, `arrIncludes` compares the characters of a string, `objFromEntries` throws for a value which isn't iterable or an entry which isn't an object, `polyObjKeys` returns the keys of a primitive, `polyStrSymSplit` works like the native `split`, and `require()` of a polyfills bundle returns its exports
+
+### Size limits of the known dependent projects
+
+These projects check the size of their bundles, so they need to raise their limits when they update to this release. Each new limit is the smallest 0.5 kb step (a whole KB for ApplicationInsights-JS) which leaves at least 100 bytes over the size measured with this release (the limits on each project's main branch on Dec 2nd, 2026 are in brackets):
+
+- `@nevware21/ts-async` (its bundles are ~5-13% larger, eg. `es5-full` is 21,621 bytes, v0.16.0 20,207):
+  - `package.json` `size-limit` (1000 byte kb): `es5-full` 22 kb (20.5 kb), `es6-full` 21 kb (19.5 kb), `es5-zip` and `es6-zip` 9.5 kb (8.5 kb), `es5-promise` 12 kb (11 kb), `es5-any` 15 kb (13.5 kb), `es5-race` 14 kb (12.5 kb), `es5-polypromise` 16 kb (14.5 kb) and `es5-polyfill` 16.5 kb (15 kb)
+  - `lib/test/bundle-size-check.js` (1024 byte kb): `es5-min-full` 21 kb (19.5 kb), `es6-min-full` 20.5 kb (18.75 kb), `es5-min-zip` and `es6-min-zip` 9 kb (8 kb) and `es5-min-poly` 13.5 kb (12 kb)
+- `@nevware21/chromacon` (~6-10% larger, eg. `es5-full` is 11,491 bytes, v0.16.0 10,681):
+  - `.size-limit.json` (1000 byte kb): `es5-full` 12 kb (11 kb), `es6-full` 11.5 kb (10.5 kb), `es5-zip` and `es6-zip` 5.5 kb (5 kb) and `es5-support` 9.5 kb (8.5 kb), `es5-strip` is unchanged
+  - `core/test/bundle-size-check.js` (1024 byte kb): `es5-min-full` 11.5 kb (11 kb), `es6-min-full` 11.5 kb (10.5 kb), `es5-min-zip` and `es6-min-zip` 5.5 kb (5 kb)
+- ApplicationInsights-JS (`@microsoft/applicationinsights-*`, when its dependencies also use this release, ~1-4% larger, eg. `ai.3.min.js` is 192,841 bytes, v0.16.0 190,755), the size test constants (whole 1024 byte KB):
+  - `AISKU/Tests/Unit/src/AISKUSize.Tests.ts`: `MAX_RAW_SIZE` 188 (186), `MAX_BUNDLE_SIZE` 189 (187), `MAX_RAW_DEFLATE_SIZE` 76 (75) and `MAX_BUNDLE_DEFLATE_SIZE` 77 (75)
+  - `AISKULight/Tests/Unit/src/AISKULightSize.Tests.ts`: `MAX_RAW_SIZE` 106 (105) and `MAX_BUNDLE_SIZE` 107 (105)
+  - `shared/AppInsightsCore/Tests/Unit/src/ai/AppInsightsCoreSize.Tests.ts`: `MAX_RAW_SIZE` 140 (139), `MAX_BUNDLE_SIZE` 141 (139), `MAX_RAW_DEFLATE_SIZE` and `MAX_BUNDLE_DEFLATE_SIZE` 57 (56)
+  - `shared/1ds-core-js/test/Unit/src/FileSizeCheckTest.ts`: `MAX_BUNDLE_SIZE` 91 (90)
+  - Not a size limit: the 1DS post channel's `SerializerTest.ts` test "appendPayload reports serialization errors and drops only the failed event" uses a field whose getter throws as the bad value, which `objForEachKey` now skips (see the behaviour changes above), so the event is sent without that field and the test fails. A field whose `toJSON()` throws still fails the event, eg. `data: { broken: { toJSON() { throw new Error("Unreadable field"); } } }`
+- `@nevware21/tripwire`, `@nevware21/ts-debug`, `@nevware21/ts-build-tools`, the nevware21 grunt plugins and `@microsoft/dynamicproto-js` don't check the size of their bundles and need no changes
 
 ## Changelog
 
@@ -298,7 +332,7 @@ These only affect a runtime without the native function (eg. IE), the polyfills 
   - Specific versions can be passed as arguments, as an exact version, the latest release of a major or major.minor, or an npm dist-tag (eg. `npm run ts-versions-check -- 3.4.5 4.9 7 beta`), and `--min` changes the oldest version checked. Each version is installed once into `node_modules/.cache/ts-versions-check`
   - The compiler options are set for each version, as TypeScript v6.0 deprecated (and v7.0 removed) the ES5 target, the node10 module resolution and `baseUrl`
   - The number of versions checked is reported (with the minimum version used by `all`), and a warning when no version matches (eg. `all --min 99`)
-- [#646](https://github.com/nevware21/ts-utils/pull/646) / [#647](https://github.com/nevware21/ts-utils/pull/647) The bundles are larger than in v0.16.0, as they include the new features and the native parity and hardening fixes above (eg. `es5-full` is now 43.12 kb, `es5-min-full` 46.66 kb, `es5-poly` 13.21 kb and `es5-min-poly` 11.98 kb), the changes below reduce that growth. The `es5-full`, `es5-poly` and other `.size-limit.json` sizes are measured by size-limit in 1000 byte kb, and the `-min-` bundle sizes by `lib/test/bundle-size-check.js` in 1024 byte kb
+- [#646](https://github.com/nevware21/ts-utils/pull/646) / [#647](https://github.com/nevware21/ts-utils/pull/647) The bundles are larger than in v0.16.0, as they include the new features and the native parity and hardening fixes above (eg. `es5-full` is now 43.15 kb, `es5-min-full` 46.69 kb, `es5-poly` 13.2 kb and `es5-min-poly` 11.98 kb), the changes below reduce that growth. The `es5-full`, `es5-poly` and other `.size-limit.json` sizes are measured by size-limit in 1000 byte kb, and the `-min-` bundle sizes by `lib/test/bundle-size-check.js` in 1024 byte kb
   - The polyfills are installed by an internal module which the polyfills entry calls rather than exports, so the minifier can inline it and the polyfills it uses
   - The `Object.isFrozen` and `Object.isSealed` polyfills are the same function (see Bug Fixes), and the pad helpers (`strPadStart`, `strPadEnd` and their polyfills) double the pad string rather than using `strRepeat`, so the polyfills bundle no longer includes the `repeat` polyfill (which it never installs)
   - `isUnsafeTarget` adds the built-in prototypes from one string of class names rather than a call for each (and is now correct, see Security Issue)
