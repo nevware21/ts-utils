@@ -1548,3 +1548,29 @@ describe("arrAppend with a Map whose [Symbol.iterator] isn't a function", () => 
         });
     });
 });
+
+describe("arrFlatten of nested arrays with holes and a fractional depth", () => {
+    it("skips the holes of a nested array, like Array.prototype.flat()", () => {
+        // eslint-disable-next-line no-sparse-arrays
+        assert.deepEqual(arrFlatten([[1, , 3], 4, , 5]), [1, 3, 4, 5]);
+        // eslint-disable-next-line no-sparse-arrays
+        assert.deepEqual(arrFlatten([[[1, , 2]], , [3]], Infinity), [1, 2, 3]);
+    });
+
+    it("truncates a fractional depth, like Array.prototype.flat()", () => {
+        assert.deepEqual(arrFlatten([1, [2, [3, [4]]]], 1.5), [1, 2, [3, [4]]]);
+        assert.deepEqual(arrFlatten([1, [2]], 0.5), [1, [2]]);
+        assert.deepEqual(arrFlatten([1, [2]], NaN), [1, [2]]);
+    });
+});
+
+describe("arrAppend of the string \"undefined\"", () => {
+    it("appends the string like any other string, only an undefined value isn't appended", () => {
+        // A string is appended by its characters where it is iterable, otherwise (eg. IE) as a single element
+        const result = arrAppend(["a"], "undefined");
+        assert.equal(result[0], "a");
+        assert.equal(result.slice(1).join(""), "undefined", "The string was appended");
+        assert.equal(result.length, arrAppend(["a"], "abcdefghi").length, "Like another string of the same length");
+        assert.deepEqual(arrAppend(["a"], undefined), ["a"]);
+    });
+});

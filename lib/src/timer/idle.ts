@@ -285,7 +285,9 @@ export function scheduleIdleCallback(callback: IdleCallbackFn, options?: IIdleRe
         return {
             didTimeout: timedOut,
             timeRemaining: () => {
-                return _maxExecutionTime - elapsedTime(startTime);
+                // Like the native deadline it is never negative (once the time is used up it is 0)
+                let remaining = _maxExecutionTime - elapsedTime(startTime);
+                return remaining > 0 ? remaining : 0;
             }
         };
     }

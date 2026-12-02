@@ -30,7 +30,7 @@
   {
     "name": "es5-zip",
     "path": "lib/dist/es5/mod/ts-utils.js",
-    "limit": "17.25 kb",
+    "limit": "17.5 kb",
     "gzip": true,
     "running": false
   },

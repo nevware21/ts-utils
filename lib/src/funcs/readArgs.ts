@@ -8,7 +8,7 @@
 
 import { isStrictNullOrUndefined, isStrictUndefined } from "../helpers/base";
 import { ArrSlice, LENGTH, UNDEF_VALUE } from "../internal/constants";
-import { _getMapSetValues, _iterForOf } from "../iterator/forOf";
+import { _closeIter, _getMapSetValues, _iterForOf, _throwIfNotResult } from "../iterator/forOf";
 import { _getIterKey } from "../iterator/iterator";
 import { fnCall } from "./funcs";
 import { objHasOwn } from "../object/has_own";
@@ -111,18 +111,32 @@ export function readArgs<T = any>(theArgs: ArrayLike<T> | Iterable<T>, start?: n
             let to: number = isStrictUndefined(end) ? UNDEF_VALUE : +end;
             let stop = to < 0 || from < 0 ? UNDEF_VALUE : to;
 
-            _iterForOf<T>(fnCall(iterFn, theArgs), (value, cnt) => {
-                // Like arrSlice() the start and end are used as integers, as cnt + 1 <= x is only true when cnt is
-                // before the truncated x (so a fraction is truncated, and it's never true for NaN, which is 0)
-                if (stop !== UNDEF_VALUE && !(cnt + 1 <= stop)) {
-                    return -1;
-                }
+            let iter = fnCall(iterFn, theArgs);
 
-                if (!(cnt + 1 <= from)) {
-                    // Like Array.from() each value is added as an own property
-                    _pushOwnValue(values, value);
-                }
-            });
+            // Like for...of (and iterTake(), like the native take()) the iterator must be an object and its next is read
+            // once, before a value is read or the iterator is closed
+            _throwIfNotResult(iter);
+            let nextFn = iter.next;
+
+            // Like arrSlice() the start and end are used as integers, as cnt + 1 <= x is only true when cnt is before
+            // the truncated x (so a fraction is truncated, and it's never true for NaN, which is 0). When the end is 0
+            // no value is read and the iterator is only closed, like iterTake(iter, 0) (and the native take(0))
+            if (stop !== UNDEF_VALUE && !(1 <= stop)) {
+                _closeIter(iter);
+            } else {
+                _iterForOf<T>(iter, (value, cnt) => {
+                    if (!(cnt + 1 <= from)) {
+                        // Like Array.from() each value is added as an own property
+                        _pushOwnValue(values, value);
+                    }
+
+                    // Stop once the next value would be at (or after) the end, so the value at the end isn't read (eg.
+                    // a generator doesn't run another step, and an iterator which is shared keeps that value)
+                    if (stop !== UNDEF_VALUE && !(cnt + 2 <= stop)) {
+                        return -1;
+                    }
+                }, UNDEF_VALUE, { n: nextFn });
+            }
 
             if ((isStrictUndefined(start) || from >= 0) && (to === UNDEF_VALUE || to >= 0)) {
                 return values;

@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { getWindow, hasWindow } from "../helpers/environment";
+import { getWindow } from "../helpers/environment";
 import { CALL, CONSTRUCTOR, FUNCTION, FuncToString, ObjClass, OBJECT } from "../internal/constants";
 import { objHasOwnProperty } from "./has_own_prop";
 import { _objGetPrototypeOf } from "../internal/own_props";
@@ -58,7 +58,7 @@ export function isPlainObject(value: any): value is object {
 
     if (!_gblWindow) {
         // Lazily cache the current global window value and default it to "true" (so we bypass this check in the future)
-        _gblWindow = hasWindow() ? getWindow() : (true as any);
+        _gblWindow = getWindow() || (true as any);
     }
 
     let result = false;
@@ -73,9 +73,12 @@ export function isPlainObject(value: any): value is object {
         try {
             let proto = _objGetPrototypeOf(value);
 
-            // No prototype so looks like an object created with Object.create(null)
-            result = !proto;
-            if (!result) {
+            // No prototype so looks like an object created with Object.create(null), except a window (or its Location) of
+            // another origin, whose prototype is also null: a window is its own window (as every window is, so a window
+            // of this origin, whose prototype is a Window.prototype, isn't one either) and reading it from a Location throws
+            if (!proto) {
+                result = value.window !== value;
+            } else {
                 if (objHasOwnProperty(proto, CONSTRUCTOR)) {
                     proto = proto[CONSTRUCTOR]
                 }

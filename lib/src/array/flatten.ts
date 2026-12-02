@@ -15,11 +15,14 @@ function _addItems(result: any[], arr: any, d: number): void {
     let arrIdx = 0;
     
     while (arrIdx < arrLen) {
-        const item = arr[arrIdx];
-        if (d > 0 && isArray(item)) {
-            _addItems(result, item, d - 1);
-        } else {
-            result.push(item);
+        // Like Array.prototype.flat() a hole of a nested array is skipped (rather than added as undefined)
+        if (arrIdx in arr) {
+            const item = arr[arrIdx];
+            if (d >= 1 && isArray(item)) {
+                _addItems(result, item, d - 1);
+            } else {
+                result.push(item);
+            }
         }
 
         arrIdx++;
@@ -64,8 +67,10 @@ export function arrFlatten<T>(theArray: ArrayLike<T | any[]> | null | undefined,
     if (isArrayLike(theArray)) {
         const d = isUndefined(depth) ? 1 : depth;
 
+        // A level is only flattened while at least 1 level is left, so (like Array.prototype.flat() converting the depth
+        // to an integer) a fraction is truncated (eg. 1.5 flattens 1 level) and NaN flattens nothing
         arrForEach(theArray, (item) => {
-            if (d > 0 && isArray(item)) {
+            if (d >= 1 && isArray(item)) {
                 _addItems(result, item, d - 1);
             } else {
                 result.push(item);

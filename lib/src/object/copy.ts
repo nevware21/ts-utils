@@ -402,15 +402,17 @@ export function arrayDeepCopyHandler(details: IObjDeepCopyHandlerDetails): boole
 }
 
 /**
- * Deep copy handler to identify and copy Date instances.
+ * Deep copy handler to identify and copy Date instances. Since 0.20.0 a value which is only identified as a Date
+ * (eg. an object whose `Symbol.toStringTag` is `"Date"`) without a `getTime()` function isn't copied by this handler
+ * (it threw a `TypeError`).
  * @since 0.4.4
  * @group Object - Deep Copy
  * @param details - The details object for the current property being copied
- * @returns `true` if the current value is a function otherwise `false`
+ * @returns `true` if the current value is a Date (which was copied) otherwise `false`
  */
 export function dateDeepCopyHandler(details: IObjDeepCopyHandlerDetails) {
     let value = details.value;
-    if (isDate(value)) {
+    if (isDate(value) && typeof value.getTime === FUNCTION) {
         details.result = new Date(value.getTime());
         return true;
     }

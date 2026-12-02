@@ -9,7 +9,7 @@
 import { fnApply, fnCall } from "../funcs/funcs";
 import { CONSTRUCTOR, NAME, PROTOTYPE } from "../internal/constants";
 import { objDefineProp } from "../object/define";
-import { _objCreateNull, _objGetPrototypeOf } from "../internal/own_props";
+import { _objCreate, _objCreateNull, _objGetPrototypeOf } from "../internal/own_props";
 import { objSetPrototypeOf } from "../object/set_proto";
 import { safe } from "./safe";
 
@@ -163,7 +163,9 @@ export function createCustomError<T extends ErrorConstructor = CustomErrorConstr
     nameDesc.value = name;
     nameDesc.configurable = true;
     let ctorFn = function (this: any) {
-        let _this = this;
+        // Like the native Error the class can be called without new (its type has a call signature), when an instance
+        // of the class is created (in strict code this is undefined, in sloppy code the global)
+        let _this = this instanceof ctorFn ? this : _objCreate(ctorFn[PROTOTYPE]);
         let theArgs = arguments;
         // this[CONSTRUCTOR] always resolves (via the prototype chain) to the leaf-most class
         // actually being instantiated, so comparing it against ourselves tells us whether we're
