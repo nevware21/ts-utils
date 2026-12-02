@@ -872,3 +872,28 @@ describe("_pushOwnValue", () => {
     });
 });
 
+describe("objDefine with a descriptor key whose value is undefined", () => {
+    it("treats an undefined value as not specified, so a getter is defined", () => {
+        const target: any = {};
+        objDefine(target, "a", { g: () => 1, v: undefined });
+        objDefine(target, "b", { g: () => 2, w: undefined });
+        objDefine(target, "c", { l: getLazy(() => 3), v: undefined } as any);
+        objDefine(target, "d", { v: 4, g: undefined });
+
+        assert.equal(target.a, 1);
+        assert.equal(target.b, 2);
+        assert.equal(target.c, 3);
+        assert.equal(target.d, 4);
+        assert.ok(isFunction(objGetOwnPropertyDescriptor(target, "a").get), "a is an accessor");
+        assert.equal(objGetOwnPropertyDescriptor(target, "d").value, 4, "d is a data property");
+    });
+
+    it("keeps the defaults for an undefined enumerable or configurable", () => {
+        const target: any = {};
+        objDefine(target, "a", { v: 1, e: undefined, c: undefined });
+
+        const desc = objGetOwnPropertyDescriptor(target, "a");
+        assert.equal(desc.enumerable, true);
+        assert.equal(desc.configurable, true);
+    });
+});

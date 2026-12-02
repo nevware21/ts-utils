@@ -99,3 +99,24 @@ describe("object is_plain_object tests", () => {
         });
     });
 });
+
+describe("isPlainObject of an object without a prototype which is a window", () => {
+    it("isn't true for an object without a prototype which is its own window (like a window of another origin)", () => {
+        const otherWindow: any = Object.create(null);
+        otherWindow.window = otherWindow;
+
+        assert.equal(isPlainObject(otherWindow), false);
+        assert.equal(isPlainObject(Object.create(null)), true, "Other objects without a prototype are still plain");
+    });
+
+    it("isn't true for an object without a prototype whose window can't be read (like a Location of another origin)", () => {
+        const otherLocation: any = Object.create(null);
+        Object.defineProperty(otherLocation, "window", {
+            get: () => {
+                throw new Error("SecurityError");
+            }
+        });
+
+        assert.equal(isPlainObject(otherLocation), false);
+    });
+});

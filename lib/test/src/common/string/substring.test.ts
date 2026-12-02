@@ -257,3 +257,10 @@ describe("polyStrSubstr converts the length like String.prototype.substr", () =>
     });
 });
 
+describe("strRight with a NaN count", () => {
+    it("treats a NaN count as 0, like strLeft", () => {
+        assert.equal(strRight("abc", NaN), "");
+        assert.equal(strLeft("abc", NaN), "");
+        assert.equal(strRight("abc", undefined as any), "abc", "An undefined count still returns the value");
+    });
+});

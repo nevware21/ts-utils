@@ -51,8 +51,10 @@ export function arrUnzip(theArray: ArrayLike<ArrayLike<any>> | null | undefined)
                     }
                 }
             });
-            
-            if (maxLen !== 0) {
+
+            // Like arrZip a result which would be longer than an array can be (2^32 - 1, eg. for an Infinity length) is
+            // not created (rather than adding arrays until the runtime runs out of memory)
+            if (maxLen !== 0 && maxLen <= 0xFFFFFFFF) {
                 // Create result arrays
                 result = [];
 

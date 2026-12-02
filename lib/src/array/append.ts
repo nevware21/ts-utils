@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { isArray, isFunction, isStrictNullOrUndefined, isUndefined } from "../helpers/base";
+import { isArray, isFunction, isStrictNullOrUndefined, isStrictUndefined } from "../helpers/base";
 import { _getIterKey } from "../iterator/iterator";
 import { _iterForOf } from "../iterator/forOf";
 import { fnApply, fnCall } from "../funcs/funcs";
@@ -64,7 +64,9 @@ import { _pushOwnValue } from "../object/define";
  * ```
  */
 export function arrAppend<T>(target: T[], elms: T | T[] | Iterator<T>): T[] {
-    if (!isUndefined(elms) && target) {
+    // Only an undefined value isn't appended (since 0.20.0 the string "undefined" is appended like any other string,
+    // isUndefined() is true for it)
+    if (!isStrictUndefined(elms) && target) {
         let values: T[];
         let iterFn: any;
         let nextFn: any;

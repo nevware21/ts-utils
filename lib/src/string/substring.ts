@@ -156,5 +156,6 @@ export function strLeft(value: string, count: number): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function strRight(value: string, count: number): string {
-    return count <= 0 ? EMPTY : (value[LENGTH] > count ? strSlice(value, -count) : value);
+    // Like strLeft() a NaN count is treated as 0 (count !== count is only true for NaN)
+    return count <= 0 || count !== count ? EMPTY : (value[LENGTH] > count ? strSlice(value, -count) : value);
 }

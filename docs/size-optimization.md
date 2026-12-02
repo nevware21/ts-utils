@@ -30,9 +30,43 @@ The @nevware21/ts-utils library is designed with size optimization as a primary 
 |---------------|---------------|--------------|
 | Full Library  | ![Minified Size](https://img.badgesize.io/https://unpkg.com/@nevware21/ts-utils/bundle/es5/umd/ts-utils.min.js?compression=none&label=minified) | ![Gzipped Size](https://img.badgesize.io/https://unpkg.com/@nevware21/ts-utils/bundle/es5/umd/ts-utils.min.js?compression=gzip&label=gzipped) |
 | Tree-shaken (typical usage) | ~5-15 KB | ~2-5 KB |
-| Individual functions | ~0.1-0.3 KB per function | ~0.05-0.15 KB per function |
+| Individual functions (typical) | ~0.1-1 KB per function | ~0.1-0.6 KB per function |
+| Individual functions (larger, see below) | ~1.5-5.5 KB per function | ~0.8-2.7 KB per function |
 
 While the complete library is already small, the real advantage comes from tree-shaking and importing only what you need.
+
+### Single Import Sizes
+
+The size of a bundle which only imports one function, including the internal helpers it uses (minified with esbuild as ES2015, v0.20.0). Most of the internal helpers are shared, so importing several functions costs less than the sum of their sizes.
+
+Typical functions, eg. the type checks and the wrappers of the native functions:
+
+| Function | Minified | Gzipped |
+|----------|----------|---------|
+| `isString`, `isArray`, `isFunction`, `objKeys`, `getLength` | ~0.05-0.15 KB | ~0.07-0.13 KB |
+| `arrMap`, `arrIndexOf`, `arrForEach`, `strUpper` | ~0.35 KB | ~0.24-0.26 KB |
+| `dumpObj`, `strTrim`, `objForEachKey`, `getGlobal` | ~0.75-0.85 KB | ~0.47-0.49 KB |
+| `objDefine`, `getLazy`, `getWindow`, `encodeAsBase64`, `arrUnion` | ~0.9-1.1 KB | ~0.47-0.67 KB |
+
+Larger functions, which include a polyfill or the code to match the native behavior (eg. the iterator protocol, the handling of every kind of value, or the timer and microtask queues):
+
+| Function | Minified | Gzipped | Why |
+|----------|----------|---------|-----|
+| `strEndsWith` / `strStartsWith` | ~1.4 KB | ~0.77 KB | The polyfill (with the native `IsRegExp` check) for runtimes without the native function |
+| `isPlainObject` | ~1.45 KB | ~0.76 KB | Identifies the plain objects of every realm and window |
+| `scheduleTimeout` | ~1.65 KB | ~0.9 KB | The timer handler (`cancel()`, `refresh()`, `enabled`) and the timeout overrides |
+| `createCustomError` | ~1.75 KB | ~0.94 KB | The class, its prototype chain and the `name` on every runtime |
+| `newSymbol` | ~1.95 KB | ~0.99 KB | The `Symbol` polyfill for runtimes without it |
+| `getKnownSymbol` | ~2.5 KB | ~1.26 KB | The well-known symbols, and the polyfill symbols without a native `Symbol` |
+| `scheduleIdleCallback` | ~2.8 KB | ~1.39 KB | The `requestIdleCallback` fallback, which uses a timeout |
+| `setValueByKey` | ~3.25 KB | ~1.64 KB | Creates the objects of the path, with the prototype pollution checks |
+| `scheduleMicrotask` / `scheduleNextTick` | ~4.2-4.6 KB | ~2.1-2.25 KB | The fallback microtask queues (`Promise` or a timer) for runtimes without `queueMicrotask` / `process.nextTick` |
+| `iterForOf` / `iterToArray` | ~4.2-4.7 KB | ~2.05-2.25 KB | The iterator protocol (closing the iterator and checking its results) and the emulated iterators for runtimes without `Symbol.iterator` |
+| `arrFrom` | ~5 KB | ~2.4 KB | The `Array.from` polyfill, which reads an iterable or an array-like |
+| `objDeepCopy`, `objExtend`, `deepExtend` | ~5.25-5.45 KB | ~2.5-2.55 KB | The handlers for every kind of value, the identity map of the visited objects and the prototype pollution checks |
+| `strMatchAll` | ~5.55 KB | ~2.65 KB | The `matchAll` polyfill, with its regular expression iterator |
+
+Importing one of the larger functions also brings in most of what the related functions need, eg. the iterator helpers share the code of `iterForOf`, and `objExtend` and `deepExtend` share the code of `objDeepCopy`.
 
 ## Detailed Size Comparisons
 

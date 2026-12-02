@@ -129,3 +129,15 @@ describe("arrUnzip", () => {
         assert.deepEqual(arrUnzip({ length: 1.5, 0: [1, 2], 1: [3, 4] } as any), [[1], [2]]);
     });
 });
+
+describe("arrUnzip with a length which is longer than an array can be", () => {
+    it("returns an empty array, like arrZip, rather than running out of memory", () => {
+        assert.deepEqual(arrUnzip([{ length: 2 ** 32 }] as any), []);
+        assert.deepEqual(arrUnzip([[1, 2], { length: Infinity }] as any), []);
+        assert.deepEqual(arrZip([1, 2], { length: Infinity } as any), [[1, undefined], [2, undefined]], "arrZip uses the shortest length");
+    });
+
+    it("still unzips the longest length which an array can have", () => {
+        assert.deepEqual(arrUnzip([[1, 2], [3]]), [[1, 3], [2, undefined]]);
+    });
+});
