@@ -1,13 +1,5 @@
 # Unreleased
 
-## Changelog
-
-### Features
-
-### Bug Fixes
-
-# v0.20.0 Dec 2nd, 2026
-
 ## Upgrading from v0.16.0
 
 ### The focus of this release
@@ -92,6 +84,8 @@ These projects check the size of their bundles, so they need to raise their limi
 
 ### Bug Fixes
 
+- [#671](https://github.com/nevware21/ts-utils/issues/671) `objDefine`, `objDefineProps` and `objDefineGet` use a descriptor key whose value is `undefined` as in v0.16.0 (and like `Object.defineProperty`), so the value of an existing property is replaced with an `undefined` value, eg. `objDefine({ x: 5 }, "x", { v: undefined }).x` is `undefined`
+  - The deprecated v0.20.0 treated an `undefined` `v`, `w`, `g` or `s` as not specified, so it kept the existing value (or getter), which broke `@nevware21/tripwire` 0.1.8's `assert.isUndefined(undefined)` and `assert.strictEqual(undefined, undefined)`, and it defined the getter of `{ g: getter, v: undefined }`, which (as in v0.16.0) throws a `TypeError`
 - [#627](https://github.com/nevware21/ts-utils/issues/627) / [#637](https://github.com/nevware21/ts-utils/pull/637) fix(object): `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` and `forEachOwnKeySafe` no longer abort the enumeration when a property getter throws
   - The exception from the getter is caught and the key is skipped (the callback isn't called for it), so the remaining keys are still visited
   - **Behaviour change:** the helpers which use them also skip a property whose getter throws (previously the exception was thrown), eg. `objCopyProps`, `objExtend`, `deepExtend`, `objDeepCopy`, `objDefaults`, `objMergeIf`, `objDefineProps` (for the keys of its map, the getter of a descriptor key which throws still throws), `objOmit`, `objPickBy` and `objOmitBy`, so `objExtend({ a: "keep" }, { get a() { throw new Error(); } })` keeps `a` (rather than throwing) and `objDeepCopy` doesn't add the key. `objPick`, which reads the keys it is given, also skips a picked property whose getter throws, eg. `objPick({ a: 1, get b() { throw new Error(); } }, ["a", "b"])` is `{ a: 1 }` (it threw)
@@ -261,7 +255,6 @@ These only affect a runtime without the native function (eg. IE), the polyfills 
   - **Behaviour change:** `strSymSplit` no longer calls a non-string value's own `split` method, it calls `String.prototype.split` (like the polyfill)
 - **Behaviour change:** when `JSON.stringify()` throws (eg. for a circular reference, a `BigInt` or a `toJSON()` which throws) `encodeAsJson` returns the exception (from `dumpObj()`) as an escaped JSON string, so the result can be parsed, previously it was wrapped in double quotes without escaping its quotes and line breaks (since v0.9.0), so `JSON.parse()` of it threw
 - Edge cases which were also in v0.16.0:
-  - `objDefine`, `objDefineProps`, `objDefineGet` and `objDefineAccessors` treat a descriptor key whose value is `undefined` as not specified also for `v`, `w`, `g` and `s` (as they already did for `c` and `e`), so eg. `{ g: getter, v: undefined }` defines the getter, previously it threw a `TypeError` ("Invalid property descriptor"). **Behaviour change:** `{ g: undefined }` defines a read-only `undefined` data property (it was an accessor without a getter)
   - `arrUnzip` returns `[]` when an array's length is longer than an array can be (2^32 - 1, eg. `Infinity`), like `arrZip`, previously it ran out of memory
   - A `createCustomError` class can be called without `new` (its type has a call signature), like the native `Error` it returns an instance of the class, previously it threw a `TypeError` in strict code and returned an object which wasn't an instance in sloppy code
   - The `timeRemaining()` of the deadline which `scheduleIdleCallback` passes on a runtime without `requestIdleCallback` is never negative, like the native deadline (it is `0` once the time is used up)
@@ -378,7 +371,15 @@ These only affect a runtime without the native function (eg. IE), the polyfills 
 - [#643](https://github.com/nevware21/ts-utils/pull/643) Bump rollup-plugin-istanbul from 5.0.0 to 6.0.0
 - [#598](https://github.com/nevware21/ts-utils/pull/598), [#599](https://github.com/nevware21/ts-utils/pull/599), [#600](https://github.com/nevware21/ts-utils/pull/600), [#602](https://github.com/nevware21/ts-utils/pull/602), [#605](https://github.com/nevware21/ts-utils/pull/605), [#612](https://github.com/nevware21/ts-utils/pull/612), [#626](https://github.com/nevware21/ts-utils/pull/626), [#630](https://github.com/nevware21/ts-utils/pull/630), [#640](https://github.com/nevware21/ts-utils/pull/640) Bump github/codeql-action from 4 to 4.39.3
 
-[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.16.0...0.20.0)
+[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.16.0...0.20.1)
+
+# v0.20.0 Dec 2nd, 2026
+
+Released and then deprecated 2 hours later due to unexpected breaking issue [[Bug] objDefine / objDefineProps no longer replace an existing value with undefined (0.20.0)](https://github.com/nevware21/ts-utils/issues/671) for @nevware21/ts-async.
+
+## Changelog
+
+All changes that were originally released / part of 0.20.0 are now being moved to the changelog for 0.20.1
 
 # v0.16.0 July 18th, 2026
 
