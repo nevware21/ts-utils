@@ -93,7 +93,8 @@ export const strReplaceAll: (value: string, searchValue: string | RegExp, replac
  * polyStrReplaceAll("a.b.c", ".", "-");  // "a-b-c"  (dot is literal)
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function polyStrReplaceAll(value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)): string {
     _throwIfNullOrUndefined(value);
 

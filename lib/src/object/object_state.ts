@@ -7,15 +7,13 @@
  */
 
 import { ObjClass } from "../internal/constants";
-import { _pureAssign, _pureRef } from "../internal/treeshake_helpers";
-import { polyObjIsFrozen } from "../polyfills/object/objIsFrozen";
-import { polyObjIsSealed } from "../polyfills/object/objIsSealed";
+import { _pureRef } from "../internal/treeshake_helpers";
 
 /**
  * The `objIsFrozen()` method determines if an object is frozen. An object is frozen if and only if it is not
  * extensible, all its properties are non-configurable, and all its data properties are non-writable.
- * Where there is no native `Object.isFrozen` (a runtime which can't freeze an object) a primitive value, including
- * `null` and `undefined`, is frozen and an object or function is not.
+ * It is the native `Object.isFrozen`, since 0.20.1 without a fallback for a runtime which doesn't define it (ES3), so
+ * for such a runtime the polyfills bundle (or another polyfill) must be loaded before ts-utils.
  *
  * @function
  * @since 0.12.0
@@ -31,13 +29,13 @@ import { polyObjIsSealed } from "../polyfills/object/objIsSealed";
  * console.log(objIsFrozen(frozen)); // true
  * ```
  */
-export const objIsFrozen: (obj: any) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.isFrozen>(ObjClass, "isFrozen")), polyObjIsFrozen));
+export const objIsFrozen: (obj: any) => boolean = (/*#__PURE__*/_pureRef<typeof Object.isFrozen>(ObjClass, "isFrozen"));
 
 /**
  * The `objIsSealed()` method determines if an object is sealed. An object is sealed if it is not
  * extensible and if all its properties are non-configurable (but potentially still writable).
- * Where there is no native `Object.isSealed` (a runtime which can't seal an object) a primitive value, including
- * `null` and `undefined`, is sealed and an object or function is not.
+ * It is the native `Object.isSealed`, since 0.20.1 without a fallback for a runtime which doesn't define it (ES3), so
+ * for such a runtime the polyfills bundle (or another polyfill) must be loaded before ts-utils.
  *
  * @function
  * @since 0.12.0
@@ -57,4 +55,4 @@ export const objIsFrozen: (obj: any) => boolean = (/*#__PURE__*/_pureAssign((/*#
  * console.log(objIsSealed(frozen)); // true
  * ```
  */
-export const objIsSealed: (obj: any) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.isSealed>(ObjClass, "isSealed")), polyObjIsSealed));
+export const objIsSealed: (obj: any) => boolean = (/*#__PURE__*/_pureRef<typeof Object.isSealed>(ObjClass, "isSealed"));

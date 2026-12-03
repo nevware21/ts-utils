@@ -63,7 +63,8 @@ import { safe } from "./safe";
  * // connectionString === "default_connection"
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function safeGet<T, F extends (...args: any[]) => T = (...args: any[]) => T>(cb: F | ((...args: Parameters<F>) => T), defValue: T, argArray?: Parameters<F>): T {
     let result = safe(cb, argArray);
 

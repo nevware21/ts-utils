@@ -32,7 +32,8 @@ import { forEachOwnKey } from "./forEachOwnKey";
  * // => { firstName: "ADA", lastName: "LOVELACE" }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function objMapValues<T, U>(source: T, mapper: (value: T[keyof T], key: PropertyKey) => U): { [K in keyof T]: U } {
     const result: any = _objCreateNull();
     forEachOwnKey(source, (key, value) => {

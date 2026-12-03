@@ -11,7 +11,8 @@ import { isPrimitive } from "../../helpers/base";
 /**
  * Polyfill implementation for Object.isSealed. Like the native function (since ES2015) a primitive value, including
  * `null` and `undefined`, is always sealed, while an object or function is reported as not sealed: `Object.isSealed`
- * is defined by every supported (ES5) runtime, so this is only used by a runtime which can't seal an object.
+ * is defined by every supported (ES5) runtime, so (since 0.20.1, when it is no longer the `objIsSealed` fallback) it is
+ * only installed by the polyfills bundle on a runtime which can't seal an object (ES3).
  * @since 0.12.0
  * @group Polyfill
  * @group Object

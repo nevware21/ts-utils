@@ -7,9 +7,10 @@
  */
 
 import { getWindow } from "../helpers/environment";
-import { CALL, CONSTRUCTOR, FUNCTION, FuncToString, ObjClass, OBJECT } from "../internal/constants";
+import { CONSTRUCTOR, FUNCTION, FuncToString, ObjClass, OBJECT } from "../internal/constants";
 import { objHasOwnProperty } from "./has_own_prop";
 import { _objGetPrototypeOf } from "../internal/own_props";
+import { fnCall } from "../funcs/funcs";
 
 // Used to cache the source string of the Object constructor (from Function.prototype.toString())
 let _objCtrFnString: string;
@@ -67,7 +68,7 @@ export function isPlainObject(value: any): value is object {
         if (!_objCtrFnString) {
             // Lazily caching what the runtime reports as the object function constructor (as a string)
             // Using an current function lookup to find what this runtime calls a "native" function
-            _objCtrFnString = FuncToString[CALL](ObjClass);
+            _objCtrFnString = fnCall(FuncToString as any, ObjClass);
         }
 
         try {
@@ -84,7 +85,7 @@ export function isPlainObject(value: any): value is object {
                 }
             
                 // Object itself is identified without converting it to a string (_objCtrFnString is its string)
-                result = !!(proto && typeof proto === FUNCTION && (proto === ObjClass || FuncToString[CALL](proto) === _objCtrFnString));
+                result = !!(proto && typeof proto === FUNCTION && (proto === ObjClass || fnCall(FuncToString as any, proto) === _objCtrFnString));
             }
         } catch (ex) {
             // Something went wrong, so it's not an object we are playing with

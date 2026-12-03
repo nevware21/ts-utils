@@ -12,7 +12,6 @@ import {
     isUndefined, isRegExp, isFile, isFormData, isBlob, isArrayBuffer, isError, isPromiseLike, isPromise, isNotTruthy,
     isTruthy, isStrictUndefined, isStrictNullOrUndefined, isPrimitive, isPrimitiveType, isMap, isStringObject, isStringLike
 } from "../../../../src/helpers/base";
-import { polyObjCreate } from "../../../../src//object/create";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { isNode } from "../../../../src/helpers/environment";
 
@@ -55,7 +54,6 @@ describe("base helpers", () => {
             assert.equal(isTypeof(_simplePromise(), null as any), false, "Checking _simplePromise");
             assert.equal(isTypeof(_simplePromiseLike(), null as any), false, "Checking _simplePromiseLike");
             assert.equal(isTypeof(Object.create(null), null as any), false, "Checking Object.create(null as any)");
-            assert.equal(isTypeof(polyObjCreate(null), null as any), false, "Checking polyObjCreate(null)");
         });
 
         it("Validate values of type undefined", () => {
@@ -95,7 +93,6 @@ describe("base helpers", () => {
             assert.equal(isTypeof(_simplePromise(), undefined as any), false, "Checking _simplePromise");
             assert.equal(isTypeof(_simplePromiseLike(), undefined as any), false, "Checking _simplePromiseLike");
             assert.equal(isTypeof(Object.create(null), undefined as any), false, "Checking Object.create(null)");
-            assert.equal(isTypeof(polyObjCreate(null), undefined as any), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -137,7 +134,6 @@ describe("base helpers", () => {
             assert.equal(isUndefined(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isUndefined(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isUndefined(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isUndefined(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -180,7 +176,6 @@ describe("base helpers", () => {
             assert.equal(isStrictUndefined(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isStrictUndefined(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isStrictUndefined(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isStrictUndefined(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -222,7 +217,6 @@ describe("base helpers", () => {
             assert.equal(isNullOrUndefined(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isNullOrUndefined(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isNullOrUndefined(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isNullOrUndefined(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -264,7 +258,6 @@ describe("base helpers", () => {
             assert.equal(isStrictNullOrUndefined(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isStrictNullOrUndefined(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isStrictNullOrUndefined(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isStrictNullOrUndefined(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -306,7 +299,6 @@ describe("base helpers", () => {
             assert.equal(isDefined(_simplePromise()), true, "Checking _simplePromise");
             assert.equal(isDefined(_simplePromiseLike()), true, "Checking _simplePromiseLike");
             assert.equal(isDefined(Object.create(null)), true, "Checking Object.create(null)");
-            assert.equal(isDefined(polyObjCreate(null)), true, "Checking polyObjCreate(null)");
         });
     });
 
@@ -349,7 +341,6 @@ describe("base helpers", () => {
             assert.equal(isString(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isString(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isString(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isString(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -400,7 +391,6 @@ describe("base helpers", () => {
             assert.equal(isStringObject(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isStringObject(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isStringObject(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isStringObject(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
 
         it("Validate a Symbol.toStringTag changes the result (like isDate and isRegExp)", () => {
@@ -465,7 +455,6 @@ describe("base helpers", () => {
             assert.equal(isStringLike(new Error("Test Error")), false, "Checking new Error('')");
             assert.equal(isStringLike(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isStringLike(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isStringLike(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -506,7 +495,6 @@ describe("base helpers", () => {
             assert.equal(isFunction(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isFunction(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isFunction(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isFunction(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -566,7 +554,6 @@ describe("base helpers", () => {
             assert.equal(isObject(_simplePromiseLike()), true, "Checking _simplePromiseLike");
 
             assert.equal(isObject(Object.create(null)), true, "Checking Object.create(null)");
-            assert.equal(isObject(polyObjCreate(null)), true, "Checking polyObjCreate(null)");
         });
     });
 
@@ -613,7 +600,6 @@ describe("base helpers", () => {
             assert.equal(isPrimitive(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isPrimitive(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isPrimitive(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isPrimitive(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -666,7 +652,6 @@ describe("base helpers", () => {
             assert.equal(isPrimitiveType(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isPrimitiveType(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isPrimitiveType(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isPrimitiveType(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
 
         it("Validate value types", () => {
@@ -708,7 +693,6 @@ describe("base helpers", () => {
             assert.equal(isPrimitiveType(typeof _simplePromise()), false, "Checking _simplePromise");
             assert.equal(isPrimitiveType(typeof _simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isPrimitiveType(typeof Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isPrimitiveType(typeof polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
 
     });
@@ -751,7 +735,6 @@ describe("base helpers", () => {
             assert.equal(isArray(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isArray(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isArray(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isArray(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -794,7 +777,6 @@ describe("base helpers", () => {
             assert.equal(isArrayLike(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isArrayLike(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isArrayLike(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isArrayLike(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
 
         it("Validate array-like objects", () => {
@@ -862,7 +844,6 @@ describe("base helpers", () => {
             assert.equal(isDate(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isDate(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isDate(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isDate(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -904,7 +885,6 @@ describe("base helpers", () => {
             assert.equal(isNumber(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isNumber(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isNumber(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isNumber(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -961,7 +941,6 @@ describe("base helpers", () => {
             assert.equal(isBoolean(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isBoolean(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isBoolean(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isBoolean(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1003,7 +982,6 @@ describe("base helpers", () => {
             assert.equal(isRegExp(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isRegExp(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isRegExp(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isRegExp(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1045,7 +1023,6 @@ describe("base helpers", () => {
             assert.equal(isFile(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isFile(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isFile(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isFile(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1087,7 +1064,6 @@ describe("base helpers", () => {
             assert.equal(isFormData(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isFormData(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isFormData(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isFormData(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
 
         describe("isBlob", () => {
@@ -1128,7 +1104,6 @@ describe("base helpers", () => {
                 assert.equal(isBlob(_simplePromise()), false, "Checking _simplePromise");
                 assert.equal(isBlob(_simplePromiseLike()), false, "Checking _simplePromiseLike");
                 assert.equal(isBlob(Object.create(null)), false, "Checking Object.create(null)");
-                assert.equal(isBlob(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
             });
         });
 
@@ -1171,7 +1146,6 @@ describe("base helpers", () => {
                 assert.equal(isArrayBuffer(_simplePromise()), false, "Checking _simplePromise");
                 assert.equal(isArrayBuffer(_simplePromiseLike()), false, "Checking _simplePromiseLike");
                 assert.equal(isArrayBuffer(Object.create(null)), false, "Checking Object.create(null)");
-                assert.equal(isArrayBuffer(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
             });
         });
     });
@@ -1214,7 +1188,6 @@ describe("base helpers", () => {
             assert.equal(isError(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isError(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isError(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isError(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1256,7 +1229,6 @@ describe("base helpers", () => {
             assert.equal(isPromiseLike(_simplePromise()), true, "Checking _simplePromise");
             assert.equal(isPromiseLike(_simplePromiseLike()), true, "Checking _simplePromiseLike");
             assert.equal(isPromiseLike(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isPromiseLike(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1299,7 +1271,6 @@ describe("base helpers", () => {
             assert.equal(isPromise(_simplePromise()), true, "Checking _simplePromise");
             assert.equal(isPromise(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isPromise(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isPromise(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1357,7 +1328,6 @@ describe("base helpers", () => {
             assert.equal(isNotTruthy(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isNotTruthy(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isNotTruthy(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isNotTruthy(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1414,7 +1384,6 @@ describe("base helpers", () => {
             assert.equal(isTruthy(_simplePromise()), true, "Checking _simplePromise");
             assert.equal(isTruthy(_simplePromiseLike()), true, "Checking _simplePromiseLike");
             assert.equal(isTruthy(Object.create(null)), true, "Checking Object.create(null)");
-            assert.equal(isTruthy(polyObjCreate(null)), true, "Checking polyObjCreate(null)");
         });
     });
 
@@ -1530,7 +1499,6 @@ describe("base helpers", () => {
             assert.equal(isMap(_simplePromise()), false, "Checking _simplePromise");
             assert.equal(isMap(_simplePromiseLike()), false, "Checking _simplePromiseLike");
             assert.equal(isMap(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(isMap(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
             
             // Map-specific tests
             assert.equal(isMap(new Map()), true, "Checking new Map()");

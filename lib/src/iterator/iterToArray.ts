@@ -35,7 +35,8 @@ import { IterMapCallbackFn } from "./types";
  * iterToArray([10, 20, 30], (value, idx) => value + idx); // [10, 21, 32]
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function iterToArray<T, R = T>(iter: Iterator<T> | Iterable<T> | ArrayLike<T>, mapFn?: IterMapCallbackFn<T, R>, thisArg?: any): R[] {
     let source = _asIterator(iter);
     let values: R[] = [];

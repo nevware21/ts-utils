@@ -6,9 +6,9 @@
  * Licensed under the MIT license.
  */
 
-import { CALL, EMPTY, LENGTH, NULL_VALUE, ObjProto, SUBSTRING, TO_STRING, UNDEF_VALUE } from "../internal/constants";
+import { EMPTY, LENGTH, NULL_VALUE, SUBSTRING, UNDEF_VALUE } from "../internal/constants";
 import { asString } from "../string/as_string";
-import { isNumber } from "./base";
+import { isNumber, objToString } from "./base";
 import { _cutLength } from "../internal/surrogate";
 
 const ERROR_TYPE = "[object Error]";
@@ -87,7 +87,7 @@ export function dumpObj(object: any, format?: boolean | number, maxLength?: numb
     for (let lp = 0; lp < 2; lp++) {
         let objType = EMPTY;
         try {
-            objType = ObjProto[TO_STRING][CALL](object);
+            objType = objToString(object);
             if (objType === ERROR_TYPE) {
                 object = { stack: asString(object.stack), message: asString(object.message), name: asString(object.name) };
             }

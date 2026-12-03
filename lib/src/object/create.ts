@@ -6,62 +6,16 @@
  * Licensed under the MIT license.
  */
 
-import { DUMP_ERR_MAX_LENGTH, __PROTO__, FUNCTION, OBJECT, PROTOTYPE } from "../internal/constants";
-import { dumpObj } from "../helpers/diagnostics";
-import { throwTypeError } from "../helpers/throw";
 import { _pureAssign } from "../internal/treeshake_helpers";
 import { _objCreate } from "../internal/own_props";
-import { objDefineProperties } from "./define";
-import { safe } from "../helpers/safe";
-import { isStrictNullOrUndefined } from "../helpers/base";
 
 /**
- * Creates an object that has the specified prototype, and that optionally contains specified properties. This helper exists to avoid adding a polyfil
- * for older browsers that do not define Object.create eg. ES3 only, IE8 just in case any page checks for presence/absence of the prototype implementation.
- * Note: For consistency this will not use the Object.create implementation if it exists as this would cause a testing requirement to test with and without the implementations
+ * Creates an object that has the specified prototype, and that optionally contains specified properties, using the
+ * native `Object.create()`. Since 0.20.1 there is no fallback for a runtime without `Object.create` (ES3), as every
+ * supported (ES5) runtime defines it, so for such a runtime an `Object.create` polyfill must be loaded before ts-utils.
  * @function
  * @group Object
  * @param obj - Object to use as a prototype. May be null
  * @param properties - JavaScript object that contains one or more property descriptors.
  */
-export const objCreate: (obj: any, properties?: PropertyDescriptorMap & ThisType<any>) => any = (/* #__PURE__*/_pureAssign(_objCreate, polyObjCreate));
-
-/**
- * Creates an object that has the specified prototype, and that optionally contains specified properties. This helper exists to avoid adding a polyfil
- * for older browsers that do not define Object.create eg. ES3 only, IE8 just in case any page checks for presence/absence of the prototype implementation.
- * Note: For consistency this will not use the Object.create implementation if it exists as this would cause a testing requirement to test with and without the implementations
- * @group Polyfill
- * @group Object
- * @param obj - Object to use as a prototype. May be null
- * @param properties - JavaScript object that contains one or more property descriptors.
- */
-/*#__NO_SIDE_EFFECTS__*/
-export function polyObjCreate(obj: any, properties?: PropertyDescriptorMap & ThisType<any>): any {
-    let newObj: any = null;
-
-    // Create a temporary constructor function to set the prototype
-    function tempFunc() {}
-
-    if (!isStrictNullOrUndefined(obj)) {
-        let type = typeof obj;
-        if (type !== OBJECT && type !== FUNCTION) {
-            throwTypeError("Prototype must be an Object or function: " + dumpObj(obj, 0, DUMP_ERR_MAX_LENGTH));
-        }
-
-        tempFunc[PROTOTYPE] = obj;
-        safe(() => {
-            (tempFunc as any)[__PROTO__] = obj;
-        });
-        newObj = new (tempFunc as any)();
-    } else {
-        // If obj is null or undefined, create an empty object
-        newObj = {};
-    }
-
-    // Apply property descriptors if provided
-    if (properties) {
-        safe(objDefineProperties, [newObj, properties]);
-    }
-    
-    return newObj;
-}
+export const objCreate: (obj: any, properties?: PropertyDescriptorMap & ThisType<any>) => any = (/* #__PURE__*/_pureAssign(_objCreate));

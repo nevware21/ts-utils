@@ -8,11 +8,11 @@
 
 import { arrForEach } from "../array/forEach";
 import { isStrictNullOrUndefined } from "../helpers/base";
-import { CALL } from "../internal/constants";
 import { _objForEachKey } from "./for_each_key";
 import { _objGetOwnPropertySymbols } from "../internal/own_props";
 import { isUnsafePropKey } from "./isUnsafePropKey";
 import { _objPropertyIsEnumerable } from "./property_is_enumerable";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * Calls the provided `callbackFn` once for each own enumerable key (string and symbol) in the
@@ -85,7 +85,7 @@ export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, va
                     }
 
                     // arrForEach stops when -1 is returned
-                    return callbackfn[CALL](thisArg, key, value);
+                    return fnCall(callbackfn, thisArg, key, value);
                 }
             });
         }
@@ -161,7 +161,7 @@ export function forEachOwnKeySafe<T>(theObject: T, callbackfn: (key: PropertyKey
     thisArg = isStrictNullOrUndefined(thisArg) ? theObject : thisArg;
     forEachOwnKey(theObject, (key, value) => {
         if (!isUnsafePropKey(key)) {
-            return callbackfn[CALL](thisArg, key, value);
+            return fnCall(callbackfn, thisArg, key, value);
         }
     });
 }

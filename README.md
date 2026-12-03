@@ -285,6 +285,12 @@ This library maintains ES5 compatibility for all v0.x and v1.x releases, ensurin
 
 Internal polyfills are used to backfill ES5 functionality which is not provided by older runtimes / browsers.
 
+#### ES3 Fallbacks removed (since 0.20.1)
+
+- The ES3 fallbacks are removed from the main bundle, as ES5 is the supported baseline: `objCreate`, `objIsFrozen`, `objIsSealed`, `objIsExtensible`, `strTrim` and `utcNow` use the native function without a fallback, and the `objEntries` and `objValues` fallbacks (`polyObjEntries` and `polyObjValues`) use the native `Object.getOwnPropertyNames`, or without one when they were loaded the one defined when they are called (eg. the polyfill which the polyfills bundle installs) rather than an ES3 polyfill
+- **Breaking change:** on a runtime without these ES5 functions (eg. IE 8) they throw a `TypeError`, so load the polyfills bundle first, which still installs `Object.keys`, `Object.getOwnPropertyNames`, `Object.isFrozen`, `Object.isSealed`, `Object.isExtensible`, `Object.preventExtensions`, `Array.isArray` and `String.prototype.trim`, or your own polyfills (eg. for `Object.create` and `Date.now`, which it doesn't install)
+- And the `polyObjKeys`, `polyIsArray`, `polyStrTrim` and `polyUtcNow` are deprecated, as they are no longer used as fallbacks (the polyfills bundle still installs the first three), and the internal `polyObjCreate` (the `objCreate` fallback) is removed
+
 #### Future ECMAScript Support
 
 Starting with v2.x, the library plans to update its baseline to target newer ECMAScript versions, reducing the need for polyfills as browser and runtime support evolves.

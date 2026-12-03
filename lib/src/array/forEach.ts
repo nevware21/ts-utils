@@ -8,7 +8,8 @@
 
 import { isStrictNullOrUndefined } from "../helpers/base";
 import { _toLength } from "../helpers/length";
-import { CALL, ObjClass } from "../internal/constants";
+import { ObjClass } from "../internal/constants";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * Calls the provided `callbackFn` function once for each element in an array in ascending index order. It is not invoked for index properties
@@ -63,7 +64,7 @@ export function arrForEach<T = any, A extends ArrayLike<T> = ArrayLike<T>>(theAr
         const theObj: any = ObjClass(theArray);
         for (let idx = 0; idx < len; idx++) {
             if (idx in theObj) {
-                if (callbackfn[CALL](isStrictNullOrUndefined(thisArg) ? theArray as any : thisArg, theArray[idx], idx, theArray) === -1) {
+                if (fnCall(callbackfn, isStrictNullOrUndefined(thisArg) ? theArray as any : thisArg, theArray[idx], idx, theArray) === -1) {
                     break;
                 }
             }

@@ -9,6 +9,7 @@
 import { isArrayLike } from "../helpers/base";
 import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
 import { arrForEach } from "./forEach";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * The arrTakeWhile() method returns a new array containing elements from the beginning of the array
@@ -33,7 +34,8 @@ import { arrForEach } from "./forEach";
  * arrTakeWhile({ length: 4, 0: 1, 1: 2, 2: 3, 3: 4 }, x => x < 3);  // [1, 2]
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function arrTakeWhile<T, E extends T = T>(
     theArray: ArrayLike<T> | null | undefined,
     callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>,
@@ -43,7 +45,7 @@ export function arrTakeWhile<T, E extends T = T>(
     
     if (isArrayLike(theArray)) {
         arrForEach(theArray, (value, idx) => {
-            if (!callbackFn.call(thisArg, value, idx, theArray as any)) {
+            if (!fnCall(callbackFn, thisArg, value, idx, theArray as any)) {
                 return -1;
             }
 

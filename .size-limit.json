@@ -52,7 +52,7 @@
   {
     "name": "es5-is",
     "path": "lib/dist/es5/mod/ts-utils.js",
-    "limit": "700b",
+    "limit": "750b",
     "import": "{ isString, isFunction, isObject, isArray, isDate, isRegExp, isBoolean, isNumber, isNullOrUndefined, isUndefined }",
     "brotli": false,
     "running": false

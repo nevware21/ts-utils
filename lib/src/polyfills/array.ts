@@ -21,6 +21,8 @@ import { _pushOwnValue } from "../object/define";
  * Polyfill support function for Array.isArray
  * @group Polyfill
  * @group Array
+ * @deprecated Since 0.20.1, use {@link isArray} (the native `Array.isArray`, ES5). It is only for a runtime without
+ * `Array.isArray` (ES3), where the polyfills bundle installs it, and will be removed in a future version.
  * @param value - The value to be checked
  * @returns true if the value is an array otherwise false.
  */

@@ -105,6 +105,10 @@ describe("polyObjKeys, polyObjEntries and polyObjValues on a runtime without Obj
         Object.defineProperty(value, "hidden", { value: 3, enumerable: false });
 
         assert.deepEqual(es3Keys.polyObjKeys(value), ["a", "b"]);
+
+        // polyObjEntries and polyObjValues (the objEntries and objValues fallbacks) use the Object.getOwnPropertyNames
+        // defined when they are called, as there was none when the module was loaded (since 0.20.1), here the restored
+        // native function (for the polyfills bundle the polyfill it installs)
         assert.deepEqual(es3Keys.polyObjEntries(value), [["a", 1], ["b", "two"]]);
         assert.deepEqual(es3Keys.polyObjValues(value), [1, "two"]);
         assert.deepEqual(es3Keys.polyObjKeys([1, 2]), ["0", "1"], "An array's length isn't a key");
@@ -113,6 +117,41 @@ describe("polyObjKeys, polyObjEntries and polyObjValues on a runtime without Obj
     it("still throws a TypeError for null or undefined", () => {
         assert.throws(() => es3Keys.polyObjKeys(null), TypeError);
         assert.throws(() => es3Keys.polyObjEntries(undefined), TypeError);
+        assert.throws(() => es3Keys.polyObjValues(null), TypeError);
+    });
+
+    it("polyObjEntries and polyObjValues use the Object.getOwnPropertyNames defined when they are called, and throw a TypeError without one", () => {
+        const value = { a: 1, b: "two" };
+        const desc = Object.getOwnPropertyDescriptor(Object, "getOwnPropertyNames");
+        let replaced: any[];
+        let entriesError: any;
+        let valuesError: any;
+
+        // Object.getOwnPropertyNames is replaced (or removed) only around the calls, and restored before any assertion
+        try {
+            (Object as any).getOwnPropertyNames = () => ["b"];
+            replaced = [es3Keys.polyObjEntries(value), es3Keys.polyObjValues(value)];
+
+            delete (Object as any).getOwnPropertyNames;
+            try {
+                es3Keys.polyObjEntries(value);
+            } catch (e) {
+                entriesError = e;
+            }
+
+            try {
+                es3Keys.polyObjValues(value);
+            } catch (e) {
+                valuesError = e;
+            }
+        } finally {
+            Object.defineProperty(Object, "getOwnPropertyNames", desc);
+        }
+
+        assert.deepEqual(replaced, [[["b", "two"]], ["two"]], "The keys come from the Object.getOwnPropertyNames defined when they are called");
+        assert.instanceOf(entriesError, TypeError, "polyObjEntries throws without any Object.getOwnPropertyNames");
+        assert.instanceOf(valuesError, TypeError, "polyObjValues throws without any Object.getOwnPropertyNames");
+        assert.deepEqual(es3Keys.polyObjKeys(value), ["a", "b"], "polyObjKeys still uses its polyfill");
     });
 });
 

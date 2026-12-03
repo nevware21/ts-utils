@@ -9,7 +9,9 @@
 import { isFunction, isObject } from "../../helpers/base";
 
 /**
- * Polyfill implementation for Object.isExtensible
+ * Polyfill implementation for Object.isExtensible, `Object.isExtensible` is defined by every supported (ES5) runtime, so
+ * (since 0.20.1, when it is no longer the `objIsExtensible` fallback) it is only installed by the polyfills bundle on a
+ * runtime which can't prevent extensions (ES3)
  * @since 0.12.0
  * @group Polyfill
  * @group Object

@@ -33,7 +33,8 @@ import { IterPredicateCallbackFn } from "./types";
  * iterEvery([2, 3, 6], (value) => value % 2 === 0); // false
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function iterEvery<T>(iter: Iterator<T> | Iterable<T>, callbackfn: IterPredicateCallbackFn<T>, thisArg?: any): boolean {
     let source = _asIterator(iter);
 

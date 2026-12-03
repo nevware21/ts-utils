@@ -6,7 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { CALL, ObjProto } from "../internal/constants";
+import { ObjProto } from "../internal/constants";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * The objHasOwnProperty() method returns a boolean indicating whether the object
@@ -42,5 +43,5 @@ import { CALL, ObjProto } from "../internal/constants";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function objHasOwnProperty<T = any>(obj: T, prop: PropertyKey): boolean {
-    return !!obj && ObjProto.hasOwnProperty[CALL](obj, prop);
+    return !!obj && fnCall(ObjProto.hasOwnProperty, obj, prop);
 }

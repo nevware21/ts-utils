@@ -6,10 +6,10 @@
  * Licensed under the MIT license.
  */
 
-import { fnApply } from "../funcs/funcs";
+import { fnApply, fnCall } from "../funcs/funcs";
 import { isArray, isFunction } from "../helpers/base";
 import { ClearTimeoutOverrideFn, TimeoutOverrideFn, TimeoutOverrideFuncs } from "../helpers/types";
-import { ArrSlice, CALL, LENGTH, UNDEF_VALUE } from "../internal/constants";
+import { ArrSlice, LENGTH, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalConfig } from "../internal/global";
 import { ITimerHandler, _createTimerHandler, _TimerHandler } from "./handler";
 
@@ -349,7 +349,7 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * ```
  */
 export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(_noOverrides, ArrSlice[CALL](arguments)).refresh();
+    return _createTimeoutWith(_noOverrides, fnCall(ArrSlice, arguments)).refresh();
 }
 
 /**
@@ -521,7 +521,7 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
   * ```
  */
 export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), ArrSlice[CALL](arguments, 1)).refresh();
+    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), fnCall(ArrSlice, arguments, 1)).refresh();
 }
 
 /**
@@ -591,7 +591,7 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * ```
  */
 export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(_noOverrides, ArrSlice[CALL](arguments));
+    return _createTimeoutWith(_noOverrides, fnCall(ArrSlice, arguments));
 }
 
 /**
@@ -743,5 +743,5 @@ export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn
  * ```
  */
 export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
-    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), ArrSlice[CALL](arguments, 1));
+    return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), fnCall(ArrSlice, arguments, 1));
 }

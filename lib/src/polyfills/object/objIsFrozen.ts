@@ -11,8 +11,9 @@ import { polyObjIsSealed } from "./objIsSealed";
 /**
  * Polyfill implementation for Object.isFrozen. Like the native function (since ES2015) a primitive value, including
  * `null` and `undefined`, is always frozen, while an object or function is reported as not frozen: `Object.isFrozen`
- * is defined by every supported (ES5) runtime, so this is only used by a runtime which can't freeze an object. It is
- * the same function as {@link polyObjIsSealed}, as without the native functions the result is the same.
+ * is defined by every supported (ES5) runtime, so (since 0.20.1, when it is no longer the `objIsFrozen` fallback) it is
+ * only installed by the polyfills bundle on a runtime which can't freeze an object (ES3). It is the same function as
+ * {@link polyObjIsSealed}, as without the native functions the result is the same.
  * @since 0.12.0
  * @group Polyfill
  * @group Object

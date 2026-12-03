@@ -9,6 +9,7 @@
 import { isArrayLike } from "../helpers/base";
 import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
 import { arrForEach } from "./forEach";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * The arrPartition() method splits an array into two arrays based on a predicate function.
@@ -40,7 +41,8 @@ import { arrForEach } from "./forEach";
  * arrPartition({ length: 4, 0: 1, 1: 2, 2: 3, 3: 4 }, x => x > 2);  // [[3, 4], [1, 2]]
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function arrPartition<T, E extends T>(
     theArray: ArrayLike<T> | null | undefined,
     callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>,
@@ -51,7 +53,7 @@ export function arrPartition<T, E extends T>(
     
     if (isArrayLike(theArray)) {
         arrForEach(theArray, (value, index, array) => {
-            if (callbackFn.call(thisArg, value, index, array)) {
+            if (fnCall(callbackFn, thisArg, value, index, array)) {
                 truthy.push(value);
             } else {
                 falsy.push(value);
