@@ -34,11 +34,10 @@ import { arrForEach } from "./forEach";
  * // { u1: "Ada Updated", u2: "Lin" }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function arrToMap<T>(values: ArrayLike<T> | Iterator<T> | Iterable<T>, keySelector: ArrToMapKeySelectorFn<T>): { [key: string]: T };
-/*#__NO_SIDE_EFFECTS__*/
 export function arrToMap<T, V>(values: ArrayLike<T> | Iterator<T> | Iterable<T>, keySelector: ArrToMapKeySelectorFn<T>, valueSelector: ArrToMapValueSelectorFn<T, V>): { [key: string]: V };
-/*#__NO_SIDE_EFFECTS__*/
 export function arrToMap<T, V = T>(values: ArrayLike<T> | Iterator<T> | Iterable<T>, keySelector: ArrToMapKeySelectorFn<T>, valueSelector?: ArrToMapValueSelectorFn<T, V>): { [key: string]: V } {
     let result: { [key: string]: V } = {};
 

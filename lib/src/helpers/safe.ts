@@ -1,3 +1,4 @@
+import { fnApply } from "../funcs/funcs";
 /*
  * @nevware21/ts-utils
  * https://github.com/nevware21/ts-utils
@@ -63,7 +64,7 @@ export interface ISafeReturn<T extends (...args: any) => R, R = SafeReturnType<T
 export function safe<F extends (...args: unknown[]) => R, R = ReturnType<F>>(func: F, argArray?: any[]): ISafeReturn<F, R> {
     try {
         return {
-            v: func.apply(this, argArray)
+            v: fnApply(func, this, argArray)
         };
     } catch (e) {
         return { e };

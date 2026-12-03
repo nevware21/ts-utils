@@ -7,9 +7,9 @@
  */
 
 import { isFunction, isObject, isStrictNullOrUndefined } from "../helpers/base";
-import { CALL } from "../internal/constants";
 import { objHasOwn } from "./has_own";
 import { isUnsafePropKey } from "./isUnsafePropKey";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * @internal
@@ -36,7 +36,7 @@ export function _objForEachKey<T>(theObject: T, callbackfn: (key: string, value:
                 continue;
             }
 
-            if (callbackfn[CALL](ctx, prop, value) === -1) {
+            if (fnCall(callbackfn, ctx, prop, value) === -1) {
                 return -1;
             }
         }
@@ -164,7 +164,7 @@ export function objForEachKeySafe<T>(theObject: T, callbackfn: (key: string, val
     thisArg = isStrictNullOrUndefined(thisArg) ? theObject : thisArg;
     objForEachKey(theObject, (key: string, value: T[keyof T]) => {
         if (!isUnsafePropKey(key)) {
-            return callbackfn[CALL](thisArg, key, value);
+            return fnCall(callbackfn, thisArg, key, value);
         }
     });
 }

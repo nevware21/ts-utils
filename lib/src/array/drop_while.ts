@@ -36,7 +36,8 @@ import { _arrSliceToArr } from "./slice";
  * arrDropWhile({ length: 4, 0: 1, 1: 2, 2: 3, 3: 4 }, x => x < 3);  // [3, 4]
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function arrDropWhile<T, E extends T = T>(
     theArray: ArrayLike<T> | null | undefined,
     callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>,

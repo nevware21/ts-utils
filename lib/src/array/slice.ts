@@ -8,6 +8,7 @@
 
 import { ArrProto, ArrSlice, FuncCall } from "../internal/constants";
 import { _unwrapFunction } from "../internal/unwrapFunction";
+import { fnApply } from "../funcs/funcs";
 
 /**
  * The arrSlice() method returns a shallow copy of a portion of an array into a new array object
@@ -85,6 +86,7 @@ export const arrSlice: {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _arrSliceToArr<T>(theArray: ArrayLike<T> | null | undefined, start?: number, end?: number): T[] {
-    // ArrSlice.call(theArray, ...) passing on the arguments as-is, as an explicit undefined start / end is slower
-    return (FuncCall as Function).apply(ArrSlice, arguments);
+    // ArrSlice.call(theArray, ...) with the intrinsic call and apply (so a replaced Function.prototype.apply isn't used),
+    // passing on the arguments as-is, as an explicit undefined start / end is slower
+    return fnApply(FuncCall as any, ArrSlice, arguments);
 }

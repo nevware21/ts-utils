@@ -8,8 +8,8 @@
 
 import { StrProto } from "../internal/constants";
 import { _pureAssign } from "../internal/treeshake_helpers";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
-import { polyStrTrim, polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim";
+import { _unwrapFunction, _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim";
 
 /**
  * The strTrim() method removes whitespace from both ends of a string and returns a new string,
@@ -24,8 +24,10 @@ import { polyStrTrim, polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim
  * If neither the beginning or end of str has any whitespace, a new string is still returned (essentially
  * a copy of str), with no exception being thrown.
  * To return a new string with whitespace trimmed from just one end, use `strTrimStart()` or `strTrimEnd()`.
+ * It uses the native `String.prototype.trim`, since 0.20.1 without a fallback for a runtime which doesn't define it
+ * (ES3), so for such a runtime the polyfills bundle (or another polyfill) must be loaded before ts-utils.
  */
-export const strTrim: (value: string) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("trim", StrProto, polyStrTrim));
+export const strTrim: (value: string) => string = (/*#__PURE__*/_unwrapFunction("trim", StrProto));
 
 /**
  * The `strTrimStart()` method removes whitespace from the beginning of a string.

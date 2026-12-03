@@ -46,14 +46,14 @@ describe("date helpers", () => {
 
         describe("remove native now", () => {
 
-            it("Validate utcNow returns same value as Date.now", () => {
+            it("Validate utcNow throws a TypeError without Date.now (since 0.20.1 there is no fallback)", () => {
                 try {
                     Date.now = null;
                     for (let lp = 0; lp < 500; lp++) {
                         // Simulate random passing of time
                         clock.tick(Math.floor(Math.random() * 10000));
     
-                        assert.equal(new Date().getTime(), utcNow(), "Validate that utcNow equals Date.now")
+                        assert.throws(() => utcNow(), TypeError, undefined, "Validate that utcNow uses Date.now")
                     }
                 } finally {
                     Date.now = orgNow;

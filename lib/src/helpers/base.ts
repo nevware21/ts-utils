@@ -11,6 +11,7 @@ import { POLYFILL_TYPE_NAME } from "../internal/poly_helpers";
 import { _pureRef } from "../internal/treeshake_helpers";
 import { safeGet } from "./safe_get";
 import { IAsyncGeneratorFunction } from "./types";
+import { fnCall } from "../funcs/funcs";
 
 let _primitiveTypes: string[];
 
@@ -86,7 +87,7 @@ export function _createObjIs<T>(theName: string): (value: any) => value is T {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function objToString(value: any): string {
-    return ObjProto[TO_STRING].call(value);
+    return fnCall(ObjProto[TO_STRING], value);
 }
 
 /**
@@ -147,7 +148,6 @@ export function isTypeof(value: any, theType: string): boolean {
  * isUndefined(_simplePromise());       // false
  * isUndefined(_simplePromiseLike());   // false
  * isUndefined(Object.create(null));    // false
- * isUndefined(polyObjCreate(null));    // false
  * ```
  */
 /*#__NO_SIDE_EFFECTS__*/

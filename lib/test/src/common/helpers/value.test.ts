@@ -8,7 +8,6 @@
 
 import { assert } from "@nevware21/tripwire-chai";
 import { hasValue } from "../../../../src/helpers/value";
-import { polyObjCreate } from "../../../../src/object/create";
 
 
 describe("value helpers", () => {
@@ -74,7 +73,6 @@ describe("value helpers", () => {
 
             assert.equal(hasValue({}), false, "Checking {}");
             assert.equal(hasValue(Object.create(null)), false, "Checking Object.create(null)");
-            assert.equal(hasValue(polyObjCreate(null)), false, "Checking polyObjCreate(null)");
 
             assert.equal(hasValue({ length: 0 }), false, "Checking object with length property of 0");
             assert.equal(hasValue({ length: 1 }), true, "Checking object with length property of 1");

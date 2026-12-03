@@ -12,8 +12,8 @@ import { polyObjIsFrozen } from "../../../src/polyfills/object/objIsFrozen";
 import { polyObjIsSealed } from "../../../src/polyfills/object/objIsSealed";
 
 // Only run with Node, where the module can be loaded again (using require) while the native Object.isFrozen and
-// Object.isSealed are removed, as objIsFrozen and objIsSealed are resolved (to the native or the polyfill function)
-// when the module is loaded
+// Object.isSealed are removed, as objIsFrozen and objIsSealed are resolved (to the native function, since 0.20.1 without
+// a fallback) when the module is loaded
 describe("objIsFrozen and objIsSealed for a runtime without Object.isFrozen and Object.isSealed", () => {
     const modulePath = require.resolve("../../../src/object/object_state");
 
@@ -44,38 +44,34 @@ describe("objIsFrozen and objIsSealed for a runtime without Object.isFrozen and 
         assert.strictEqual(objIsSealed, Object.isSealed);
     });
 
-    it("falls back to the polyfill functions when there are no native functions", () => {
+    it("has no fallback when there are no native functions (since 0.20.1, the polyfills bundle installs the polyfills)", () => {
         const noNatives = _loadWithoutNatives();
 
-        assert.strictEqual(noNatives.objIsFrozen, polyObjIsFrozen, "objIsFrozen should be the polyfill");
-        assert.strictEqual(noNatives.objIsSealed, polyObjIsSealed, "objIsSealed should be the polyfill");
+        assert.isUndefined(noNatives.objIsFrozen, "objIsFrozen should not be the polyfill");
+        assert.isUndefined(noNatives.objIsSealed, "objIsSealed should not be the polyfill");
         assert.notStrictEqual(noNatives.objIsFrozen, objIsFrozen, "The module should have been loaded again");
         assert.isFunction(Object.isFrozen, "Object.isFrozen should be restored");
         assert.isFunction(Object.isSealed, "Object.isSealed should be restored");
     });
 
-    it("the fallback reports a primitive (including null and undefined) as frozen and sealed", () => {
-        const noNatives = _loadWithoutNatives();
-
+    it("the polyfill (installed by the polyfills bundle) reports a primitive (including null and undefined) as frozen and sealed", () => {
         [null, undefined, 0, 1, NaN, "", "a", true, false, Symbol("test")].forEach((value) => {
-            assert.isTrue(noNatives.objIsFrozen(value), "objIsFrozen(" + String(value) + ")");
-            assert.isTrue(noNatives.objIsSealed(value), "objIsSealed(" + String(value) + ")");
-            assert.equal(noNatives.objIsFrozen(value), Object.isFrozen(value), "Same as the native Object.isFrozen(" + String(value) + ")");
-            assert.equal(noNatives.objIsSealed(value), Object.isSealed(value), "Same as the native Object.isSealed(" + String(value) + ")");
+            assert.isTrue(polyObjIsFrozen(value), "polyObjIsFrozen(" + String(value) + ")");
+            assert.isTrue(polyObjIsSealed(value), "polyObjIsSealed(" + String(value) + ")");
+            assert.equal(polyObjIsFrozen(value), Object.isFrozen(value), "Same as the native Object.isFrozen(" + String(value) + ")");
+            assert.equal(polyObjIsSealed(value), Object.isSealed(value), "Same as the native Object.isSealed(" + String(value) + ")");
         });
     });
 
-    it("the fallback reports an object or function as not frozen or sealed", () => {
-        const noNatives = _loadWithoutNatives();
-
+    it("the polyfill (installed by the polyfills bundle) reports an object or function as not frozen or sealed", () => {
         [{}, { a: 1 }, [], [1], function() {}, new Date(), /a/].forEach((value) => {
-            assert.isFalse(noNatives.objIsFrozen(value), "objIsFrozen(" + Object.prototype.toString.call(value) + ")");
-            assert.isFalse(noNatives.objIsSealed(value), "objIsSealed(" + Object.prototype.toString.call(value) + ")");
+            assert.isFalse(polyObjIsFrozen(value), "polyObjIsFrozen(" + Object.prototype.toString.call(value) + ")");
+            assert.isFalse(polyObjIsSealed(value), "polyObjIsSealed(" + Object.prototype.toString.call(value) + ")");
         });
 
         // Without the native functions an object can't be frozen or sealed, so (unlike the native functions) a
         // frozen or sealed object is also reported as not frozen or sealed
-        assert.isFalse(noNatives.objIsFrozen(Object.freeze({ a: 1 })), "A frozen object isn't identified");
-        assert.isFalse(noNatives.objIsSealed(Object.seal({ a: 1 })), "A sealed object isn't identified");
+        assert.isFalse(polyObjIsFrozen(Object.freeze({ a: 1 })), "A frozen object isn't identified");
+        assert.isFalse(polyObjIsSealed(Object.seal({ a: 1 })), "A sealed object isn't identified");
     });
 });

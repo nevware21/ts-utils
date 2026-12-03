@@ -10,7 +10,6 @@ import { assert } from "@nevware21/tripwire-chai";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { polyArrFrom } from "../../../../src/polyfills/array";
 import { mathToInt } from "../../../../src/math/to_int";
-import { polyObjCreate } from "../../../../src/object/create";
 import { polyObjFromEntries } from "../../../../src/polyfills/object/objFromEntries";
 import { polySymbolKeyFor } from "../../../../src/polyfills/symbol";
 
@@ -206,18 +205,18 @@ describe("dumpObj maxLength", () => {
 
     it("limits the dump of a value in an error message to 1024 characters", () => {
         // A helper's error which includes the value (the polyfills which check a value's type don't read it, like the
-        // native functions)
-        const prefix = "Prototype must be an Object or function: ";
+        // native functions), the dump of the value is followed by a "]"
+        const prefix = "invalid value [";
         let message: string;
         try {
-            polyObjCreate(new Array(5001).join("x") as any);
+            mathToInt({ valueOf: () => Infinity, v: new Array(5001).join("x") } as any, true);
         } catch (e) {
             message = e.message;
         }
 
         assert.equal(message.substring(0, prefix.length), prefix);
-        assert.equal(message.length, prefix.length + 1024, "The message should be limited");
-        assert.equal(message.substring(prefix.length + 1021), "...");
+        assert.equal(message.length, prefix.length + 1024 + 1, "The message should be limited");
+        assert.equal(message.substring(prefix.length + 1021), "...]");
     });
 });
 
@@ -317,8 +316,7 @@ describe("error messages limit the dump of a value", () => {
 
     it("limits the dump of the value to 1024 characters", () => {
         const cases: any[] = [
-            ["mathToInt", () => mathToInt({ valueOf: () => Infinity, v: big }, true), RangeError],
-            ["polyObjCreate", () => polyObjCreate(big), TypeError]
+            ["mathToInt", () => mathToInt({ valueOf: () => Infinity, v: big }, true), RangeError]
         ];
 
         for (let lp = 0; lp < cases.length; lp++) {

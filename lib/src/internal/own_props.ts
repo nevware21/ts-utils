@@ -53,8 +53,7 @@ export const _objCreate: (proto: any, properties?: PropertyDescriptorMap & ThisT
  * @ignore
  * Creates an object without a prototype (so a key can't match an inherited property, eg. one added to
  * Object.prototype) using the native Object.create(null), or (on a runtime without it, where an object without a
- * prototype can't be created) an empty object, as polyObjCreate(null) does. Used rather than objCreate(null) so the
- * polyObjCreate polyfill isn't included (and by the define helpers, which objCreate depends on).
+ * prototype can't be created) an empty object. Used rather than objCreate(null) so it still returns an object there.
  * @returns A new object without a prototype, or an empty object
  */
 /*#__NO_SIDE_EFFECTS__*/

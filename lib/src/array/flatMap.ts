@@ -81,7 +81,8 @@ export const arrFlatMap = (/*#__PURE__*/_unwrapFunctionWithPoly("flatMap", ArrPr
  * @returns A new array containing the mapped and flattened values.
  * @throws TypeError if theArray is null or undefined, or if callbackFn is not a function.
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function polyArrFlatMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrFlatMapCallbackFn<T, R>, thisArg?: any): R[] {
     // Like the native function the array is converted to an object (so a string's callbackFn is passed its String
     // object) and its length is read once, before the callbackFn is checked

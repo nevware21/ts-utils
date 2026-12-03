@@ -8,7 +8,6 @@
 
 import { assert } from "@nevware21/tripwire-chai";
 import { _objCreateNull } from "../../../src/internal/own_props";
-import { polyObjCreate } from "../../../src/object/create";
 
 // Only run with Node, where the module can be loaded again (using require) while the native Object.create is removed,
 // as _objCreateNull uses the Object.create captured when the module is loaded
@@ -23,7 +22,7 @@ describe("_objCreateNull for a runtime without Object.create", () => {
         assert.notStrictEqual(value, _objCreateNull(), "A new object is created for each call");
     });
 
-    it("creates an empty object without Object.create, like polyObjCreate(null)", () => {
+    it("creates an empty object without Object.create", () => {
         // Object.create is only removed while the module is loaded again, and restored before any assertion
         const createDesc = Object.getOwnPropertyDescriptor(Object, "create");
         const cachedModule = require.cache[modulePath];
@@ -44,8 +43,5 @@ describe("_objCreateNull for a runtime without Object.create", () => {
         assert.strictEqual(Object.getPrototypeOf(value), Object.prototype, "An empty object (with Object.prototype)");
         assert.deepEqual(Object.keys(value), [], "The object is empty");
         assert.notStrictEqual(value, noCreate._objCreateNull(), "A new object is created for each call");
-
-        // polyObjCreate(null) (the objCreate fallback for a runtime without Object.create) also returns an empty object
-        assert.strictEqual(Object.getPrototypeOf(polyObjCreate(null)), Object.prototype, "polyObjCreate(null)");
     });
 });

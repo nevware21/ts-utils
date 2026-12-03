@@ -13,6 +13,7 @@ import { isUnsafePropKey } from "../object/isUnsafePropKey";
 import { asString } from "../string/as_string";
 import { isSymbol } from "../symbol/symbol";
 import { arrForEach } from "./forEach";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * Callback function type used by {@link arrGroupBy} to derive a group key for each element.
@@ -96,7 +97,8 @@ export type ArrGroupByCallbackFn<T> = (value: T, index: number, array: ArrayLike
  * // { "25": [{ name: "Bob", age: 25 }], "30": [{ name: "Alice", age: 30 }, { name: "Charlie", age: 30 }] }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function arrGroupBy<T>(
     theArray: ArrayLike<T> | null | undefined,
     callbackFn: ArrGroupByCallbackFn<T>,
@@ -106,7 +108,7 @@ export function arrGroupBy<T>(
     
     if (isArrayLike(theArray) && isFunction(callbackFn)) {
         arrForEach(theArray, (item, idx) => {
-            const keyVal = callbackFn.call(thisArg, item, idx, theArray);
+            const keyVal = fnCall(callbackFn, thisArg, item, idx, theArray);
             const theKey = isSymbol(keyVal) ? keyVal : asString(keyVal);
            
             if (!objHasOwn(result, theKey)) {

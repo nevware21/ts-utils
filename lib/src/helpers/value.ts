@@ -94,7 +94,6 @@ function _hasValue(value: any, depth: number): boolean {
  * hasValue(new Promise(() => {}));             // false
  * hasValue({});                                // false
  * hasValue(Object.create(null));               // false
- * hasValue(polyObjCreate(null));               // false
  *
  * // Objects with length / size property or function
  * hasValue({ length: 0 });                     // false

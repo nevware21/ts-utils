@@ -7,6 +7,7 @@
  */
 
 import { FuncCall, NULL_VALUE } from "./constants";
+import { fnApply } from "../funcs/funcs";
 
 /**
  * @function
@@ -54,11 +55,12 @@ export function _unwrapFunctionWithPoly<T, P extends (...args: any) => any>(func
 
         // theFunc.call(thisArg, ...rest) or polyFunc(thisArg, ...rest), passing the arguments object directly
         // to apply() (rather than slicing it) avoids an array allocation on every call. The intrinsic
-        // Function.prototype.call is used so this doesn't depend on theFunc's own (overridable) call property.
+        // Function.prototype.call and apply (fnApply) are used so this doesn't depend on theFunc's own (overridable)
+        // call property or a replaced Function.prototype.apply.
         // Every wrapped function exists on a supported runtime or has a polyfill, so (rather than including an
         // error message, and dumpObj, in every bundle that uses a wrapper) when there is neither the runtime
         // throws its own TypeError for calling apply on undefined / null (eg. for _unwrapInstFunction when the
         // instance doesn't have the function)
-        return ((theFunc ? FuncCall : polyFunc) as Function).apply(theFunc || thisArg, arguments);
+        return fnApply((theFunc ? FuncCall : polyFunc) as any, theFunc || thisArg, arguments);
     };
 }

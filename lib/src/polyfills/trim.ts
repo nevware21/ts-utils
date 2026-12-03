@@ -50,13 +50,16 @@ function _createTrimFn(trimStart: boolean, trimEnd?: boolean): (value: string) =
  * @function
  * @group Polyfill
  * @group String
+ * @deprecated Since 0.20.1 it is no longer used as the fallback of {@link strTrim} (which uses the native
+ * `String.prototype.trim`, ES5), it is only for a runtime without `String.prototype.trim` (ES3), where the polyfills
+ * bundle installs it, and will be removed in a future version.
  * @param value - The string value to be trimmed.
  * @returns A new string representing str stripped of whitespace from both its beginning and end.
  * If neither the beginning or end of str has any whitespace, a new string is still returned (essentially
  * a copy of str), with no exception being thrown.
  * To return a new string with whitespace trimmed from just one end, use `strTrimStart()` or `strTrimEnd()`.
  */
-export const polyStrTrim = (/*#__PURE__*/_createTrimFn(true, true));
+export const polyStrTrim =(/*#__PURE__*/_createTrimFn(true, true));
 
 /**
  * The `polyStrTrimStart()` method removes whitespace from the beginning of a string.

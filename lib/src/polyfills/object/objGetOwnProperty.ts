@@ -64,8 +64,8 @@ export function polyObjGetOwnPropertyDescriptors(obj: any): PropertyDescriptorMa
 
 
 /**
- * Polyfill implementation of Object.getOwnPropertyNames for environments where it doesn't exist.
- * @internal Not directly exported, now only used for polyfillling
+ * Polyfill implementation of Object.getOwnPropertyNames for environments where it doesn't exist (ES3).
+ * @internal Not directly exported, only installed by the polyfills bundle and used by the (deprecated) polyObjKeys
  * @since 0.11.9
  * @group Polyfill
  * @group Object

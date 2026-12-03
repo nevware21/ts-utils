@@ -7,7 +7,7 @@
  */
 
 import { fnCall } from "../../funcs/funcs";
-import { LENGTH, ObjProto } from "../../internal/constants";
+import { GET_OWN_PROPERTY_NAMES, LENGTH, ObjClass, ObjProto } from "../../internal/constants";
 import { _objGetOwnPropertyNames } from "../../internal/own_props";
 import { _toObject } from "../../internal/throwIf";
 import { _pureRef } from "../../internal/treeshake_helpers";
@@ -28,14 +28,17 @@ const _objPropIsEnum: (this: any, key: PropertyKey) => boolean = (/*#__PURE__*/_
  * (eg. a Proxy's ownKeys trap is only called once), and each one (in the same order, integer keys first) is included
  * when it is still an own enumerable property, which is checked (once) as it is reached, so a property which a getter
  * has removed or made non-enumerable is skipped, and (for polyObjEntries / polyObjValues) its value is then read once.
+ * The keys are read with the native (ES5) Object.getOwnPropertyNames (or, without one when the module was loaded, the
+ * one defined when it is called), unless getNames is passed (by polyObjKeys)
  */
-function _objIterateEntries<R>(obj: any, mapper: (theObj: any, key: string) => R): R[] {
+function _objIterateEntries<R>(obj: any, mapper: (theObj: any, key: string) => R, getNames?: (obj: any) => string[]): R[] {
     const result: R[] = [];
 
     const theObj = _toObject(obj);
-    // Without the ES5 Object.getOwnPropertyNames (eg. ES3) its polyfill is used, which (like v0.16.0) returns the own
-    // enumerable keys
-    const keys = (_objGetOwnPropertyNames || _polyObjGetOwnPropertyNames)(theObj);
+    // Without a native Object.getOwnPropertyNames when the module was loaded (eg. ES3) the one defined when it is called
+    // is used, eg. the polyfill which the polyfills bundle installs (after this module was loaded) for polyObjEntries and
+    // polyObjValues, while an ES3 polyfill isn't included here (with none it throws a TypeError)
+    const keys = (getNames || _objGetOwnPropertyNames || (ObjClass as any)[GET_OWN_PROPERTY_NAMES])(theObj);
     for (let idx = 0; idx < keys[LENGTH]; idx++) {
         let key = keys[idx];
         if (fnCall(_objPropIsEnum, theObj, key)) {
@@ -47,18 +50,25 @@ function _objIterateEntries<R>(obj: any, mapper: (theObj: any, key: string) => R
 }
 
 /**
- * Returns the names of the enumerable string properties and methods of an object. This helper exists to avoid adding a polyfil for older browsers
- * that do not define Object.keys eg. ES3 only, IE8 just in case any page checks for presence/absence of the prototype implementation.
- * Note: For consistency this will not use the Object.keys implementation if it exists as this would cause a testing requirement to test with and without the implementations
+ * Polyfill implementation of Object.keys, which returns the names of the own enumerable string properties and methods
+ * of an object (like the native function, ES2015+, a primitive value other than null or undefined is converted to an
+ * object). It is installed by the polyfills bundle on a runtime without Object.keys (ES3), the other helpers use the
+ * native function (see {@link objKeys}).
  * @group Polyfill
  * @group Object
+ * @deprecated Since 0.20.1, use {@link objKeys} (the native `Object.keys`, ES5). It is only for a runtime without
+ * `Object.keys` (ES3), where the polyfills bundle installs it, and will be removed in a future version.
  * @param obj - Object that contains the properties and methods. This can be an object that you created or an existing Document Object Model (DOM) object.
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function polyObjKeys(obj: any): string[] {
     // Like the native function (ES2015+) only null or undefined throws a TypeError, any other value (eg. a function, or
-    // a primitive such as a string, whose keys are its character indexes) is converted to an object
-    return _objIterateEntries<string>(obj, (_theObj, k) => k);
+    // a primitive such as a string, whose keys are its character indexes) is converted to an object. As it is the
+    // Object.keys polyfill for a runtime without the ES5 functions (ES3), without the native Object.getOwnPropertyNames
+    // its polyfill is used, which (like v0.16.0) returns the own enumerable keys, as the polyfills bundle calls it before
+    // it installs the Object.getOwnPropertyNames polyfill (polyObjEntries and polyObjValues, the objEntries and objValues
+    // fallbacks, use the native function or the one defined when they are called)
+    return _objIterateEntries<string>(obj, (_theObj, k) => k, _objGetOwnPropertyNames || _polyObjGetOwnPropertyNames);
 }
 
 /**

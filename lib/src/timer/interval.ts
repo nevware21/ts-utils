@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { fnApply } from "../funcs/funcs";
-import { ArrSlice, CALL, UNDEF_VALUE } from "../internal/constants";
+import { fnApply, fnCall } from "../funcs/funcs";
+import { ArrSlice, UNDEF_VALUE } from "../internal/constants";
 import { ITimerHandler, _createTimerHandler } from "./handler";
 import { _timerCallback } from "./timeout";
 
@@ -79,7 +79,7 @@ export function scheduleInterval<A extends any[]>(callback: (...args: A) => void
  */
 export function scheduleInterval<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
     // Copy the arguments as they are kept and reused by refresh() after this call has returned
-    let theArguments = ArrSlice[CALL](arguments);
+    let theArguments = fnCall(ArrSlice, arguments);
     let intervalFn = theArguments[0];
 
     // Counts the setInterval calls which are running, so a callback which setInterval runs synchronously (eg. a test

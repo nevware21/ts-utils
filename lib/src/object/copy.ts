@@ -7,11 +7,12 @@
  */
 
 import { isArray, isDate, isPrimitiveType, isStrictUndefined } from "../helpers/base";
-import { CALL, FUNCTION, LENGTH, NULL_VALUE, OBJECT } from "../internal/constants";
+import { FUNCTION, LENGTH, NULL_VALUE, OBJECT } from "../internal/constants";
 import { _IdentityMap, _createIdentityMap } from "../internal/identity_map";
 import { forEachOwnKeySafe } from "./forEachOwnKey";
 import { isPlainObject } from "./is_plain_object";
 import { isUnsafeTarget } from "./isUnsafeTarget";
+import { fnCall } from "../funcs/funcs";
 
 /**
  * @internal
@@ -134,7 +135,7 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
             let idx = 0;
             let handler: ObjDeepCopyHandler | null = userHandler;
             try {
-                while (!(handler || (idx < defaultDeepCopyHandlers[LENGTH] ? defaultDeepCopyHandlers[idx++] : _defaultDeepCopyHandler))[CALL](ctx, details)) {
+                while (!fnCall(handler || (idx < defaultDeepCopyHandlers[LENGTH] ? defaultDeepCopyHandlers[idx++] : _defaultDeepCopyHandler), ctx, details)) {
                     handler = NULL_VALUE;
                 }
             } finally {
@@ -148,7 +149,7 @@ function _deepCopy<T>(visitMap: _IdentityMap<_RecursiveVisitMap>, value: T, ctx:
     }
 
     // Only a primitive with a user handler gets here, which can override the provided value
-    return userHandler[CALL](ctx, details) ? details.result : value;
+    return fnCall(userHandler, ctx, details) ? details.result : value;
 }
 
 /**
@@ -369,7 +370,8 @@ export type ObjDeepCopyHandler = (details: IObjDeepCopyHandlerDetails) => boolea
  * assert.equal(42, c.b.e.value, "Expect that the local property was copied");
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function objDeepCopy<T>(source: T, handler?: ObjDeepCopyHandler): T {
     let ctx: _DeepCopyContext = {
         handler: handler,

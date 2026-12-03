@@ -141,7 +141,8 @@ export function objOmit<T>(source: T, keys: ArrayLike<PropertyKey>): Partial<T> 
  * objPickBy(obj, (key) => key !== "b");         // { a: 1, c: 3, d: 4 }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function objPickBy<T>(source: T, predicate: (key: PropertyKey, value: T[keyof T]) => boolean): Partial<T> {
     const result: Partial<T> = _objCreateNull();
     forEachOwnKey(source, (key, value) => {
@@ -171,7 +172,8 @@ export function objPickBy<T>(source: T, predicate: (key: PropertyKey, value: T[k
  * objOmitBy(obj, (key) => key === "b");         // { a: 1, c: 3, d: 4 }
  * ```
  */
-/*#__NO_SIDE_EFFECTS__*/
+// Not annotated as having no side effects: it calls the callback during the call, which may have side effects, so a
+// call whose result is unused must not be removed by a bundler
 export function objOmitBy<T>(source: T, predicate: (key: PropertyKey, value: T[keyof T]) => boolean): Partial<T> {
     const result: Partial<T> = _objCreateNull();
     forEachOwnKey(source, (key, value) => {
