@@ -1,12 +1,20 @@
 # Unreleased
 
+## Changelog
+
+### Features
+
+### Bug Fixes
+
+# v0.20.1 Dec 2nd, 2026
+
 ## Upgrading from v0.16.0
 
 ### The focus of this release
 
 - **Performance:** the commonly used functions are faster, eg. `fnCall()` is ~1.8-30x faster per call, the helpers which wrap a native function (eg. `strIndexOf()` and `arrMap()`) ~23-51%, the case helpers (eg. `strCamelCase()`) ~1.3-2.4x, `iterUnion()` of 10,000 + 10,000 values takes ~0.93ms (v0.16.0 ~87ms), and `objDeepCopy()` and `objCopyProps()` no longer slow down quadratically as the number of objects grows when the runtime has a `Map` (eg. copying 16,000 objects takes ~8ms, v0.16.0 ~0.6s, while without a `Map`, eg. IE 9 / 10, the visited objects are still searched), see Performance Improvements
 - **Matching the native implementations:** the edge cases where a function or polyfill returned a different result, threw a different error (or none), or read its arguments or an iterator differently from the native function are fixed, eg. how values are converted (ToObject, ToString, ToNumber and IsRegExp), the `TypeError`s which are thrown, the iterator protocol (like `for...of`), sparse arrays and array-likes, see the breaking and behaviour changes below and Bug Fixes
-- **Bundle size:** the faster code paths, the native behaviour and further hardening against prototype pollution need more code, so the bundles are larger than v0.16.0, eg. `es5-full` is 42.79 kb (v0.16.0 37.02 kb, +15.6%), `es5-zip` 17.13 kb (13.85 kb, +23.7%) and `es5-poly` 13.17 kb (11.65 kb, +13.0%). A bundle which only uses some of the functions grows less, and some single imports are smaller (see Performance Improvements and [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html)), but a project which checks the size of its bundles may need to raise its limits, see "Size limits of the known dependent projects" below
+- **Bundle size:** the faster code paths, the native behaviour and further hardening against prototype pollution need more code, so the bundles are larger than v0.16.0, eg. `es5-full` is 42.8 kb (v0.16.0 37.02 kb, +15.6%), `es5-zip` 17.13 kb (13.85 kb, +23.7%) and `es5-poly` 13.17 kb (11.65 kb, +13.0%). A bundle which only uses some of the functions grows less, and some single imports are smaller (see Performance Improvements and [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html)), but a project which checks the size of its bundles may need to raise its limits, see "Size limits of the known dependent projects" below
 
 ### Breaking and behaviour changes
 
@@ -383,6 +391,7 @@ These only affect a runtime without the native function (eg. IE), the polyfills 
 - [#595](https://github.com/nevware21/ts-utils/pull/595) Bump size-limit from 12.1.0 to 13.0.1
 - [#604](https://github.com/nevware21/ts-utils/pull/604) Bump karma-spec-reporter from 0.0.36 to 0.0.37
 - [#641](https://github.com/nevware21/ts-utils/pull/641) Bump glob from 13.0.6 to 13.0.7
+- [#668](https://github.com/nevware21/ts-utils/pull/668) Bump glob from 13.0.7 to 15.0.0
 - [#643](https://github.com/nevware21/ts-utils/pull/643) Bump rollup-plugin-istanbul from 5.0.0 to 6.0.0
 - [#598](https://github.com/nevware21/ts-utils/pull/598), [#599](https://github.com/nevware21/ts-utils/pull/599), [#600](https://github.com/nevware21/ts-utils/pull/600), [#602](https://github.com/nevware21/ts-utils/pull/602), [#605](https://github.com/nevware21/ts-utils/pull/605), [#612](https://github.com/nevware21/ts-utils/pull/612), [#626](https://github.com/nevware21/ts-utils/pull/626), [#630](https://github.com/nevware21/ts-utils/pull/630), [#640](https://github.com/nevware21/ts-utils/pull/640) Bump github/codeql-action from 4 to 4.39.3
 
@@ -394,7 +403,7 @@ Released and then deprecated 2 hours later due to unexpected breaking issue [[Bu
 
 ## Changelog
 
-All changes that were originally released / part of 0.20.0 are now being moved to the changelog for 0.20.1
+All changes that were originally released / part of 0.20.0 are included in the changelog for v0.20.1 (above)
 
 # v0.16.0 July 18th, 2026
 
