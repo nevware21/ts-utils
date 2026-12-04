@@ -12,6 +12,7 @@ import { hasSymbol } from "../../../../src/symbol/symbol";
 import { arrForEach } from "../../../../src/array/forEach";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { UNDEF_VALUE } from "../../../../src/internal/constants";
+import { STOP_ITERATION } from "../../../../src/helpers/stop_iteration";
 
 describe("object forEachOwnKeySafe tests", () => {
     describe("forEachOwnKey", () => {
@@ -150,6 +151,83 @@ describe("object forEachOwnKeySafe tests", () => {
                     assert.strictEqual(value, falsyValue, "thisArg of " + dumpObj(falsyValue) + " should be used as-is");
                 });
             });
+        });
+
+        it("stops when the callback returns STOP_ITERATION or -1", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: PropertyKey[] = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+                if (key === "b") {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+                return key === "a" ? -1 : undefined;
+            });
+
+            assert.deepEqual(visited, ["a"], "-1 stops the iteration");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: PropertyKey[] = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning nothing");
+
+            const byKey = new Map<PropertyKey, number>();
+            forEachOwnKey(obj, (key, value) => byKey.set(key, value));
+            assert.equal(byKey.size, 3, "Returning a Map");
+
+            visited = [];
+            forEachOwnKey(obj, (key) => visited.push(key) > 1);
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a boolean");
+
+            visited = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+                return -2;
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning -2");
+
+            visited = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning the string \"-1\"");
+        });
+
+        it("stops at a symbol key when the callback returns STOP_ITERATION", () => {
+            if (!hasSymbol()) {
+                return;
+            }
+
+            const sym1 = Symbol("sym1");
+            const sym2 = Symbol("sym2");
+            const obj: any = { a: 1 };
+            obj[sym1] = 2;
+            obj[sym2] = 3;
+
+            const visited: PropertyKey[] = [];
+            forEachOwnKey(obj, (key) => {
+                visited.push(key);
+                if (key === sym1) {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", sym1], "STOP_ITERATION stops the iteration of the symbol keys");
         });
     });
 
@@ -292,6 +370,61 @@ describe("object forEachOwnKeySafe tests", () => {
 
             assert.deepEqual(Object.keys(visited).sort(), ["a", "c"], "Should visit the other keys and skip the throwing getter");
             assert.isFalse("b" in visited, "Should skip the key of the throwing getter");
+        });
+
+        it("stops when the callback returns STOP_ITERATION or -1", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: PropertyKey[] = [];
+            forEachOwnKeySafe(obj, (key) => {
+                visited.push(key);
+                if (key === "b") {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            forEachOwnKeySafe(obj, (key) => {
+                visited.push(key);
+                return key === "a" ? -1 : undefined;
+            });
+
+            assert.deepEqual(visited, ["a"], "-1 stops the iteration");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: PropertyKey[] = [];
+            forEachOwnKeySafe(obj, (key) => {
+                visited.push(key);
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning nothing");
+
+            const byKey = new Map<PropertyKey, number>();
+            forEachOwnKeySafe(obj, (key, value) => byKey.set(key, value));
+            assert.equal(byKey.size, 3, "Returning a Map");
+
+            visited = [];
+            forEachOwnKeySafe(obj, (key) => visited.push(key) > 1);
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a boolean");
+
+            visited = [];
+            forEachOwnKeySafe(obj, (key) => {
+                visited.push(key);
+                return -2;
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning -2");
+
+            visited = [];
+            forEachOwnKeySafe(obj, (key) => {
+                visited.push(key);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning the string \"-1\"");
         });
     });
 });

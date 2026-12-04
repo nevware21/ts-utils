@@ -12,12 +12,13 @@
 // literal types), and should use the exported types which depend on newer TypeScript features.
 
 import {
-    arrFrom, arrGroupBy, arrIncludes, arrIndexOfSubset, arrLastIndexOfSubset, arrMap, arrReduce, arrSlice,
-    BoundFunction, createCachedValue, createCustomError, createEnum, createIterable, DeepPartial, DeepReadonly,
-    DeepRequired, deepExtend, fnApply, fnBind, fnCall, getLazy, IAsyncIterable, IIdleDeadline, isAsyncIterable,
-    isPromiseLike, iterMap, iterToArray, Mutable, NonEmptyArray, objDeepCopy, objDefineProps, objEntries, objForEachKey,
-    objFreeze, objFromEntries, objOmit, objPick, ReadonlyRecord, scheduleIdleCallback, scheduleTimeout, strCamelCase,
-    strPadStart, ValueOf
+    arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
+    arrLastIndexOfSubset, arrMap, ArrMapCallbackFn, arrReduce, arrSlice, BoundFunction, createCachedValue,
+    createCustomError, createEnum, createIterable, createTimeout, createTimeoutWith, DeepPartial, DeepReadonly,
+    DeepRequired, deepExtend, fnApply, fnBind, fnCall, getLazy, IAsyncIterable, IIdleDeadline, isAsyncIterable, isDefined,
+    isObject, isPromiseLike, iterMap, iterToArray, Mutable, NonEmptyArray, objDeepCopy, objDefineProps, objEntries,
+    objForEachKey, objForEachKeySafe, forEachOwnKey, forEachOwnKeySafe, iterForOf, objFreeze, objFromEntries, objOmit, objPick, polyArrFlatMap, polyArrFrom, STOP_ITERATION, ReadonlyRecord, scheduleIdleCallback, scheduleInterval,
+    scheduleTimeout, scheduleTimeoutWith, strCamelCase, strPadStart, strSlice, TimeoutOverrideFn, ValueOf
 } from "@nevware21/ts-utils";
 
 interface ITest {
@@ -55,6 +56,173 @@ const slicedStr: string = arrSlice("abc", 1);
 const slicedTyped: Uint8Array = arrSlice(new Uint8Array(2), 1);
 const fromValues: number[] = arrFrom({ length: 2, 0: 1, 1: 2 }, (value: number) => value * 2);
 const hasValue: boolean = arrIncludes([1, 2], 2);
+
+// A callback may leave out the index and the array
+const noIdx: number[] = arrMap(["a", "b"], (value) => value.length).concat(
+    arrFlatMap(["a", "b"], (value) => [value.length]),
+    arrFrom(["a", "b"], (value) => value.length),
+    polyArrFlatMap(["a"], (value) => [value.length]),
+    polyArrFrom(["a"], (value) => value.length));
+
+// The index and the array are always passed, so a callback can use them without a check
+const numbered: string[] = arrMap(["a", "b"], (value, idx) => (idx + 1) + ". " + value);
+const typedIdx: number[] = arrMap(["a", "b"], (value, idx: number, theArray: string[]) => idx + theArray.length + value.length);
+const flatIdx: number[] = arrFlatMap(["a", "b"], (value, idx: number, theArray: string[]) => [idx + 1, theArray.length + value.length]);
+const fromIdx: number[] = arrFrom({ length: 2 }, (value, idx) => idx + 1);
+const polyIdx: number[] = polyArrFlatMap(["a"], (value, idx, theArray) => [idx + theArray.length]).concat(polyArrFrom(["a"], (value, idx: number) => idx + 1));
+
+// A callback which declares the index and the array as optional can still be used
+const optionalIdx: number[] = arrMap(["a"], (value: string, idx?: number, theArray?: string[]) => (idx || 0) + (theArray ? theArray.length : 0));
+
+// The callback types, with and without the index and the array
+const mapCallback: ArrMapCallbackFn<string, number> = (value) => value.length;
+const mapIdxCallback: ArrMapCallbackFn<string, number> = (value, idx, theArray) => idx + theArray.length;
+const flatMapCallback: ArrFlatMapCallbackFn<string, number> = (value) => [value.length];
+const flatMapIdxCallback: ArrFlatMapCallbackFn<string, number> = (value, idx, theArray) => [idx, theArray.length];
+const fromCallback: ArrFromMapFn<string, number> = (value) => value.length;
+const fromIdxCallback: ArrFromMapFn<string, number> = (value, idx) => idx + 1;
+const callbackValues: number[] = arrMap(["a"], mapCallback).concat(
+    arrMap(["a"], mapIdxCallback),
+    arrFlatMap(["a"], flatMapCallback),
+    arrFlatMap(["a"], flatMapIdxCallback),
+    arrFrom(["a"], fromCallback),
+    arrFrom(["a"], fromIdxCallback));
+
+// Code which calls a callback type itself passes the index and the array
+const callbackResults: number[] = [mapCallback("a", 0, ["a"]), mapIdxCallback("a", 0, ["a"]), fromCallback("a", 0), fromIdxCallback("a", 0)];
+const flatResults = [flatMapCallback("a", 0, ["a"]), flatMapIdxCallback("a", 0, ["a"])];
+
+// An arrForEach callback which returns nothing or STOP_ITERATION (or -1)
+const stopValue: -1 = STOP_ITERATION;
+const seen: number[] = [];
+arrForEach([1, 2], (value) => {
+    seen.push(value);
+});
+arrForEach([1, 2], (value) => {
+    if (value > 1) {
+        return STOP_ITERATION;
+    }
+});
+arrForEach([1, 2], (value) => {
+    if (value > 1) {
+        return -1;
+    }
+
+    return;
+});
+arrForEach([1, 2], (value) => value > 1 ? STOP_ITERATION : undefined);
+arrForEach([1, 2], (value, idx, theArray) => idx < theArray.length - 1 ? undefined : STOP_ITERATION);
+
+// An arrForEach callback which returns any other value
+const testMap = new Map<string, ITest>();
+arrForEach([test], (value) => testMap.set(value.name, value));
+arrForEach([1, 2], (value) => value > 1 && testMap.clear());
+arrForEach([1, 2], (value) => value);
+
+// An arrForEach callback variable
+const forEachStop: (value: number, idx: number, theArray: number[]) => void | typeof STOP_ITERATION = (value) => value > 1 ? STOP_ITERATION : undefined;
+const forEachCallback: (value: number, idx: number, theArray: ArrayLike<number>) => void | number = (value) => value > 1 ? -1 : undefined;
+arrForEach([1, 2], forEachStop);
+arrForEach([1, 2], forEachCallback);
+
+// The other loops which stop on STOP_ITERATION (or -1), with a callback which returns nothing, STOP_ITERATION, -1 or any
+// other value
+const loopMap = new Map<string, number>();
+iterForOf([1, 2], (value) => {
+    seen.push(value);
+});
+iterForOf([1, 2], (value) => {
+    if (value > 1) {
+        return STOP_ITERATION;
+    }
+});
+iterForOf([1, 2], (value) => value > 1 ? -1 : undefined);
+iterForOf(new Set(["a"]), (value) => loopMap.set(value, 1));
+
+// The iterForOf count and iterator are always passed, so a callback can use them without a check, or leave them out
+const iterCounts: number[] = [];
+const iterSeen: Iterator<string>[] = [];
+iterForOf([1, 2], (value, count) => {
+    iterCounts.push(value + count);
+});
+iterForOf(["a"], (value, count, it) => {
+    iterCounts.push(count);
+    iterSeen.push(it);
+});
+iterForOf([1, 2], (value: number, count: number) => {
+    iterCounts.push(count);
+});
+iterForOf(new Set(["a"]), (value: string, count: number, it: Iterator<string>) => {
+    iterSeen.push(it);
+});
+
+// A callback variable whose count and iterator are optional is still accepted
+const iterCallback: (value: number, count?: number, it?: Iterator<number>) => void = (value) => {
+    iterCounts.push(value);
+};
+iterForOf([1, 2], iterCallback);
+objForEachKey(test, (key) => {
+    if (key === "name") {
+        return STOP_ITERATION;
+    }
+});
+objForEachKey(test, (key) => loopMap.set(key, 1));
+objForEachKeySafe(test, (key) => {
+    loopMap.set(key, 1);
+});
+objForEachKeySafe(test, (key) => key === "name" ? STOP_ITERATION : undefined);
+objForEachKeySafe(test, (key) => loopMap.set(key, 1));
+forEachOwnKey(test, (key) => {
+    if (key === "name") {
+        return -1;
+    }
+});
+forEachOwnKey(test, (key) => loopMap.set(String(key), 1));
+forEachOwnKeySafe(test, (key) => {
+    loopMap.set(String(key), 1);
+});
+forEachOwnKeySafe(test, (key) => key === "count" ? STOP_ITERATION : undefined);
+forEachOwnKeySafe(test, (key) => loopMap.has(String(key)));
+
+// isDefined removes undefined (but not null) from the type of the value
+function _definedLength(value: string | undefined): number {
+    return isDefined(value) ? value.length : 0;
+}
+
+function _definedOrNull(value: string | null | undefined): string | null {
+    return isDefined(value) ? value : "";
+}
+
+// The type may also be specified
+function _definedWithType(value: string | undefined, other: unknown): number {
+    return (isDefined<string>(value) ? value.length : 0) + (isDefined<string | undefined>(value) ? value.length : 0) +
+        (isDefined<string>(other) ? other.length : 0);
+}
+
+// isObject narrows to the object types of the value, and to its other types when it isn't an object
+function _unknownObject(value: unknown): object | null {
+    return isObject(value) ? value : null;
+}
+
+function _objectOrString(value: ITest | string): number {
+    return isObject(value) ? value.count : value.length;
+}
+
+function _objectOrFunction(value: ITest | (() => number)): number {
+    return isObject(value) ? value.count : value();
+}
+
+function _arrayOrString(value: number[] | string): number {
+    return isObject(value) ? value.push(1) : value.charCodeAt(0);
+}
+
+function _objectOrNull(value: ITest | null | undefined): number {
+    return isObject(value) ? value.count : 0;
+}
+
+function _genericObject<T>(value: T, key: keyof T): T[keyof T] | null {
+    return isObject(value) ? value[key] : null;
+}
 
 // Functions
 function add(this: any, a: number, b: number): number {
@@ -109,16 +277,27 @@ const timer = scheduleTimeout((a: number, b: string) => {
     return a + b;
 }, 10, 1, "a");
 timer.cancel();
+
+// The delay is optional
+const overrideFn: TimeoutOverrideFn = <A extends any[]>(callback: (...args: A) => void, ms?: number, ...args: A) => ms || 0;
+scheduleTimeout(() => {}).cancel();
+scheduleTimeoutWith(overrideFn, () => {}).cancel();
+scheduleInterval(() => {}).cancel();
+createTimeout(() => {}).cancel();
+createTimeoutWith(overrideFn, () => {}).cancel();
+
 const idle = scheduleIdleCallback((deadline: IIdleDeadline) => {
     return deadline.timeRemaining() > 0 && !deadline.didTimeout;
 }, { timeout: 10 });
 idle.cancel();
 
 // Strings
-const strings: string = strCamelCase("hello-darkness") + strPadStart("a", 3, "-");
+const strings: string = strCamelCase("hello-darkness") + strPadStart("a", 3, "-") + strSlice("abc") + strSlice("abc", undefined, 2);
 
 export const results = [
     partial, firstValue, requiredValues, partialValues, valueOf, subsetIdx, mapped, total, grouped, sliced, slicedStr, slicedTyped, fromValues,
     hasValue, called, lazyValue, picked, omitted, copied, extended, frozen, entries, fromEntries, defined, enumValue,
-    anError, iterable, iterValues, _checkAsync, strings
+    anError, iterable, iterValues, _checkAsync, strings, stopValue, seen, noIdx, numbered, typedIdx, flatIdx, fromIdx, polyIdx, optionalIdx, callbackValues, callbackResults, flatResults,
+    _definedLength, _definedOrNull, _definedWithType, _unknownObject, _objectOrString, _objectOrFunction,
+    _arrayOrString, _objectOrNull, _genericObject
 ];

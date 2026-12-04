@@ -43,7 +43,7 @@ import { _timerCallback } from "./timeout";
  * theIntervalTimer.refresh();
  * ```
  */
-export function scheduleInterval<A extends any[]>(callback: (...args: A) => void, timeout: number, ...args: A): ITimerHandler;
+export function scheduleInterval<A extends any[]>(callback: (...args: A) => void, timeout?: number, ...args: A): ITimerHandler;
 
 /**
  * Repeatedly calls a function or executes a code snippet, with a fixed time delay between each call.
@@ -77,7 +77,7 @@ export function scheduleInterval<A extends any[]>(callback: (...args: A) => void
  * theIntervalTimer.refresh();
  * ```
  */
-export function scheduleInterval<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
+export function scheduleInterval<A extends any[]>(callback: (...args: A) => void, timeout?: number): ITimerHandler {
     // Copy the arguments as they are kept and reused by refresh() after this call has returned
     let theArguments = fnCall(ArrSlice, arguments);
     let intervalFn = theArguments[0];

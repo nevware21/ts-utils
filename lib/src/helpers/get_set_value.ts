@@ -80,10 +80,10 @@ export function getValueByKey<V, T extends object = any>(target: T, path: string
  * The order of processing of the iterator is not reset if you add or remove elements to the iterator,
  * the actual behavior will depend on the iterator imeplementation.
  *
- * If the passed `iter` is both an Iterable<T> and Iterator<T>, like `for...of` (and {@link iterForOf}) the iterator
+ * If the passed `iter` is both an Iterable<T> and Iterator<T>, like `for...of` (and {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}) the iterator
  * returned by its `[Symbol.iterator]()` is used.
  *
- * The path is read like {@link iterForOf}, so on a runtime without `Symbol.iterator` (eg. IE) an array, an iterator
+ * The path is read like {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}, so on a runtime without `Symbol.iterator` (eg. IE) an array, an iterator
  * (or an iterable created by this library) and a `Map` or `Set` are read, but a value which is only iterable where
  * there is `Symbol.iterator` (eg. an `arguments` object) has no keys, so (like an empty path) the target itself is
  * returned. Pass an array (eg. using {@link arrFrom}) to use the same path on every runtime.
@@ -205,10 +205,10 @@ export function setValueByKey<T>(target: any, path: string, value: T) {
  * The order of processing of the iterator is not reset if you add or remove elements to the iterator,
  * the actual behavior will depend on the iterator imeplementation.
  *
- * If the passed `iter` is both an Iterable<T> and Iterator<T>, like `for...of` (and {@link iterForOf}) the iterator
+ * If the passed `iter` is both an Iterable<T> and Iterator<T>, like `for...of` (and {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}) the iterator
  * returned by its `[Symbol.iterator]()` is used.
  *
- * The path is read like {@link iterForOf}, so on a runtime without `Symbol.iterator` (eg. IE) an array, an iterator
+ * The path is read like {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}, so on a runtime without `Symbol.iterator` (eg. IE) an array, an iterator
  * (or an iterable created by this library) and a `Map` or `Set` are read, but a value which is only iterable where
  * there is `Symbol.iterator` (eg. an `arguments` object) has no keys, so nothing is set. Pass an array (eg. using
  * {@link arrFrom}) to use the same path on every runtime.

@@ -10,11 +10,12 @@ import { isFunction, isObject, isStrictNullOrUndefined } from "../helpers/base";
 import { objHasOwn } from "./has_own";
 import { isUnsafePropKey } from "./isUnsafePropKey";
 import { fnCall } from "../funcs/funcs";
+import { STOP_ITERATION } from "../helpers/stop_iteration";
 
 /**
  * @internal
  * @ignore
- * Shared implementation for {@link objForEachKey} and {@link forEachOwnKey}, iterates the own enumerable
+ * Shared implementation for {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKey.html | objForEachKey} and {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey}, iterates the own enumerable
  * string keys of the object via a for...in loop. Each value is read inline within a try/catch (rather than
  * via a helper function call per key) so that the key of a throwing getter is skipped instead of aborting the
  * iteration (rather than passing `undefined`, which a helper like objExtend would copy), while exceptions thrown by
@@ -36,8 +37,8 @@ export function _objForEachKey<T>(theObject: T, callbackfn: (key: string, value:
                 continue;
             }
 
-            if (fnCall(callbackfn, ctx, prop, value) === -1) {
-                return -1;
+            if (fnCall(callbackfn, ctx, prop, value) === STOP_ITERATION) {
+                return STOP_ITERATION;
             }
         }
     }
@@ -46,13 +47,14 @@ export function _objForEachKey<T>(theObject: T, callbackfn: (key: string, value:
 /**
  * Calls the provided `callbackFn` function once for each key in an object. This is equivalent to `arrForEach(Object.keys(theObject), callbackFn)` or
  * if not using the array helper `Object.keys(theObject).forEach(callbackFn)` except that this helper avoids creating a temporary array of the object
- * keys before iterating over them and like the `arrForEach` helper you CAN stop or break the iteration by returning -1 from the `callbackFn` function.
+ * keys before iterating over them and like the `arrForEach` helper you CAN stop or break the iteration by returning {@link STOP_ITERATION} (-1)
+ * from the `callbackFn` function, any other returned value is ignored.
  * As the keys are not read first, a key which is deleted by the `callbackFn` before it is reached is not visited (rather
  * than being visited with an `undefined` value), and (like for...in) whether a key added by the `callbackFn` is visited
  * depends on the runtime.
  *
  * **Note:** This helper only iterates string (and numeric) keys (via for...in loop) and does NOT include enumerable symbol keys.
- * If you need to iterate all keys including symbol, use {@link forEachOwnKey} or {@link forEachOwnKeySafe} instead.
+ * If you need to iterate all keys including symbol, use {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey} or {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe} instead.
  *
  * If reading a property value throws (for example a getter that throws an exception), the exception is caught and
  * the key is skipped (the `callbackFn` is not called for it), so a single throwing getter does not stop the iteration of
@@ -62,7 +64,7 @@ export function _objForEachKey<T>(theObject: T, callbackfn: (key: string, value:
  * Caution: this helper does not filter unsafe keys like `__proto__`, `constructor`, or `prototype`.
  * If your callback uses the returned key to assign directly to another object (for example
  * `target[key] = value`), validate keys first (for example with {@link isUnsafePropKey}) or
- * use {@link objForEachKeySafe} when iterating untrusted input.
+ * use {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKeySafe.html | objForEachKeySafe} when iterating untrusted input.
  * @group Object
  * @typeParam T - The object type
  * @param theObject - The object to iterate over
@@ -102,10 +104,29 @@ export function _objForEachKey<T>(theObject: T, callbackfn: (key: string, value:
  *     console.log(key, value);  // a 1, c 3 (b is skipped)
  * });
  * ```
- * @see {@link objForEachKeySafe} for safe iteration that filters unsafe keys
- * @see {@link forEachOwnKey} for iteration that includes both string and symbol keys
- * @see {@link forEachOwnKeySafe} for safe iteration with both string and symbol keys
+ * @see {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKeySafe.html | objForEachKeySafe} for safe iteration that filters unsafe keys
+ * @see {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey} for iteration that includes both string and symbol keys
+ * @see {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe} for safe iteration with both string and symbol keys
  */
+export function objForEachKey<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void | typeof STOP_ITERATION, thisArg?: any): void;
+
+/**
+ * Calls the provided `callbackFn` function once for each key in an object, this signature is for a callback which returns
+ * another value, which is ignored unless it is {@link STOP_ITERATION} (-1).
+ * @group Object
+ * @typeParam T - The object type
+ * @param theObject - The object to iterate over
+ * @param callbackfn - A function that accepts up to two arguments, the key name and the current value of the property represented
+ * by the key, its returned value is ignored unless it is {@link STOP_ITERATION} (-1), which stops the iteration.
+ * @param thisArg - [Optional] An object to which the this keyword can refer in the callbackfn function. If thisArg is omitted, null or undefined
+ * the object will be used as the this value.
+ * @example
+ * ```ts
+ * const values = new Map<string, number>();
+ * objForEachKey({ a: 1, b: 2 }, (key, value) => values.set(key, value));
+ * ```
+ */
+export function objForEachKey<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void, thisArg?: any): void;
 export function objForEachKey<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void | number, thisArg?: any): void {
     if (theObject && (isObject(theObject) || isFunction(theObject))) {
         _objForEachKey(theObject, callbackfn, isStrictNullOrUndefined(thisArg) ? theObject : thisArg);
@@ -114,12 +135,14 @@ export function objForEachKey<T>(theObject: T, callbackfn: (key: string, value: 
 
 /**
  * Calls the provided `callbackFn` function once for each key in an object, filtering out unsafe keys like `__proto__`, `constructor`, and `prototype`.
- * This is a safe wrapper around {@link objForEachKey} that validates keys before passing them to the callback.
+ * This is a safe wrapper around {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKey.html | objForEachKey} that validates keys before passing them to the callback.
  *
- * Like {@link objForEachKey}, this helper iterates only string keys (via for...in loop) and does NOT include enumerable symbol keys.
- * If you need to iterate both string and symbol keys, use {@link forEachOwnKeySafe} instead.
+ * Like {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKey.html | objForEachKey}, this helper iterates only string keys (via for...in loop) and does NOT include enumerable symbol keys.
+ * If you need to iterate both string and symbol keys, use {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe} instead.
  *
- * As with {@link objForEachKey}, if reading a property value throws (for example a throwing getter) the key is skipped
+ * Returning {@link STOP_ITERATION} (-1) from the `callbackFn` stops the iteration, any other returned value is ignored.
+ *
+ * As with {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKey.html | objForEachKey}, if reading a property value throws (for example a throwing getter) the key is skipped
  * and the iteration continues.
  * @group Object
  * @since 0.14.0
@@ -158,6 +181,27 @@ export function objForEachKey<T>(theObject: T, callbackfn: (key: string, value: 
  * });
  * ```
  */
+export function objForEachKeySafe<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void | typeof STOP_ITERATION, thisArg?: any): void;
+
+/**
+ * Calls the provided `callbackFn` function once for each key in an object, filtering out unsafe keys like `__proto__`,
+ * `constructor`, and `prototype`, this signature is for a callback which returns another value, which is ignored unless it
+ * is {@link STOP_ITERATION} (-1).
+ * @group Object
+ * @since 0.14.0
+ * @typeParam T - The object type
+ * @param theObject - The object to iterate over
+ * @param callbackfn - A function that accepts up to two arguments, the key name and the current value of the property represented
+ * by the key, its returned value is ignored unless it is {@link STOP_ITERATION} (-1), which stops the iteration.
+ * @param thisArg - [Optional] An object to which the this keyword can refer in the callbackfn function. If thisArg is omitted, null or undefined
+ * the object will be used as the this value.
+ * @example
+ * ```ts
+ * const values = new Map<string, number>();
+ * objForEachKeySafe({ a: 1, b: 2 }, (key, value) => values.set(key, value));
+ * ```
+ */
+export function objForEachKeySafe<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void, thisArg?: any): void;
 export function objForEachKeySafe<T>(theObject: T, callbackfn: (key: string, value: T[keyof T]) => void | number, thisArg?: any): void {
     // Resolve the `this` value once (not per key), passing it directly rather than via the wrapper's own `this`
     // as that would box primitive values (e.g. 0, "", false) when running in non-strict mode

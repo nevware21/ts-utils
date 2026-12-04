@@ -217,6 +217,59 @@ describe("timeout tests", () => {
         assert.equal(theTimeout.enabled, false, "Check that the handler is stopped");
     });
 
+    it("a timeout without a delay uses a delay of 0", () => {
+        let called: string[] = [];
+        let timer = scheduleTimeout(() => {
+            called.push("scheduleTimeout");
+        });
+
+        assert.equal(timer.enabled, true, "Check that the handler is running");
+        assert.deepEqual(called, [], "The callback is not called while the timer is being created");
+        clock.tick(0);
+        assert.deepEqual(called, ["scheduleTimeout"], "The callback is called on the next event cycle");
+        assert.equal(timer.enabled, false, "Check that the handler is stopped");
+
+        timer.refresh();
+        assert.equal(timer.enabled, true, "Check that the handler is running again");
+        clock.tick(0);
+        assert.deepEqual(called, ["scheduleTimeout", "scheduleTimeout"], "refresh() also has no delay");
+    });
+
+    it("a created timeout without a delay uses a delay of 0", () => {
+        let called = 0;
+        let timer = createTimeout(() => {
+            called++;
+        });
+
+        clock.tick(0);
+        assert.equal(called, 0, "The timer is not started until refresh() is called");
+        timer.refresh();
+        assert.equal(called, 0, "The callback is not called while the timer is being started");
+        clock.tick(0);
+        assert.equal(called, 1, "The callback is called on the next event cycle");
+    });
+
+    it("an override is not passed a delay when there is none", () => {
+        let overrideArgs: any[][] = [];
+        let called = 0;
+
+        function newSetTimeoutFn<TArgs extends any[]>(callback: (...args: TArgs) => void, ms?: number, ...args: TArgs): any {
+            overrideArgs.push([arguments.length, ms]);
+            return setTimeout(callback, ms, ...args);
+        }
+
+        scheduleTimeoutWith(newSetTimeoutFn, () => {
+            called++;
+        });
+        createTimeoutWith(newSetTimeoutFn, () => {
+            called++;
+        }).refresh();
+
+        assert.deepEqual(overrideArgs, [[1, undefined], [1, undefined]], "Only the callback is passed to the override");
+        clock.tick(0);
+        assert.equal(called, 2, "Both callbacks are called on the next event cycle");
+    });
+
     describe("pass extra arguments", () => {
         it("basic timeout", () => {
             let timeoutCalled = false;

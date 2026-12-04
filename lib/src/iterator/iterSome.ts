@@ -14,7 +14,7 @@ import { IterPredicateCallbackFn } from "./types";
 
 /**
  * Tests whether at least one value in the iterator / iterable matches the predicate.
- * The value is processed like `for...of` (and {@link iterForOf}), so an iterable (including a string or an array) is
+ * The value is processed like `for...of` (and {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}), so an iterable (including a string or an array) is
  * processed using its iterator (a string by its code points, which (since 0.20.0) are also emulated on a runtime
  * without `Symbol.iterator`, eg. IE) and an iterator which is not iterable is used as-is. Unlike `for...of` (and
  * iterForOf, which only also processes an array and a string) any other array-like which is not iterable (eg.

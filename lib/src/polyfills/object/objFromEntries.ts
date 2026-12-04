@@ -28,7 +28,7 @@ import { _setOwnValue } from "../../object/define";
  * `Symbol` (eg. IE, which has no iterators) an array is read by its indexes, a string by its code points (like the
  * String iterator) and (since 0.20.0) a `Map` or `Set` by its entries / values (read as its `forEach()` returns them).
  * Where there is `Symbol` (like the native function) a value which isn't iterable, eg. an array, `Map` or `Set` whose
- * own `[Symbol.iterator]` is `null` or `undefined`, throws a `TypeError` (unlike {@link iterForOf} and the iterator
+ * own `[Symbol.iterator]` is `null` or `undefined`, throws a `TypeError` (unlike {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf} and the iterator
  * helpers, which process such an array by its indexes and a `Map` or `Set` by its entries / values).
  * - A `null` or `undefined` value, a value which is not iterable or an entry which is not an object (including an
  * empty slot of a sparse array) throws a `TypeError`.

@@ -10,6 +10,7 @@ import { assert } from "@nevware21/tripwire-chai";
 import * as indexExports from "../../../../src/index";
 import * as polyfillExports from "../../../../src/polyfills";
 import { arrFlatMap, polyArrFlatMap } from "../../../../src/array/flatMap";
+import { ArrFlatMapCallbackFn } from "../../../../src/array/callbacks";
 
 describe("arrFlatMap", () => {
     it("should map and flatten one level", () => {
@@ -42,6 +43,27 @@ describe("arrFlatMap", () => {
         assert.deepEqual(result, [1, 2]);
         assert.strictEqual(contexts[0], undefined);
         assert.strictEqual(contexts[1], undefined);
+    });
+
+    it("should call callbacks with and without the index and the array", () => {
+        const values = ["a", "b"];
+
+        // Only the value
+        assert.deepEqual(arrFlatMap(values, (value) => [value, value]), ["a", "a", "b", "b"]);
+
+        // The value and the index
+        assert.deepEqual(arrFlatMap(values, (value, index) => [value, index]), ["a", 0, "b", 1]);
+
+        // The value, the index and the array
+        assert.deepEqual(arrFlatMap(values, (value, index, theArray) => [value, index, theArray.length]), ["a", 0, 2, "b", 1, 2]);
+        assert.deepEqual(arrFlatMap(values, (value: string, index: number, theArray: string[]) => [theArray[index] === value]), [true, true]);
+
+        // ArrFlatMapCallbackFn callbacks
+        const twice: ArrFlatMapCallbackFn<string> = (value) => [value, value];
+        const withIdx: ArrFlatMapCallbackFn<string> = (value, index, theArray) => [value + index + theArray.length];
+        assert.deepEqual(arrFlatMap(values, twice), ["a", "a", "b", "b"]);
+        assert.deepEqual(arrFlatMap(values, withIdx), ["a02", "b12"]);
+        assert.deepEqual(withIdx("c", 5, values), ["c52"]);
     });
 });
 
@@ -232,6 +254,23 @@ describe("polyArrFlatMap", () => {
         assert.throws(() => polyArrFlatMap(null as any, () => []), TypeError);
         assert.throws(() => polyArrFlatMap(undefined as any, () => []), TypeError);
         assert.throws(() => polyArrFlatMap([1, 2, 3], null as any), TypeError);
+    });
+
+    it("should call callbacks with and without the index and the array", () => {
+        const values = ["a", "b"];
+
+        // Only the value
+        assert.deepEqual(polyArrFlatMap(values, (value) => [value, value]), ["a", "a", "b", "b"]);
+
+        // The value and the index
+        assert.deepEqual(polyArrFlatMap(values, (value, index) => [value, index]), ["a", 0, "b", 1]);
+
+        // The value, the index and the array
+        assert.deepEqual(polyArrFlatMap(values, (value, index, theArray) => [value, index, theArray.length]), ["a", 0, 2, "b", 1, 2]);
+        polyArrFlatMap(values, (value, index, theArray) => {
+            assert.strictEqual(theArray, values, "The array is passed to the callback");
+            return [value];
+        });
     });
 });
 

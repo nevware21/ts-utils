@@ -106,6 +106,27 @@ describe("interval tests", () => {
         assert.equal(theInterval.enabled, true, "Check that the handler is running");
     });
 
+    it("an interval without a delay", () => {
+        let intervalCalled = 0;
+        let theInterval = scheduleInterval(() => {
+            intervalCalled++;
+        });
+
+        assert.equal(theInterval.enabled, true, "Check that the handler is running");
+        assert.equal(intervalCalled, 0, "Interval should not have been called yet");
+        clock.next();
+        assert.equal(intervalCalled, 1, "Interval should have been called once");
+        clock.next();
+        assert.equal(intervalCalled, 2, "Interval should have been called twice");
+
+        theInterval.refresh();
+        clock.next();
+        assert.equal(intervalCalled, 3, "refresh() also has no delay");
+
+        theInterval.cancel();
+        assert.equal(theInterval.enabled, false, "Check that the handler is stopped");
+    });
+
     describe("pass extra arguments", () => {
         it("basic Interval", () => {
             let intervalCalled = 0;
