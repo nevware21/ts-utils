@@ -20,6 +20,7 @@
 - `arrFilter`, `arrFind` and `arrFindLast` return the narrowed type for a type guard callback, eg. `arrFilter(values, (v): v is string => v !== null)` is a `string[]` (it was `T[] | E[]`), and the element type for any other callback. Code which assigns an unfiltered array back to the result's variable, or whose result for an `any` array was typed by the variable it is assigned to, may now need a type
 - `arrReduce` has the same signatures as the native `reduce()`, so the accumulator has the type of the initial value, eg. `arrReduce(rows, (sum, row) => sum + row.amount, 0)` is a `number` (it was a compile error). The earlier signature is the last one, but a callback without an initial value which returns another type than the elements, eg. `arrReduce(values, (p, c) => 1)`, now needs both type arguments
 - `arrReverse` returns the type of the array, eg. a `string[]` (it was a `WritableArrayLike<T>`)
+- `objFreeze` returns a `Readonly<T>`, like the native `Object.freeze()` (it returned `T`), so writing a property of the frozen object is a compile error, eg. `objFreeze({ retries: 3 }).retries = 4`. A function and an array (or tuple) keep their own type (the native function returns a `readonly` array), so a frozen array can still be passed where an array is expected. This can cause new compile errors where the result is stored as a class with private members, as a union of an array and an object, or (before TypeScript v4.3) as a type with a well-known symbol member, eg. a `Map`, `Set`, `Date`, `RegExp` or `Promise`: use the value which was passed instead, as it is the same object
 - `arrFlatten` returns the type of the flattened elements, with the new `ArrFlatten` type (like the native `FlatArray`), eg. flattening a `Line[][]` returns a `Line[]` (it was an `any[]`). An `any` or `null` value and passing the element type, eg. `arrFlatten<string>(...)`, still return an `any[]`, and a depth which isn't a number literal (eg. `Infinity`) gives the union of every level
 
 ### Repository Improvements
@@ -27,7 +28,7 @@
 - The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type, and points to `isStrictUndefined` and `isStrictNullOrUndefined` (the `isUndefined` text had this backwards, and the `isNullOrUndefined` `@returns` didn't include the string), and the README compares the four helpers
 - The README describes how to select the ES2015 build with Vite, webpack, esbuild and Rollup
 - The usage guide's type checking example no longer imports `isNull`, which doesn't exist
-- The check of the exported types with each TypeScript version also checks the callback, narrowing and optional argument types above, and the array result types
+- The check of the exported types with each TypeScript version also checks the callback, narrowing and optional argument types above, the array result types and the `objFreeze` result type
 
 # v0.20.1 Dec 2nd, 2026
 

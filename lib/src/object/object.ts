@@ -174,12 +174,40 @@ export function objDeepFreeze<T>(value: T): T {
  * to or removed from the array.
  *
  * `objFreeze()` returns the same object that was passed into the function. It does not create a frozen copy.
+ *
+ * Like the native `Object.freeze()`, the result has the type `Readonly<T>`, so assigning a property of the frozen
+ * object is a compile error, eg. `objFreeze({ retries: 3 }).retries = 4`. There are three signatures:
+ * - A function is returned as its own type.
+ * - An array (or tuple) is also returned as its own type, unlike the native function which returns a `readonly`
+ * array, so a frozen array can still be passed where an array is expected, but TypeScript doesn't report a change
+ * to its elements, eg. `push()` (which throws a `TypeError`).
+ * - Any other value is returned as a `Readonly<T>`, which only makes its own properties read-only, as the
+ * properties of a nested object can still be changed (unless it is also frozen, see
+ * {@link objDeepFreeze}).
+ *
+ * `Readonly<T>` doesn't have the private members of a class, so a frozen instance of a class with private members
+ * isn't assignable to the class type. Before TypeScript v4.3 it also doesn't have the members whose key is a
+ * well-known symbol, eg. a frozen `Map`, `Set`, `Date` or `Promise` isn't assignable to its type. As the same
+ * object is returned, use the value which was passed instead, eg. `objFreeze(value); return value;`.
  * @function
  * @group Object
+ * @typeParam T - The type of the value to freeze
  * @param value - The object to freeze.
- * @returns The object that was passed to the function.
+ * @returns The object that was passed to the function, as a `Readonly<T>` (or as its own type for a function or an
+ * array).
+ * @example
+ * ```ts
+ * const settings = objFreeze({ retries: 3 });
+ * settings.retries = 4;              // Compile error, and a TypeError at runtime in strict mode
+ *
+ * const names: string[] = objFreeze(["a", "b"]);   // Still a string[]
+ * ```
  */
-export const objFreeze: <T>(value: T) => T = (/*#__PURE__*/_pureAssign(_objFreeze, _doNothing));
+export const objFreeze: {
+    <T extends Function>(value: T): T;
+    <T extends any[]>(value: T): T;
+    <T>(value: T): Readonly<T>;
+} = (/*#__PURE__*/_pureAssign(_objFreeze, _doNothing) as any);
 
 /**
  * The `objSeal()` method seals an object, preventing new properties from being added to it and marking all
