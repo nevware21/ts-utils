@@ -46,7 +46,7 @@ The library provides numerous type checking functions to safely verify types in 
 ```typescript
 import { 
   isArray, isString, isObject, isFunction, isNumber, isBoolean, 
-  isDefined, isUndefined, isNull, isNullOrUndefined, isTruthy 
+  isDefined, isUndefined, isNullOrUndefined, isTruthy
 } from "@nevware21/ts-utils";
 
 // Basic type checks

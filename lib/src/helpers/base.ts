@@ -103,8 +103,9 @@ export function isTypeof(value: any, theType: string): boolean {
 }
 
 /**
- * Checks if the provided value is undefined or contains the string value "undefined",
- * if you want to consider the string value as undefined see {@link isStrictUndefined}
+ * Checks if the provided value is undefined or is the string value `"undefined"`. The string counts as undefined, so
+ * this does not narrow the type of the value. If you don't want the string to count (like `value === undefined`), use
+ * {@link isStrictUndefined}, which does narrow the type.
  * @group Type Identity
  * @group Value Check
  * @param value - The value to check
@@ -183,11 +184,13 @@ export function isStrictUndefined(arg: any): arg is undefined {
 }
 
 /**
- * Checks if the provided value is null, undefined or contains the string value of "undefined".
+ * Checks if the provided value is null, undefined or is the string value `"undefined"`. The string counts as undefined,
+ * so this does not narrow the type of the value. If you don't want the string to count (like `value == null`), use
+ * {@link isStrictNullOrUndefined}, which does narrow the type.
  * @group Type Identity
  * @group Value Check
  * @param value - The value to check
- * @returns `true` if the value is `null` or `undefined`
+ * @returns `true` if the value is `null`, `undefined` or the string `"undefined"`, otherwise `false`
  * @example
  * ```ts
  * isNullOrUndefined(null);         // true

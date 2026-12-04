@@ -6,6 +6,12 @@
 
 ### Bug Fixes
 
+### Repository Improvements
+
+- The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type, and points to `isStrictUndefined` and `isStrictNullOrUndefined` (the `isUndefined` text had this backwards, and the `isNullOrUndefined` `@returns` didn't include the string), and the README compares the four helpers
+- The README describes how to select the ES2015 build with Vite, webpack, esbuild and Rollup
+- The usage guide's type checking example no longer imports `isNull`, which doesn't exist
+
 # v0.20.1 Dec 2nd, 2026
 
 ## Upgrading from v0.16.0

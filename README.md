@@ -224,6 +224,17 @@ function processValue(value: any) {
 }
 ```
 
+#### Checking for `undefined` and `null`
+
+`isUndefined` and `isNullOrUndefined` also return `true` for the string `"undefined"`. To replace `=== undefined` or `== null`, use the `isStrict...` helpers:
+
+| Helper | `undefined` | `null` | `"undefined"` | Narrows the type | Use in place of |
+|--------|-------------|--------|---------------|------------------|-----------------|
+| `isUndefined` | `true` | `false` | `true` | No | |
+| `isStrictUndefined` | `true` | `false` | `false` | Yes | `value === undefined` |
+| `isNullOrUndefined` | `true` | `true` | `true` | No | |
+| `isStrictNullOrUndefined` | `true` | `true` | `false` | Yes | `value == null` |
+
 ### 4. Modern ECMAScript Features
 
 Support for newer ECMAScript features with backward compatibility:
@@ -276,6 +287,22 @@ The library supports multiple module formats to accommodate different project se
 - ES Modules (ESM)
 - CommonJS (CJS)
 - Universal Module Definition (UMD)
+
+### Using the ES2015 Build
+
+The package includes an ES5 build and an ES2015 build. Bundlers use the ES5 build by default. If you don't need to support ES5 runtimes (eg. IE), you can select the slightly smaller ES2015 build by adding `esnext` to the start of your bundler's main fields:
+
+| Bundler | Option |
+|---------|--------|
+| Vite | `resolve: { mainFields: ["esnext", "browser", "module", "jsnext:main", "jsnext"] }` |
+| webpack | `resolve: { mainFields: ["esnext", "browser", "module", "main"] }` |
+| esbuild | `mainFields: ["esnext", "browser", "module", "main"]` |
+| Rollup | `nodeResolve({ mainFields: ["esnext", "module", "main"] })` (with `@rollup/plugin-node-resolve`) |
+
+> Notes:
+> - This changes every package in your bundle that has an `esnext` field, and other packages may use newer syntax than ES2015, so check that your target runtimes support the result.
+> - For Vite this only changes the browser build, a server (SSR) build still uses the ES5 build.
+> - These options are for browser bundles. They were checked with Vite 8, webpack 5, esbuild 0.28 and Rollup 4.
 
 ## Language Support
 
