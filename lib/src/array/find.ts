@@ -37,12 +37,19 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * - If an existing, yet-unvisited element of the array is changed by callbackFn, its value passed to the
  * `callbackFn` will be the value at the time that element gets visited. Deleted elements are visited as if they
  * were undefined.
+ *
+ * Like the native function, a type guard `callbackFn` narrows the type of the result. There are three signatures:
+ * - A type guard `callbackFn`, eg. `(value): value is string => value !== null` (or one whose type guard TypeScript
+ * v5.5+ infers, eg. `(value) => value !== null`), returns the narrowed type `E` or `undefined`.
+ * - Any other `callbackFn` returns the element type `T` or `undefined`.
+ * - The signature of earlier versions, so code which passes both type arguments, eg. `arrFind<string, string>(...)`,
+ * still compiles.
  * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the base type of array elements
- * @typeParam E - Identifies a more specific instance of the base array type
+ * @typeParam E - The type which a type guard `callbackFn` narrows the elements to
  * @param theArray - The array or array like object of elements to be searched.
  * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn} or
  * {@link ArrPredicateCallbackFn2}. The predicate function is called for each element in theArray until
@@ -84,7 +91,11 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * console.log(arrFind({ length: 4, 0: 4, 1: 5, 2: 8, 3: 12 }, isPrime)); // 5
  * ```
  */
-export const arrFind =  (/*#__PURE__*/_unwrapFunctionWithPoly("find", ArrProto, polyArrFind) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => T | E | undefined);
+export const arrFind: {
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
+    <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
+} = (/*#__PURE__*/_unwrapFunctionWithPoly("find", ArrProto, polyArrFind) as any);
 
 /**
  * The arrFindIndex() method returns the index of the first element in an array that satisfies the provided testing
@@ -178,12 +189,19 @@ export const arrFindIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findIndex", A
  * - Changes to already-visited indexes do not cause callbackFn to be invoked on them again.
  * - If an existing, yet-unvisited element of the array is changed by `callbackFn`, its value passed to the `callbackFn`
  * will be the value at the time that element gets visited. Deleted elements are visited as if they were undefined.
+ *
+ * Like the native function, a type guard `callbackFn` narrows the type of the result. There are three signatures:
+ * - A type guard `callbackFn`, eg. `(value): value is string => value !== null` (or one whose type guard TypeScript
+ * v5.5+ infers, eg. `(value) => value !== null`), returns the narrowed type `E` or `undefined`.
+ * - Any other `callbackFn` returns the element type `T` or `undefined`.
+ * - The signature of earlier versions, so code which passes both type arguments, eg. `arrFindLast<string, string>(...)`,
+ * still compiles.
  * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the base type of array elements
- * @typeParam E - Identifies a more specific instance of the base array type
+ * @typeParam E - The type which a type guard `callbackFn` narrows the elements to
  * @param theArray - The array or array like object of elements to be searched.
  * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn} or
  * {@link ArrPredicateCallbackFn2}. The predicate function is called for each element in theArray until
@@ -225,7 +243,11 @@ export const arrFindIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findIndex", A
  * console.log(arrFindLast({ length: 4, 0: 4, 1: 5, 2: 7, 3: 12 }, isPrime)); // 7
  * ```
  */
-export const arrFindLast = (/*#__PURE__*/_unwrapFunctionWithPoly("findLast", ArrProto as any, polyArrFindLast) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => T | E | undefined);
+export const arrFindLast: {
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
+    <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
+} = (/*#__PURE__*/_unwrapFunctionWithPoly("findLast", ArrProto as any, polyArrFindLast) as any);
 
 /**
  * The arrFindLastIndex() method iterates the array in reverse order and returns the index of the first element that

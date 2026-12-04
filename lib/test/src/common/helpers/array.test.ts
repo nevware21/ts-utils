@@ -22,7 +22,7 @@ import { arrIndexOf, arrLastIndexOf } from "../../../../src/array/indexOf";
 import { arrEvery, arrFilter } from "../../../../src/array/every";
 import { arrMap } from "../../../../src/array/map";
 import { ArrFromMapFn, ArrMapCallbackFn } from "../../../../src/array/callbacks";
-import { arrReduce } from "../../../../src/array/reduce";
+import { arrReduce, ArrReduceCallbackFn } from "../../../../src/array/reduce";
 import { arrSlice } from "../../../../src/array/slice";
 import { arrUnique } from "../../../../src/array/unique";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
@@ -760,6 +760,27 @@ describe("array helpers", () => {
             }, getMax), 50);
         });
 
+
+        it("returns the type of the initial value, like the native reduce()", () => {
+            const rows = [{ amount: 1 }, { amount: 2 }, { amount: 3 }];
+            const total: number = arrReduce(rows, (sum, row) => sum + row.amount, 0);
+            assert.equal(total, 6, "A number from an initial value of 0");
+
+            const joined: string = arrReduce(["a", "b", "c"], (prev, value) => prev + value);
+            assert.equal(joined, "abc", "The type of the elements without an initial value");
+
+            const longest: string = arrReduce(["ab", "abc", "a"], (prev, value) => value.length > prev.length ? value : prev, "");
+            assert.equal(longest, "abc", "The type of the elements with an initial value of the same type");
+        });
+
+        it("accepts the signature of earlier versions", () => {
+            const lastLength: number = arrReduce<string, number>(["ab", "c"], (prev, value) => value.length);
+            assert.equal(lastLength, 1, "Both type arguments without an initial value");
+
+            const reducer: ArrReduceCallbackFn<string, string> = (prev, value) => prev + value;
+            const initialValue: string | undefined = "x";
+            assert.equal(arrReduce(["a", "b"], reducer, initialValue), "xab", "An optional initial value");
+        });
     });
 
     describe("arrMap", () => {
@@ -1038,6 +1059,18 @@ describe("array helpers", () => {
 
             assert.deepEqual(arrFilter(arrayLike, isPrime), [2, 3, 5, 7, 11, 13]);
         });
+
+        it("narrows the type of the result with a type guard callback", () => {
+            const values: Array<string | null> = ["a", null, "b"];
+            const names: string[] = arrFilter(values, (value): value is string => value !== null);
+            assert.deepEqual(names, ["a", "b"], "A type guard callback");
+
+            const others: Array<string | null> = arrFilter(values, (value) => value !== "b");
+            assert.deepEqual(others, ["a", null], "Any other callback");
+
+            const explicit: string[] = arrFilter<string, string>(["a", "", "b"], (value) => !!value);
+            assert.deepEqual(explicit, ["a", "b"], "The signature of earlier versions, with both type arguments");
+        });
     });
 
     describe("arrFind", () => {
@@ -1080,6 +1113,18 @@ describe("array helpers", () => {
             };
 
             assert.equal(arrFind(arrayLike, (x) => !Number.isInteger(x)), 7.3);
+        });
+
+        it("narrows the type of the result with a type guard callback, and returns undefined when nothing matches", () => {
+            const values: Array<string | number> = [1, "a", 2, "b"];
+            const first: string | undefined = arrFind(values, (value): value is string => typeof value === "string");
+            assert.equal(first, "a", "A type guard callback");
+
+            const missing: string | number | undefined = arrFind(values, (value) => value === 3);
+            assert.isUndefined(missing, "Nothing matches");
+
+            const explicit: string | undefined = arrFind<string, string>(["", "a"], (value) => !!value);
+            assert.equal(explicit, "a", "The signature of earlier versions, with both type arguments");
         });
     });
 
@@ -1177,6 +1222,18 @@ describe("array helpers", () => {
             };
 
             assert.equal(arrFindLast(arrayLike, (x) => !Number.isInteger(x)), 7.3);
+        });
+
+        it("narrows the type of the result with a type guard callback, and returns undefined when nothing matches", () => {
+            const values: Array<string | number> = [1, "a", 2, "b"];
+            const last: string | undefined = arrFindLast(values, (value): value is string => typeof value === "string");
+            assert.equal(last, "b", "A type guard callback");
+
+            const missing: string | number | undefined = arrFindLast(values, (value) => value === 3);
+            assert.isUndefined(missing, "Nothing matches");
+
+            const explicit: string | undefined = arrFindLast<string, string>(["a", ""], (value) => !!value);
+            assert.equal(explicit, "a", "The signature of earlier versions, with both type arguments");
         });
     });
 
@@ -1501,6 +1558,24 @@ describe("array helpers", () => {
 
         it("handles array-like objects", () => {
             assert.deepEqual(arrFlatten({ length: 2, 0: 1, 1: [2, 3] }), [1, 2, 3]);
+        });
+
+        it("returns the type of the flattened elements", () => {
+            const lists: Array<Array<{ amount: number }>> = [[{ amount: 1 }], [{ amount: 2 }]];
+            const lines: Array<{ amount: number }> = arrFlatten(lists);
+            assert.equal(lines[0].amount + lines[1].amount, 3, "The element type of the nested arrays");
+
+            const deep: number[] = arrFlatten([[[1]], [[2, 3]]] as number[][][], 2);
+            assert.deepEqual(deep, [1, 2, 3], "A depth of 2");
+
+            const oneLevel: number[][] = arrFlatten([[[1]], [[2, 3]]] as number[][][]);
+            assert.deepEqual(oneLevel, [[1], [2, 3]], "The default depth of 1");
+
+            const noLevel: number[][] = arrFlatten([[1], [2]] as number[][], 0);
+            assert.deepEqual(noLevel, [[1], [2]], "A depth of 0");
+
+            const explicit: string[] = arrFlatten<string>([["a"], ["b"]]);
+            assert.deepEqual(explicit, ["a", "b"], "The signature of earlier versions, with the element type");
         });
     });
 

@@ -14,9 +14,13 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * The arrReverse() method reverses an array in place and returns the reference to the same array.
  * The first array element becomes the last, and the last array element becomes the first.
  * If you want to reverse an array without modifying the original, use arrSlice() first.
+ *
+ * As the same array is returned, the result has the type of the array, eg. a `string[]` is returned as a `string[]`.
+ * The second signature is the signature of earlier versions, so `arrReverse<string>(values)` still compiles.
  * @function
  * @since 0.14.0
  * @group Array
+ * @typeParam A - The type of the array, which is the type of the result
  * @param theArray - The array to reverse
  * @returns The reversed array (same reference as input)
  * @example
@@ -35,4 +39,7 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * // original: [1, 2, 3], reversed: [3, 2, 1]
  * ```
  */
-export const arrReverse: <T>(theArray: WritableArrayLike<T>) => WritableArrayLike<T> = (/*#__PURE__*/_unwrapFunction("reverse", ArrProto));
+export const arrReverse: {
+    <A extends WritableArrayLike<any>>(theArray: A): A;
+    <T>(theArray: WritableArrayLike<T>): WritableArrayLike<T>;
+} = (/*#__PURE__*/_unwrapFunction("reverse", ArrProto) as any);

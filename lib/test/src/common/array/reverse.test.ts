@@ -73,4 +73,17 @@ describe("arrReverse", () => {
         
         assert.deepEqual(arr1, arr2);
     });
+
+    it("returns the array as its own type", () => {
+        const values: string[] = ["a", "b", "c"];
+        const reversed: string[] = arrReverse(values);
+        assert.strictEqual(reversed, values, "The same array is returned");
+        assert.equal(arrReverse(["x", "y"]).join(","), "y,x", "The result is an array");
+
+        const arrayLike = { length: 2, 0: "a", 1: "b" };
+        assert.equal(arrReverse(arrayLike)[0], "b", "An array like object");
+
+        const explicit = arrReverse<string>(["a", "b"]);
+        assert.equal(explicit[0], "b", "The signature of earlier versions, with the element type");
+    });
 });

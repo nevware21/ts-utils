@@ -10,7 +10,8 @@ import { ArrProto } from "../internal/constants";
 import { _unwrapFunction } from "../internal/unwrapFunction";
 
 /**
- * The `reducer` function called for {@link arrReduce}.
+ * The `reducer` function called for {@link arrReduce}, by the signature of earlier versions (its last signature), whose
+ * `previousValue` is either type. The other signatures use the native function's callback types.
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the type of array elements
@@ -33,10 +34,17 @@ export type ArrReduceCallbackFn<T, R = T> = (previousValue: T | R, currentValue:
  * The first time that the callback is run there is no "return value of the previous calculation". If supplied,
  * an initial value may be used in its place. Otherwise the array element at index 0 is used as the initial
  * value and iteration starts from the next element (index 1 instead of index 0).
+ *
+ * Like the native function, the type of the accumulator (the `previousValue`) and the result is the type of the
+ * elements when there is no initial value (or the initial value has the same type), otherwise it is the type of the
+ * initial value, eg. `arrReduce(rows, (sum, row) => sum + row.amount, 0)` is a `number`. The last signature is the
+ * signature of earlier versions, so code which passes both type arguments without an initial value, eg.
+ * `arrReduce<string, number>(values, callbackfn)`, or an optional initial value, still compiles.
  * @function
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the type of array elements
+ * @typeParam U - The type of the initial value, which is the type of the accumulator and the result
  * @param theArray - The array or array like object of elements to be searched.
  * @param callbackfn - A function that accepts up to four arguments. The reduce method calls the callbackfn function one time for each element in the array.
  * @param initialValue - If initialValue is specified, it is used as the initial value to start the accumulation. The first call to the callbackfn function provides this value as an argument instead of an array value.
@@ -70,4 +78,9 @@ export type ArrReduceCallbackFn<T, R = T> = (previousValue: T | R, currentValue:
  * arrReduce({ length: 0 }, getMax, 1);  // 1
   * ```
  */
-export const arrReduce: <T, R = T>(theArray: ArrayLike<T>, callbackfn: ArrReduceCallbackFn<T, R>, initialValue?: T | R) => R = (/*#__PURE__*/_unwrapFunction("reduce", ArrProto));
+export const arrReduce: {
+    <T>(theArray: ArrayLike<T>, callbackfn: (previousValue: T, currentValue: T, currentIndex: number, array: T[]) => T): T;
+    <T>(theArray: ArrayLike<T>, callbackfn: (previousValue: T, currentValue: T, currentIndex: number, array: T[]) => T, initialValue: T): T;
+    <T, U>(theArray: ArrayLike<T>, callbackfn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U, initialValue: U): U;
+    <T, R = T>(theArray: ArrayLike<T>, callbackfn: ArrReduceCallbackFn<T, R>, initialValue?: T | R): R;
+} = (/*#__PURE__*/_unwrapFunction("reduce", ArrProto) as any);

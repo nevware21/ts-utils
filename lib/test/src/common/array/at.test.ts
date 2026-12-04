@@ -47,6 +47,14 @@ describe("arrAt", () => {
         assert.equal(arrAt("hello", 0), "h");
         assert.equal(arrAt("hello", -1), "o");
     });
+
+    it("returns undefined, which its type includes, for an index which is out of range", () => {
+        const values = ["a", "b"];
+        const last: string | undefined = arrAt(values, -1);
+        const missing: string | undefined = arrAt(values, 5);
+        assert.equal(last, "b");
+        assert.isUndefined(missing);
+    });
 });
 
 describe("polyArrAt", () => {

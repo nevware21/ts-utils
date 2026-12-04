@@ -77,12 +77,19 @@ export const arrEvery: <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrP
  * - Changes to already-visited indexes do not cause callbackFn to be invoked on them again.
  * - If an existing, yet-unvisited element of the array is changed by callbackFn, its value passed to the `callbackFn`
  * will be the value at the time that element gets visited. Deleted elements are not visited.
+ *
+ * Like the native function, a type guard `callbackFn` narrows the type of the result. There are three signatures:
+ * - A type guard `callbackFn`, eg. `(value): value is string => value !== null` (or one whose type guard TypeScript
+ * v5.5+ infers, eg. `(value) => value !== null`), returns an array of the narrowed type `E`.
+ * - Any other `callbackFn` returns an array of the element type `T`.
+ * - The signature of earlier versions, so code which passes both type arguments, eg. `arrFilter<string, string>(...)`,
+ * still compiles.
  * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the base type of the elements.
- * @typeParam E - Identifies a more specific instance of the base array type.
+ * @typeParam E - The type which a type guard `callbackFn` narrows the elements to.
  * @param theArray - The array or array like object of elements to be searched.
  * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn} or
  * {@link ArrPredicateCallbackFn2}. The predicate function is called for each element in theArray (like the native
@@ -118,4 +125,8 @@ export const arrEvery: <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrP
  * console.log(arrFilter(array, isPrime)); // [2, 3, 5, 7, 11, 13]
  * ```
  */
-export const arrFilter: <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => T[] | E[] = (/*#__PURE__*/_unwrapFunction("filter", ArrProto) as any);
+export const arrFilter: {
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E[];
+    <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T[];
+    <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T[] | E[];
+} = (/*#__PURE__*/_unwrapFunction("filter", ArrProto) as any);
