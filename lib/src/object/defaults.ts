@@ -16,7 +16,7 @@ import { LENGTH } from "../internal/constants";
  * returns truthy for that key/value pair.  All other own properties on `target` are left
  * unchanged.
  *
- * Security behavior: this helper iterates source keys via {@link forEachOwnKeySafe}, so unsafe
+ * Security behavior: this helper iterates source keys via {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe}, so unsafe
  * keys (`__proto__`, `constructor`, `prototype`) are ignored even if the predicate returns true.
  * It also skips all writes when `target` is a guarded built-in prototype object per
  * {@link isUnsafeTarget}.

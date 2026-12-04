@@ -52,6 +52,14 @@ describe("string helpers", () => {
         _checkSlice("abcdefg", -100, -5);
     });
 
+    it("strSlice without a begin index", () => {
+        assert.equal(strSlice(""), "");
+        assert.equal(strSlice("abcdefg"), "abcdefg");
+        assert.equal(strSlice("abcdefg", undefined), "abcdefg");
+        assert.equal(strSlice("abcdefg", undefined, 3), "abc");
+        assert.equal(strSlice("abcdefg", undefined, -3), "abcd");
+    });
+
     function _checkSlice(value: any, beginIndex: number, endIndex?: number) {
         let trimResult: any;
         let nativeResult: any;

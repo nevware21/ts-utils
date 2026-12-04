@@ -12,6 +12,7 @@ import { arrForEach } from "../../../../src/array/forEach";
 import { dumpObj } from "../../../../src/helpers/diagnostics";
 import { objExtend } from "../../../../src/helpers/extend";
 import { objDeepCopy } from "../../../../src/object/copy";
+import { STOP_ITERATION } from "../../../../src/helpers/stop_iteration";
 
 describe("object for_each_key tests", () => {
     describe("objForEachKey", () => {
@@ -253,6 +254,61 @@ describe("object for_each_key tests", () => {
                 });
             }, "callback failed");
         });
+
+        it("stops when the callback returns STOP_ITERATION or -1", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: string[] = [];
+            objForEachKey(obj, (key) => {
+                visited.push(key);
+                if (key === "b") {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            objForEachKey(obj, (key) => {
+                visited.push(key);
+                return key === "a" ? -1 : undefined;
+            });
+
+            assert.deepEqual(visited, ["a"], "-1 stops the iteration");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: string[] = [];
+            objForEachKey(obj, (key) => {
+                visited.push(key);
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning nothing");
+
+            const byKey = new Map<string, number>();
+            objForEachKey(obj, (key, value) => byKey.set(key, value));
+            assert.equal(byKey.size, 3, "Returning a Map");
+
+            visited = [];
+            objForEachKey(obj, (key) => visited.push(key) > 1);
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a boolean");
+
+            visited = [];
+            objForEachKey(obj, (key) => {
+                visited.push(key);
+                return -2;
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning -2");
+
+            visited = [];
+            objForEachKey(obj, (key) => {
+                visited.push(key);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning the string \"-1\"");
+        });
     });
 
     describe("objForEachKeySafe", () => {
@@ -486,6 +542,61 @@ describe("object for_each_key tests", () => {
             assert.deepEqual(Object.keys(visited).sort(), ["a", "c"], "Should visit the other keys and skip the throwing getter");
             assert.isFalse("b" in visited, "Should skip the key of the throwing getter");
             assert.equal(visited["c"], 3, "Should pass the value for c");
+        });
+
+        it("stops when the callback returns STOP_ITERATION or -1", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: string[] = [];
+            objForEachKeySafe(obj, (key) => {
+                visited.push(key);
+                if (key === "b") {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            objForEachKeySafe(obj, (key) => {
+                visited.push(key);
+                return key === "a" ? -1 : undefined;
+            });
+
+            assert.deepEqual(visited, ["a"], "-1 stops the iteration");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            const obj = { a: 1, b: 2, c: 3 };
+            let visited: string[] = [];
+            objForEachKeySafe(obj, (key) => {
+                visited.push(key);
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning nothing");
+
+            const byKey = new Map<string, number>();
+            objForEachKeySafe(obj, (key, value) => byKey.set(key, value));
+            assert.equal(byKey.size, 3, "Returning a Map");
+
+            visited = [];
+            objForEachKeySafe(obj, (key) => visited.push(key) > 1);
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a boolean");
+
+            visited = [];
+            objForEachKeySafe(obj, (key) => {
+                visited.push(key);
+                return -2;
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning -2");
+
+            visited = [];
+            objForEachKeySafe(obj, (key) => {
+                visited.push(key);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning the string \"-1\"");
         });
     });
 });

@@ -13,16 +13,18 @@ import { _objGetOwnPropertySymbols } from "../internal/own_props";
 import { isUnsafePropKey } from "./isUnsafePropKey";
 import { _objPropertyIsEnumerable } from "./property_is_enumerable";
 import { fnCall } from "../funcs/funcs";
+import { STOP_ITERATION } from "../helpers/stop_iteration";
 
 /**
  * Calls the provided `callbackFn` once for each own enumerable key (string and symbol) in the
- * supplied value. The callback can stop iteration early by returning `-1`.
+ * supplied value. The callback can stop iteration early by returning {@link STOP_ITERATION} (-1), any other returned value
+ * is ignored.
  *
  * This helper works with plain objects, arrays, and functions while safely ignoring
  * `null` and `undefined` values.
  *
- * **Note:** Unlike {@link objForEachKey}, this helper also iterates enumerable symbol keys via
- * `Object.getOwnPropertySymbols`. Use {@link forEachOwnKeySafe} when iterating untrusted input
+ * **Note:** Unlike {@link https://nevware21.github.io/ts-utils/typedoc/functions/objForEachKey.html | objForEachKey}, this helper also iterates enumerable symbol keys via
+ * `Object.getOwnPropertySymbols`. Use {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe} when iterating untrusted input
  * to filter out unsafe keys like `__proto__`, `constructor`, and `prototype`.
  *
  * If reading a property value throws (for example a getter that throws an exception), the exception is caught and
@@ -50,12 +52,12 @@ import { fnCall } from "../funcs/funcs";
  * ```
  * @example
  * ```ts
- * // Stop iteration early by returning -1
+ * // Stop iteration early by returning STOP_ITERATION (or -1)
  * const obj = { a: 1, b: 2, c: 3 };
  * forEachOwnKey(obj, (key) => {
  *     console.log(key);    // "a", "b"
  *     if (key === "b") {
- *         return -1;       // stops here
+ *         return STOP_ITERATION;  // stops here
  *     }
  * });
  * ```
@@ -69,11 +71,31 @@ import { fnCall } from "../funcs/funcs";
  * }, ctx);
  * ```
  */
+export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void | typeof STOP_ITERATION, thisArg?: any): void;
+
+/**
+ * Calls the provided `callbackFn` once for each own enumerable key (string and symbol) in the supplied value, this signature
+ * is for a callback which returns another value, which is ignored unless it is {@link STOP_ITERATION} (-1).
+ * @since 0.14.0
+ * @group Object
+ * @typeParam T - The source type.
+ * @param theObject - The object-like value to iterate.
+ * @param callbackfn - Invoked for each own enumerable key, its returned value is ignored unless it is {@link STOP_ITERATION} (-1),
+ * which stops the iteration.
+ * @param thisArg - [Optional] The `this` context for the callback. If omitted, `null`, or
+ * `undefined`, the iterated object is used as `this`.
+ * @example
+ * ```ts
+ * const values = new Map<PropertyKey, number>();
+ * forEachOwnKey({ a: 1, b: 2 }, (key, value) => values.set(key, value));
+ * ```
+ */
+export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void, thisArg?: any): void;
 export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void | number, thisArg?: any): void {
     if (!isStrictNullOrUndefined(theObject)) {
         // Resolve the `this` value once, reusing the thisArg variable to keep the minified output small
         thisArg = isStrictNullOrUndefined(thisArg) ? theObject : thisArg;
-        if (_objForEachKey(theObject, callbackfn, thisArg) !== -1) {
+        if (_objForEachKey(theObject, callbackfn, thisArg) !== STOP_ITERATION) {
             arrForEach(_objGetOwnPropertySymbols(theObject), (key) => {
                 if (_objPropertyIsEnumerable(theObject, key)) {
                     let value: any;
@@ -84,7 +106,7 @@ export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, va
                         return;
                     }
 
-                    // arrForEach stops when -1 is returned
+                    // arrForEach stops when STOP_ITERATION (-1) is returned
                     return fnCall(callbackfn, thisArg, key, value);
                 }
             });
@@ -95,13 +117,14 @@ export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, va
 /**
  * Calls the provided `callbackFn` once for each own enumerable key (string and symbol) in the
  * supplied value, skipping keys that are considered unsafe (`__proto__`, `constructor`,
- * `prototype`). The callback can stop iteration early by returning `-1`.
+ * `prototype`). The callback can stop iteration early by returning {@link STOP_ITERATION} (-1), any other returned value is
+ * ignored.
  *
- * This helper wraps {@link forEachOwnKey} with extra key filtering for safer assignment flows.
- * Use this instead of {@link forEachOwnKey} whenever keys come from untrusted input (e.g.
+ * This helper wraps {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey} with extra key filtering for safer assignment flows.
+ * Use this instead of {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey} whenever keys come from untrusted input (e.g.
  * user-supplied objects, parsed JSON).
  *
- * As with {@link forEachOwnKey}, if reading a property value throws (for example a throwing getter)
+ * As with {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKey.html | forEachOwnKey}, if reading a property value throws (for example a throwing getter)
  * the key is skipped and the iteration continues.
  * @since 0.14.0
  * @group Object
@@ -145,16 +168,37 @@ export function forEachOwnKey<T>(theObject: T, callbackfn: (key: PropertyKey, va
  * ```
  * @example
  * ```ts
- * // Stop iteration early by returning -1
+ * // Stop iteration early by returning STOP_ITERATION (or -1)
  * const obj = { a: 1, b: 2, c: 3 };
  * forEachOwnKeySafe(obj, (key) => {
  *     console.log(key);    // "a", "b"
  *     if (key === "b") {
- *         return -1;       // stops here
+ *         return STOP_ITERATION;  // stops here
  *     }
  * });
  * ```
  */
+export function forEachOwnKeySafe<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void | typeof STOP_ITERATION, thisArg?: any): void;
+
+/**
+ * Calls the provided `callbackFn` once for each own enumerable key (string and symbol) in the supplied value, skipping keys
+ * that are considered unsafe (`__proto__`, `constructor`, `prototype`), this signature is for a callback which returns another
+ * value, which is ignored unless it is {@link STOP_ITERATION} (-1).
+ * @since 0.14.0
+ * @group Object
+ * @typeParam T - The source type.
+ * @param theObject - The object-like value to iterate.
+ * @param callbackfn - Invoked for each safe own enumerable key, its returned value is ignored unless it is {@link STOP_ITERATION} (-1),
+ * which stops the iteration.
+ * @param thisArg - [Optional] The `this` context for the callback. If omitted, `null`, or
+ * `undefined`, the iterated object is used as `this`.
+ * @example
+ * ```ts
+ * const values = new Map<PropertyKey, number>();
+ * forEachOwnKeySafe({ a: 1, b: 2 }, (key, value) => values.set(key, value));
+ * ```
+ */
+export function forEachOwnKeySafe<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void, thisArg?: any): void;
 export function forEachOwnKeySafe<T>(theObject: T, callbackfn: (key: PropertyKey, value: T[keyof T]) => void | number, thisArg?: any): void {
     // Resolve the `this` value once (not per key), passing it directly rather than via the wrapper's own `this`
     // as that would box primitive values (e.g. 0, "", false) when running in non-strict mode

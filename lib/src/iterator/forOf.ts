@@ -15,6 +15,7 @@ import { throwTypeError } from "../helpers/throw";
 import { FUNCTION, LENGTH, NULL_VALUE, OBJECT } from "../internal/constants";
 import { _objCreateNull } from "../internal/own_props";
 import { _getIterKey, _hasNativeIterator } from "./iterator";
+import { STOP_ITERATION } from "../helpers/stop_iteration";
 
 /**
  * @internal
@@ -47,7 +48,12 @@ export function _closeIter(iter: any): void {
 /**
  * Calls the provided `callbackFn` function once for each element in the iterator or iterator returned by
  * the iterable and processed in the same order as returned by the iterator. As with the `arrForEach()`
- * you CAN stop / break the iteration by returning -1 from the`callbackFn` function.
+ * you CAN stop / break the iteration by returning {@link STOP_ITERATION} (-1) from the `callbackFn` function, any other
+ * returned value is ignored.
+ *
+ * There are two signatures, both accept any callback:
+ * - The callback returns nothing or {@link STOP_ITERATION}, eg. `(item) => { if (item === "stop") { return STOP_ITERATION; } }`.
+ * - The callback returns any other value, which is ignored, eg. `(item) => map.set(item.key, item)`.
  *
  * The order of processing is not reset if you add or remove elements to the iterator, the actual behavior
  * will depend on the iterator imeplementation.
@@ -85,8 +91,12 @@ export function _closeIter(iter: any): void {
  * @since 0.4.2
  * @group Iterator
  * @typeParam T - Identifies the element type of the iterator
+ * @param iter - The iterator, or the iterable whose iterator is processed
  * @param callbackfn - A `synchronous` function that accepts up to three arguments. iterForOf calls the
- * callbackfn function one time for each element returned by the iterator.
+ * callbackfn function one time for each element returned by the iterator, with the value, the count of the values before
+ * it (from 0) and the iterator which is processed (for an iterable, the iterator returned by its `[Symbol.iterator]()`).
+ * The count and the iterator are always passed, a callback which doesn't use them may leave them out, eg.
+ * `(value) => values.push(value)`.
  * @param thisArg - An object to which the this keyword can refer in the callbackfn function. If thisArg is
  * omitted, null or undefined the iterator will be used as the this value.
  * @throws Any exception thrown while processing the iterator
@@ -100,12 +110,33 @@ export function _closeIter(iter: any): void {
  *
  * iterForOf(items, (item) => {
  *   copyItems.push(item);
- *   // May return -1 to abort the iteration
+ *   // May return STOP_ITERATION (or -1) to stop the iteration
  * });
  * // copyItems === ["value1", "value2", "value3"]
  * ```
  */
-export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value: T, count?: number, iter?: Iterator<T>) => void | number, thisArg?: any): void {
+export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value: T, count: number, iter: Iterator<T>) => void | typeof STOP_ITERATION, thisArg?: any): void;
+
+/**
+ * Calls the provided `callbackFn` function once for each element in the iterator or iterator returned by the iterable, this
+ * signature is for a callback which returns another value, which is ignored unless it is {@link STOP_ITERATION} (-1).
+ * @since 0.4.2
+ * @group Iterator
+ * @typeParam T - Identifies the element type of the iterator
+ * @param iter - The iterator, or the iterable whose iterator is processed
+ * @param callbackfn - A `synchronous` function that accepts up to three arguments, the value, the count of the values before
+ * it (from 0) and the iterator, its returned value is ignored unless it is {@link STOP_ITERATION} (-1), which stops the
+ * iteration. The count and the iterator are always passed, a callback which doesn't use them may leave them out.
+ * @param thisArg - An object to which the this keyword can refer in the callbackfn function. If thisArg is
+ * omitted, null or undefined the iterator will be used as the this value.
+ * @example
+ * ```ts
+ * const byKey = new Map<string, { key: string }>();
+ * iterForOf(new Set([{ key: "a" }, { key: "b" }]), (item) => byKey.set(item.key, item));
+ * ```
+ */
+export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value: T, count: number, iter: Iterator<T>) => void, thisArg?: any): void;
+export function iterForOf<T>(iter: Iterator<T> | Iterable<T>, callbackfn: (value: T, count: number, iter: Iterator<T>) => void | number, thisArg?: any): void {
     if (iter) {
         // Like for...of, an iterable (even when it also has a next() function) is processed using the iterator returned
         // by its [Symbol.iterator]() (which is only read once), so a TypeError is thrown when that isn't a function (only
@@ -233,7 +264,7 @@ export function _createIndexIterator<T>(values: ArrayLike<T>): Iterator<T> {
  * @internal
  * @ignore
  * Calls the callbackfn for each value of an iterator which has already been resolved (eg. by calling the
- * `[Symbol.iterator]()` function of an iterable) like for...of, see {@link iterForOf}. Unlike iterForOf the iterator is
+ * `[Symbol.iterator]()` function of an iterable) like for...of, see {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf}. Unlike iterForOf the iterator is
  * used as-is (its `[Symbol.iterator]` is not read) and it is not checked, so (like for...of) a TypeError is thrown when
  * it is not an object with a `next()` function.
  * @param iter - The iterator to process
@@ -243,7 +274,7 @@ export function _createIndexIterator<T>(values: ArrayLike<T>): Iterator<T> {
  * iterator helper's source from _asIterator), so (like the native GetIteratorDirect) it isn't read again, even when it
  * isn't a function (calling it throws a TypeError)
  */
-export function _iterForOf<T>(iter: Iterator<T>, callbackfn: (value: T, count?: number, iter?: Iterator<T>) => void | number, thisArg?: any, source?: { n: Iterator<T>["next"] }): void {
+export function _iterForOf<T>(iter: Iterator<T>, callbackfn: (value: T, count: number, iter: Iterator<T>) => void | number, thisArg?: any, source?: { n: Iterator<T>["next"] }): void {
     let count = 0;
     let iterResult: IteratorResult<T>;
     let value: T;
@@ -269,7 +300,7 @@ export function _iterForOf<T>(iter: Iterator<T>, callbackfn: (value: T, count?: 
             // The callbackfn is called with the intrinsic call (not its own, or a replaced Function.prototype.call)
             value = iterResult.value;
             closeIter = true;
-            if (fnCall(callbackfn, isStrictNullOrUndefined(thisArg) ? iter : thisArg, value, count++, iter) === -1) {
+            if (fnCall(callbackfn, isStrictNullOrUndefined(thisArg) ? iter : thisArg, value, count++, iter) === STOP_ITERATION) {
                 break;
             }
 

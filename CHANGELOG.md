@@ -4,13 +4,24 @@
 
 ### Features
 
+- `STOP_ITERATION` (-1), the value which an `arrForEach`, `iterForOf`, `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` or `forEachOwnKeySafe` callback returns to stop the iteration, eg. `return STOP_ITERATION;`
+
 ### Bug Fixes
+
+- The `arrMap`, `arrFlatMap` and `arrFrom` callback types (`ArrMapCallbackFn`, `ArrFlatMapCallbackFn` and `ArrFromMapFn`) declare the index and the array as always passed (they were optional), so a callback can use the index without a check. A callback which doesn't use them can still leave them out, but code which calls one of these types itself must now pass every argument, and the array of `ArrFlatMapCallbackFn` is a `T[]` (was `ArrayLike<T>`)
+- `iterForOf` declares the count and the iterator which it passes to the callback as always passed (they were optional), like the array callback types, so a callback can use the count without a check, eg. `(value, idx: number) => ...` compiles with `strict`. A callback which doesn't use them can still leave them out
+- `arrForEach` accepts a callback which returns any value (it only accepted no value or a number). It has a signature for a callback which returns nothing or `STOP_ITERATION` (-1), and one for a callback which returns any other value, which is ignored like the native `forEach()`. Its documentation states that returning -1 stops the iteration, unlike the native `forEach()`. TypeScript no longer reports an `async` callback as an error, and code which reads the callback type with `Parameters<typeof arrForEach>[1]` gets the second signature, whose result is `void`
+- `iterForOf`, `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` and `forEachOwnKeySafe` also accept a callback which returns any value (they only accepted no value or a number), with the same two signatures as `arrForEach`, and their documentation uses `STOP_ITERATION`. As with `arrForEach`, TypeScript no longer reports an `async` callback as an error, and `Parameters<typeof iterForOf>[1]` (etc.) gets the second signature, whose result is `void`
+- `isObject` narrows the type, eg. `unknown` to `object` and `Row | string` to `Row`, and keeps the other types (including functions) when it returns `false`. This can cause new compile errors in generic code, eg. `value[key] = newValue` where `value` is a type parameter (use a type assertion), and in code which uses a `string` or function after `isObject` returned `true` for it (which can't happen)
+- `isDefined` infers the type from the value, so `isDefined(value)` removes `undefined` from the type without having to specify it
+- The delay of `scheduleTimeout`, `scheduleTimeoutWith`, `createTimeout`, `createTimeoutWith` and `scheduleInterval`, and the begin index of `strSlice`, are declared as optional, like the native functions
 
 ### Repository Improvements
 
 - The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type, and points to `isStrictUndefined` and `isStrictNullOrUndefined` (the `isUndefined` text had this backwards, and the `isNullOrUndefined` `@returns` didn't include the string), and the README compares the four helpers
 - The README describes how to select the ES2015 build with Vite, webpack, esbuild and Rollup
 - The usage guide's type checking example no longer imports `isNull`, which doesn't exist
+- The check of the exported types with each TypeScript version also checks the callback, narrowing and optional argument types above
 
 # v0.20.1 Dec 2nd, 2026
 

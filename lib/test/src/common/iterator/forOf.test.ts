@@ -20,6 +20,7 @@ import { polyArrFrom } from "../../../../src/polyfills/array";
 import { polyObjFromEntries } from "../../../../src/polyfills/object/objFromEntries";
 import { arrAppend } from "../../../../src/array/append";
 import { readArgs } from "../../../../src/funcs/readArgs";
+import { STOP_ITERATION } from "../../../../src/helpers/stop_iteration";
 
 
 describe("create iterator helpers", () => {
@@ -580,6 +581,126 @@ describe("create iterator helpers", () => {
 
             assert.deepEqual(values, [0, 1, 2]);
             assert.equal(reads, 1, "next should only be read once");
+        });
+
+        it("stops when the callback returns STOP_ITERATION or -1, and closes the iterator", () => {
+            let visited: number[] = [];
+            iterForOf([1, 2, 3], (value) => {
+                visited.push(value);
+                if (value === 2) {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, [1, 2], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            iterForOf(createArrayIterator([1, 2, 3]), (value) => {
+                visited.push(value);
+                return value === 1 ? -1 : undefined;
+            });
+
+            assert.deepEqual(visited, [1], "-1 stops the iteration");
+
+            let nextCalls = 0;
+            let returnCalls = 0;
+            const iter: any = {
+                next: () => {
+                    nextCalls++;
+                    return { done: nextCalls > 3, value: nextCalls };
+                },
+                return: () => {
+                    returnCalls++;
+                    return { done: true };
+                }
+            };
+
+            visited = [];
+            iterForOf<number>(iter, (value) => {
+                visited.push(value);
+                if (value === 2) {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, [1, 2], "STOP_ITERATION stops the iteration of an iterator");
+            assert.equal(returnCalls, 1, "The iterator is closed");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            let visited: number[] = [];
+            iterForOf([1, 2, 3], (value) => {
+                visited.push(value);
+            });
+
+            assert.deepEqual(visited, [1, 2, 3], "Returning nothing");
+
+            const byValue = new Map<number, number>();
+            iterForOf([1, 2, 3], (value) => byValue.set(value, value));
+            assert.equal(byValue.size, 3, "Returning a Map");
+
+            visited = [];
+            iterForOf([1, 2, 3], (value) => visited.push(value) > 1);
+            assert.deepEqual(visited, [1, 2, 3], "Returning a boolean");
+
+            visited = [];
+            iterForOf([1, 2, 3], (value) => {
+                visited.push(value);
+                return -2;
+            });
+
+            assert.deepEqual(visited, [1, 2, 3], "Returning -2");
+
+            visited = [];
+            iterForOf([1, 2, 3], (value) => {
+                visited.push(value);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, [1, 2, 3], "Returning the string \"-1\"");
+        });
+
+        it("passes the count and the iterator to the callback, which may leave them out", () => {
+            const theValues = ["a", "b", "c"];
+            let idx = 0;
+            const iter: Iterator<string> = {
+                next: () => {
+                    return idx < theValues.length ? { done: false, value: theValues[idx++] } : { done: true, value: undefined as any };
+                }
+            };
+
+            const counts: number[] = [];
+            const iters: Iterator<string>[] = [];
+            iterForOf(iter, (value, count, it) => {
+                counts.push(count + 1);
+                iters.push(it);
+            });
+
+            assert.deepEqual(counts, [1, 2, 3], "The count is passed");
+            assert.equal(iters.length, 3, "The iterator is passed for each value");
+            assert.ok(iters[0] === iter && iters[1] === iter && iters[2] === iter, "The iterator which is processed is passed");
+
+            const items: string[] = [];
+            iterForOf(["a", "b"], (value) => {
+                items.push(value);
+            });
+
+            assert.deepEqual(items, ["a", "b"], "A callback without the count and the iterator");
+
+            const indexed: string[] = [];
+            iterForOf(new Set(["a", "b"]), (value, count) => {
+                indexed.push(count + ":" + value);
+            });
+
+            assert.deepEqual(indexed, ["0:a", "1:b"], "A callback with only the count");
+
+            const typed: number[] = [];
+            iterForOf(["a", "b"], (value: string, count: number, it: Iterator<string>) => {
+                typed.push(count);
+                assert.equal(typeof it.next, "function", "The iterator has a next()");
+            });
+
+            assert.deepEqual(typed, [0, 1], "A callback which declares the count and the iterator as required");
         });
     });
 });

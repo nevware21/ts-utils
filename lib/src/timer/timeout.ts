@@ -309,7 +309,7 @@ export function setGlobalTimeoutOverrides(overrideFn?: TimeoutOverrideFn | Timeo
  * theTimeout.refresh();
  * ```
  */
-export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number, ...args: A): ITimerHandler;
+export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout?: number, ...args: A): ITimerHandler;
 
 /**
  * Creates and starts a timer which executes a function or specified piece of code once the timer expires, this is simular
@@ -348,7 +348,7 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * theTimeout.refresh();
  * ```
  */
-export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
+export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void, timeout?: number): ITimerHandler {
     return _createTimeoutWith(_noOverrides, fnCall(ArrSlice, arguments)).refresh();
 }
 
@@ -435,7 +435,7 @@ export function scheduleTimeout<A extends any[]>(callback: (...args: A) => void,
  * theTimeout.refresh();
  * ```
  */
-export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number, ...args: A): ITimerHandler;
+export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout?: number, ...args: A): ITimerHandler;
 
 /**
  * Creates and starts a timer which executes a function or specified piece of code once the timer expires. The overrideFn will be
@@ -520,7 +520,7 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
  * theTimeout.refresh();
   * ```
  */
-export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
+export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout?: number): ITimerHandler {
     return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), fnCall(ArrSlice, arguments, 1)).refresh();
 }
 
@@ -556,7 +556,7 @@ export function scheduleTimeoutWith<A extends any[]>(overrideFn: TimeoutOverride
  * theTimeout.enabled = true;
 * ```
  */
-export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number, ...args: A): ITimerHandler;
+export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout?: number, ...args: A): ITimerHandler;
 
 /**
  * Creates a non-running (paused) timer which will execute a function or specified piece of code when enabled and the timer expires,
@@ -590,7 +590,7 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * theTimeout.enabled = true;
  * ```
  */
-export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout: number): ITimerHandler {
+export function createTimeout<A extends any[]>(callback: (...args: A) => void, timeout?: number): ITimerHandler {
     return _createTimeoutWith(_noOverrides, fnCall(ArrSlice, arguments));
 }
 
@@ -667,7 +667,7 @@ export function createTimeout<A extends any[]>(callback: (...args: A) => void, t
  * theTimeout.enabled = true;
  * ```
  */
-export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number, ...args: A): ITimerHandler;
+export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout?: number, ...args: A): ITimerHandler;
 
 /**
  * Creates a non-running (paused) timer which will execute a function or specified piece of code when enabled once the timer expires.
@@ -742,6 +742,6 @@ export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn
  * theTimeout.enabled = true;
  * ```
  */
-export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout: number): ITimerHandler {
+export function createTimeoutWith<A extends any[]>(overrideFn: TimeoutOverrideFn | TimeoutOverrideFuncs, callback: (...args: A) => void, timeout?: number): ITimerHandler {
     return _createTimeoutWith(_getOverrides(overrideFn, UNDEF_VALUE), fnCall(ArrSlice, arguments, 1));
 }

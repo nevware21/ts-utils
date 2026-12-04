@@ -11,7 +11,7 @@ import { __PROTO__, CONSTRUCTOR, PROTOTYPE } from "../internal/constants";
 /**
  * Checks whether the supplied key is a known prototype pollution / object poisoning key.
  *
- * These keys are blocked by {@link forEachOwnKeySafe} to prevent assigning dangerous
+ * These keys are blocked by {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe} to prevent assigning dangerous
  * values that can mutate object prototypes or constructor behavior.
  * @since 0.14.0
  * @group Object

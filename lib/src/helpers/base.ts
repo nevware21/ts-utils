@@ -250,7 +250,7 @@ export function isStrictNullOrUndefined(value: any): value is null | undefined {
  * When this returns `true`, TypeScript narrows the type to `Exclude<T, undefined>`, removing `undefined` from the type.
  * @group Type Identity
  * @group Value Check
- * @typeParam T - The expected type of the value when it is defined.
+ * @typeParam T - The type of the value, which is inferred from the value.
  * @param arg - The value to check
  * @returns `true` if the value is defined (not `undefined`), narrowing the type to `Exclude<T, undefined>`.
  * @example
@@ -269,8 +269,25 @@ export function isStrictNullOrUndefined(value: any): value is null | undefined {
  * isDefined(new Date());   // true
  * isDefined(true);         // true
  * isDefined(false);        // true
+ *
+ * function getLength(theValue?: string): number {
+ *     // theValue is a string (not undefined) when isDefined() returns true
+ *     return isDefined(theValue) ? theValue.length : 0;
+ * }
  * ```
  */
+export function isDefined<T>(arg: T): arg is Exclude<T, undefined>;
+
+/**
+ * Checks if the passed value is defined, which means it is not strictly `undefined`. This overload is used when the
+ * type is specified and it is not the type of the value, eg. `isDefined<string>(value)` where `value` may be `undefined`.
+ * @group Type Identity
+ * @group Value Check
+ * @typeParam T - The expected type of the value when it is defined.
+ * @param arg - The value to check
+ * @returns `true` if the value is defined (not `undefined`), narrowing the type to `Exclude<T, undefined>`.
+ */
+export function isDefined<T>(arg: any): arg is Exclude<T, undefined>;
 /*#__NO_SIDE_EFFECTS__*/
 export function isDefined<T>(arg: any): arg is Exclude<T, undefined> {
     return !!arg || arg !== UNDEF_VALUE;
@@ -582,20 +599,35 @@ export const isGenerator: (value: any) => value is GeneratorFunction = (/*#__PUR
 export const isAsyncGenerator: (value: any) => value is IAsyncGeneratorFunction = (/*#__PURE__*/_createObjIs<IAsyncGeneratorFunction>("AsyncGeneratorFunction"));
 
 /**
- * Checks to see if the past value is an object value
+ * Checks to see if the passed value is an object value, which is any value (including an array) where `typeof value` is
+ * `"object"` and it is not `null`, so a function is not an object.
+ * When this returns `true`, TypeScript narrows the type to the types of `T` which are objects, and to the other types of
+ * `T` (including any functions) when it returns `false`.
  * @function
  * @group Type Identity
  * @group Object
- * @typeParam T - The object type, defaults to any
+ * @typeParam T - The type of the value, which is inferred from the value.
  * @param value - The value to check
- * @returns
+ * @returns `true` if the value is an object (not `null` or a function), narrowing the type to the object types of `T`.
+ * @example
+ * ```ts
+ * isObject({});            // true
+ * isObject([]);            // true
+ * isObject(new Date());    // true
+ *
+ * isObject(null);          // false
+ * isObject(undefined);     // false
+ * isObject("");            // false
+ * isObject(() => {});      // false
+ *
+ * function getAmount(theValue: { amount: number } | string): number {
+ *     // theValue is the object when isObject() returns true, otherwise it is the string
+ *     return isObject(theValue) ? theValue.amount : theValue.length;
+ * }
+ * ```
  */
 /*#__NO_SIDE_EFFECTS__*/
-export function isObject<T>(value: T): value is T {
-    if (!value && isNullOrUndefined(value)) {
-        return false;
-    }
-
+export function isObject<T>(value: T): value is Exclude<T & object, Function> {
     return !!value && typeof value === OBJECT;
 }
 

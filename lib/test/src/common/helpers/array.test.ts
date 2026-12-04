@@ -16,10 +16,12 @@ import { arrFrom } from "../../../../src/array/from";
 import { arrGroupBy } from "../../../../src/array/groupBy";
 import { arrSome } from "../../../../src/array/some";
 import { arrForEach } from "../../../../src/array/forEach";
+import { STOP_ITERATION } from "../../../../src/helpers/stop_iteration";
 import { arrContains, arrIncludes } from "../../../../src/array/includes";
 import { arrIndexOf, arrLastIndexOf } from "../../../../src/array/indexOf";
 import { arrEvery, arrFilter } from "../../../../src/array/every";
 import { arrMap } from "../../../../src/array/map";
+import { ArrFromMapFn, ArrMapCallbackFn } from "../../../../src/array/callbacks";
 import { arrReduce } from "../../../../src/array/reduce";
 import { arrSlice } from "../../../../src/array/slice";
 import { arrUnique } from "../../../../src/array/unique";
@@ -231,6 +233,75 @@ describe("array helpers", () => {
 
             // The native forEach would check every index up to the length, so it is only compared for the shorter lengths
             _checkVisits({ length: 4294967297, 0: "a", 1: "b", 2: "c" }, [0, 1, 2], false);
+        });
+
+        it("STOP_ITERATION is -1", () => {
+            assert.strictEqual(STOP_ITERATION, -1);
+        });
+
+        it("stops when the callback returns STOP_ITERATION or -1", () => {
+            let visited: string[] = [];
+            arrForEach(["a", "b", "c"], (value) => {
+                visited.push(value);
+                if (value === "b") {
+                    return STOP_ITERATION;
+                }
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration");
+
+            visited = [];
+            arrForEach(["a", "b", "c"], (value) => {
+                visited.push(value);
+                if (value === "a") {
+                    return -1;
+                }
+            });
+
+            assert.deepEqual(visited, ["a"], "-1 stops the iteration");
+
+            visited = [];
+            arrForEach({ length: 3, 0: "a", 1: "b", 2: "c" }, (value, idx) => {
+                visited.push(value);
+                return idx === 1 ? STOP_ITERATION : undefined;
+            });
+
+            assert.deepEqual(visited, ["a", "b"], "STOP_ITERATION stops the iteration of an array like object");
+        });
+
+        it("doesn't stop when the callback returns nothing or any other value", () => {
+            const values = [{ key: "a" }, { key: "b" }, { key: "c" }];
+            let visited: string[] = [];
+
+            arrForEach(values, (value) => {
+                visited.push(value.key);
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning nothing");
+
+            const byKey = new Map<string, { key: string }>();
+            arrForEach(values, (value) => byKey.set(value.key, value));
+            assert.equal(byKey.size, 3, "Returning a Map");
+
+            visited = [];
+            arrForEach(values, (value) => visited.push(value.key) > 1 && value.key === "b");
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a boolean");
+
+            visited = [];
+            arrForEach(values, (value) => {
+                visited.push(value.key);
+                return -2;
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning a number which isn't -1 (eg. -2)");
+
+            visited = [];
+            arrForEach(values, (value) => {
+                visited.push(value.key);
+                return "-1";
+            });
+
+            assert.deepEqual(visited, ["a", "b", "c"], "Returning the string \"-1\"");
         });
     });
 
@@ -730,6 +801,43 @@ describe("array helpers", () => {
             //  {key: 2, value: 20},
             //  {key: 3, value: 30}]
         });
+
+        it("callbacks with and without the index and the array", () => {
+            const values = ["a", "b", "c"];
+
+            // Only the value
+            assert.deepEqual(arrMap(values, (value) => value.toUpperCase()), ["A", "B", "C"]);
+
+            // The value and the index
+            assert.deepEqual(arrMap(values, (value, idx) => value + idx), ["a0", "b1", "c2"]);
+
+            // The value, the index and the array
+            assert.deepEqual(arrMap(values, (value, idx, theArray) => value + idx + theArray.length), ["a03", "b13", "c23"]);
+            arrMap(values, (value, idx, theArray) => {
+                assert.strictEqual(theArray, values, "The array is passed to the callback");
+                return value;
+            });
+
+            // With the types of the index and the array
+            assert.deepEqual(arrMap(values, (value: string, idx: number, theArray: string[]) => theArray[idx] === value), [true, true, true]);
+
+            // An array like object is passed to the callback as the array
+            const arrayLike = { length: 2, 0: "x", 1: "y" };
+            assert.deepEqual(arrMap(arrayLike, (value, idx, theArray) => value + idx + theArray.length), ["x02", "y12"]);
+        });
+
+        it("ArrMapCallbackFn callbacks with and without the index and the array", () => {
+            const values = ["a", "b"];
+            const upper: ArrMapCallbackFn<string> = (value) => value.toUpperCase();
+            const withIdx: ArrMapCallbackFn<string> = (value, idx, theArray) => value + idx + theArray.length;
+
+            assert.deepEqual(arrMap(values, upper), ["A", "B"]);
+            assert.deepEqual(arrMap(values, withIdx), ["a02", "b12"]);
+
+            // Code which calls the callback itself passes every argument
+            assert.equal(upper("c", 0, values), "C");
+            assert.equal(withIdx("c", 5, values), "c52");
+        });
     });
 
     describe("arrEvery", () => {
@@ -1175,6 +1283,25 @@ describe("array helpers", () => {
 
             assert.equal(reformattedArray.length, 5);
             assert.equal(JSON.stringify(reformattedArray), "[{\"1\":\"Hello\"},{\"2\":\"Darkness\"},{\"3\":\"my\"},{\"4\":\"old\"},{\"5\":\"friend\"}]");
+        });
+
+        it("mapFn with and without the index", () => {
+            // Only the value
+            assert.deepEqual(arrFrom(["a", "b"], (value) => value.toUpperCase()), ["A", "B"]);
+
+            // The value and the index
+            assert.deepEqual(arrFrom(["a", "b"], (value, idx) => value + idx), ["a0", "b1"]);
+            assert.deepEqual(arrFrom({ length: 3 }, (value, idx: number) => idx * 2), [0, 2, 4]);
+
+            // For an iterable the index counts the values
+            assert.deepEqual(arrFrom(new Set(["a", "b"]), (value, idx) => value + idx), ["a0", "b1"]);
+
+            // ArrFromMapFn callbacks
+            const upper: ArrFromMapFn<string, string> = (value) => value.toUpperCase();
+            const withIdx: ArrFromMapFn<string, string> = (value, idx) => value + idx;
+            assert.deepEqual(arrFrom(["a", "b"], upper), ["A", "B"]);
+            assert.deepEqual(arrFrom(["a", "b"], withIdx), ["a0", "b1"]);
+            assert.equal(withIdx("c", 5), "c5");
         });
     });
 

@@ -341,7 +341,7 @@ export function polyArrFindLastIndex<T, E extends T>(theArray: ArrayLike<T>, cal
  * object) is split into its code points (so a surrogate pair is a single value), and (since 0.20.0) a `Map` returns
  * its `[key, value]` entries and a `Set` its values (using its `forEach()`). Where there is `Symbol.iterator` (like the
  * native function) a value which isn't iterable, eg. an array, `Map` or `Set` whose own `[Symbol.iterator]` is `null`
- * or `undefined`, is only read as an array-like (unlike {@link iterForOf} and the iterator helpers, which also
+ * or `undefined`, is only read as an array-like (unlike {@link https://nevware21.github.io/ts-utils/typedoc/functions/iterForOf.html | iterForOf} and the iterator helpers, which also
  * process such an array by its indexes and a `Map` or `Set` by its entries / values).
  * - When it is called with a constructor as its `this` (since 0.20.0, other than `Array`, eg. `MyArray.from(value)` for
  * a subclass of Array when it is installed as `Array.from`), the result is created with the constructor (with no

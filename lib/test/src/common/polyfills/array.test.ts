@@ -488,6 +488,18 @@ describe("array polyfills", () => {
             //  {key: 3, value: 30}]
         });
 
+        it("mapFn with and without the index", () => {
+            // Only the value
+            assert.deepEqual(polyArrFrom(["a", "b"], (value) => value.toUpperCase()), ["A", "B"]);
+
+            // The value and the index
+            assert.deepEqual(polyArrFrom(["a", "b"], (value, idx) => value + idx), ["a0", "b1"]);
+            assert.deepEqual(polyArrFrom({ length: 3 }, (value, idx: number) => idx * 2), [0, 2, 4]);
+
+            // For an iterable the index counts the values
+            assert.deepEqual(polyArrFrom(new Set(["a", "b"]), (value, idx) => value + idx), ["a0", "b1"]);
+        });
+
         it("with mapFn using a map", () => {
             const map = new Map([
                 [ 1, "Hello" ],

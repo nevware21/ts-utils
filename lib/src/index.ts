@@ -88,6 +88,7 @@ export { createFilenameRegex, createLiteralRegex, createWildcardRegex, makeGlobR
 export { safe, ISafeReturn, SafeReturnType } from "./helpers/safe";
 export { safeGet } from "./helpers/safe_get";
 export { safeGetLazy, safeGetWritableLazy, safeGetDeferred, safeGetWritableDeferred } from "./helpers/safe_lazy";
+export { STOP_ITERATION } from "./helpers/stop_iteration";
 export { throwError, throwTypeError, throwRangeError } from "./helpers/throw";
 export {
     ICachedValue, ILazyValue,

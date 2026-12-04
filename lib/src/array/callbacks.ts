@@ -47,8 +47,10 @@ export type ArrPredicateCallbackFn2<T> = (value: T, index: number, array: T[]) =
  * @param value - The current element being processed in the array.
  * @param index - The index of the current element being processed in the array.
  * @param array - The array that the `map` function was called on.
+ * @remarks
+ * The index and the array are always passed, a callback which doesn't use them may leave them out, eg. `(value) => value.length`.
  */
-export type ArrMapCallbackFn<T, R = T> = (value: T, index?: number, array?: T[]) => R;
+export type ArrMapCallbackFn<T, R = T> = (value: T, index: number, array: T[]) => R;
 
 /**
  * Callback signature for {@link arrFlatMap}. Each invocation may return either a single value or
@@ -62,8 +64,10 @@ export type ArrMapCallbackFn<T, R = T> = (value: T, index?: number, array?: T[])
  * @param value - The current element being processed in the array.
  * @param index - The index of the current element being processed in the array.
  * @param array - The array-like object that the `flatMap` function was called on.
+ * @remarks
+ * The index and the array are always passed, a callback which doesn't use them may leave them out, eg. `(value) => [value]`.
  */
-export type ArrFlatMapCallbackFn<T, R = T> = (value: T, index?: number, array?: ArrayLike<T>) => R | ReadonlyArray<R>;
+export type ArrFlatMapCallbackFn<T, R = T> = (value: T, index: number, array: T[]) => R | ReadonlyArray<R>;
 
 /**
  * Callback signature for {@link arrFrom} mapFn that is called for every element of array. Each time mapFn
@@ -76,5 +80,7 @@ export type ArrFlatMapCallbackFn<T, R = T> = (value: T, index?: number, array?: 
  * @typeParam R - Identifies the type of the elements returned by the map function, defaults to T.
  * @param value - The current element being processed in the array.
  * @param index - The index of the current element being processed in the array.
+ * @remarks
+ * The index is always passed, a mapFn which doesn't use it may leave it out, eg. `(value) => value.length`.
  */
-export type ArrFromMapFn<T, R = T> = (value: T, index?: number) => R;
+export type ArrFromMapFn<T, R = T> = (value: T, index: number) => R;
