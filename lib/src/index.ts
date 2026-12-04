@@ -22,7 +22,7 @@ export { arrEvery, arrFilter } from "./array/every";
 export { arrFill, polyArrFill } from "./array/fill";
 export { arrFind, arrFindIndex, arrFindLast, arrFindLastIndex } from "./array/find";
 export { arrFlatMap, polyArrFlatMap } from "./array/flatMap";
-export { arrFlatten } from "./array/flatten";
+export { ArrFlatten, arrFlatten } from "./array/flatten";
 export { arrForEach } from "./array/forEach";
 export { arrFrom } from "./array/from";
 export { ArrGroupByCallbackFn, arrGroupBy } from "./array/groupBy";

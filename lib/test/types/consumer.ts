@@ -12,7 +12,7 @@
 // literal types), and should use the exported types which depend on newer TypeScript features.
 
 import {
-    arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
+    arrAt, arrFilter, arrFind, arrFindLast, ArrFlatten, arrFlatten, ArrReduceCallbackFn, arrReverse, arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
     arrLastIndexOfSubset, arrMap, ArrMapCallbackFn, arrReduce, arrSlice, BoundFunction, createCachedValue,
     createCustomError, createEnum, createIterable, createTimeout, createTimeoutWith, DeepPartial, DeepReadonly,
     DeepRequired, deepExtend, fnApply, fnBind, fnCall, getLazy, IAsyncIterable, IIdleDeadline, isAsyncIterable, isDefined,
@@ -184,6 +184,67 @@ forEachOwnKeySafe(test, (key) => {
 forEachOwnKeySafe(test, (key) => key === "count" ? STOP_ITERATION : undefined);
 forEachOwnKeySafe(test, (key) => loopMap.has(String(key)));
 
+// A type which is never for any, so a value whose type is any can't be assigned to it
+type NotAny<T> = 0 extends (1 & T) ? never : T;
+
+// arrFind, arrFindLast and arrAt return undefined when there is no element, so their type includes undefined
+const names: string[] = ["a", "b"];
+const foundName = arrFind(names, (name) => name === "b");
+const foundLast = arrFindLast(names, (name) => name === "b");
+const atLast = arrAt(names, -1);
+const notFound: [typeof foundName, typeof foundLast, typeof atLast] = [undefined, undefined, undefined];
+const foundNames: Array<string | undefined> = [foundName, foundLast, atLast];
+
+// A type guard callback narrows the result of arrFilter, arrFind and arrFindLast, any other callback returns the
+// element type and both type arguments use the signature of earlier versions
+const maybeNames: Array<string | null> = ["a", null];
+const onlyNames: string[] = arrFilter(maybeNames, (value): value is string => value !== null);
+const firstName: string | undefined = arrFind(maybeNames, (value): value is string => value !== null);
+const lastName: string | undefined = arrFindLast(maybeNames, (value): value is string => value !== null);
+const otherNames: Array<string | null> = arrFilter(maybeNames, (value) => value !== "b");
+const explicitNames: string[] = arrFilter<string, string>(names, (value) => !!value);
+const explicitName: string | undefined = arrFind<string, string>(names, (value) => !!value);
+
+// arrReduce returns the type of the initial value (or of the elements), like the native reduce(), and the signature of
+// earlier versions is still accepted
+const rows = [{ amount: 1 }, { amount: 2 }];
+const rowTotal: number = arrReduce(rows, (sum, row) => sum + row.amount, 0);
+const joinedNames: string = arrReduce(names, (prev, value) => prev + value);
+const longestName: string = arrReduce(names, (prev, value) => value.length > prev.length ? value : prev, "");
+const lastLength: number = arrReduce<string, number>(names, (prev, value) => value.length);
+const nameReducer: ArrReduceCallbackFn<string, string> = (prev, value) => prev + value;
+const reduceOptional = (initialValue?: string): string => arrReduce(names, nameReducer, initialValue);
+
+// arrReverse returns the type of the array
+const reversedNames: string[] = arrReverse(arrSlice(names));
+const reversedText: string = arrReverse(arrSlice(names)).join(",");
+const reversedExplicit = arrReverse<string>(arrSlice(names));
+
+// arrFlatten returns the type of the flattened elements (each result is checked for the level of its type, and that its
+// elements aren't the any of earlier versions), an any or null value and the signature of earlier versions return an
+// any[], and a depth which isn't a number literal gives the union of the levels
+interface ILine {
+    amount: number;
+}
+const lineLists: ILine[][] = [[{ amount: 1 }], [{ amount: 2 }]];
+const lines = arrFlatten(lineLists);
+const lineList: ILine[] = lines;
+const lineType: NotAny<typeof lines[number]> = lines[0];
+const flatLine: NotAny<ArrFlatten<ILine[][], 1>> = lines[0];
+const deepNumbers = arrFlatten([[[1]], [[2, 3]]] as number[][][], 2);
+const deepList: number[] = deepNumbers;
+const deepType: NotAny<typeof deepNumbers[number]> = deepNumbers[0];
+const oneLevel = arrFlatten([[[1]], [[2, 3]]] as number[][][]);
+const oneLevelList: number[][] = oneLevel;
+const oneLevelType: NotAny<typeof oneLevel[number]> = oneLevel[0];
+const noLevel = arrFlatten([[1], [2]] as number[][], 0);
+const noLevelList: number[][] = noLevel;
+const noLevelType: NotAny<typeof noLevel[number]> = noLevel[0];
+const anyFlat: string[] = arrFlatten(JSON.parse("[]"));
+const nullFlat: string[] = arrFlatten(null);
+const explicitFlat: string[] = arrFlatten<string>([["a"], ["b"]]);
+const infiniteFlat = arrFlatten([[1], [2, [3]]] as Array<Array<number | number[]>>, Infinity);
+
 // isDefined removes undefined (but not null) from the type of the value
 function _definedLength(value: string | undefined): number {
     return isDefined(value) ? value.length : 0;
@@ -299,5 +360,7 @@ export const results = [
     hasValue, called, lazyValue, picked, omitted, copied, extended, frozen, entries, fromEntries, defined, enumValue,
     anError, iterable, iterValues, _checkAsync, strings, stopValue, seen, noIdx, numbered, typedIdx, flatIdx, fromIdx, polyIdx, optionalIdx, callbackValues, callbackResults, flatResults,
     _definedLength, _definedOrNull, _definedWithType, _unknownObject, _objectOrString, _objectOrFunction,
-    _arrayOrString, _objectOrNull, _genericObject
+    _arrayOrString, _objectOrNull, _genericObject, notFound, foundNames, onlyNames, firstName, lastName, otherNames, explicitNames,
+    explicitName, rowTotal, joinedNames, longestName, lastLength, reduceOptional, reversedNames, reversedText, reversedExplicit,
+    lineList, lineType, flatLine, deepList, deepType, oneLevelList, oneLevelType, noLevelList, noLevelType, anyFlat, nullFlat, explicitFlat, infiniteFlat
 ];

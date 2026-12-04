@@ -5,6 +5,7 @@
 ### Features
 
 - `STOP_ITERATION` (-1), the value which an `arrForEach`, `iterForOf`, `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` or `forEachOwnKeySafe` callback returns to stop the iteration, eg. `return STOP_ITERATION;`
+- `ArrFlatten`, the type of the elements of an array which is flattened to a depth, like the native `FlatArray` type (which needs an ES2019 lib), eg. `ArrFlatten<number[][], 1>` is `number`
 
 ### Bug Fixes
 
@@ -15,13 +16,18 @@
 - `isObject` narrows the type, eg. `unknown` to `object` and `Row | string` to `Row`, and keeps the other types (including functions) when it returns `false`. This can cause new compile errors in generic code, eg. `value[key] = newValue` where `value` is a type parameter (use a type assertion), and in code which uses a `string` or function after `isObject` returned `true` for it (which can't happen)
 - `isDefined` infers the type from the value, so `isDefined(value)` removes `undefined` from the type without having to specify it
 - The delay of `scheduleTimeout`, `scheduleTimeoutWith`, `createTimeout`, `createTimeoutWith` and `scheduleInterval`, and the begin index of `strSlice`, are declared as optional, like the native functions
+- The published types of `arrFind`, `arrFindLast` and `arrAt` include `undefined` (it was dropped from the generated typings), like the native functions, so with `strictNullChecks` a result which can be `undefined` must now be checked
+- `arrFilter`, `arrFind` and `arrFindLast` return the narrowed type for a type guard callback, eg. `arrFilter(values, (v): v is string => v !== null)` is a `string[]` (it was `T[] | E[]`), and the element type for any other callback. Code which assigns an unfiltered array back to the result's variable, or whose result for an `any` array was typed by the variable it is assigned to, may now need a type
+- `arrReduce` has the same signatures as the native `reduce()`, so the accumulator has the type of the initial value, eg. `arrReduce(rows, (sum, row) => sum + row.amount, 0)` is a `number` (it was a compile error). The earlier signature is the last one, but a callback without an initial value which returns another type than the elements, eg. `arrReduce(values, (p, c) => 1)`, now needs both type arguments
+- `arrReverse` returns the type of the array, eg. a `string[]` (it was a `WritableArrayLike<T>`)
+- `arrFlatten` returns the type of the flattened elements, with the new `ArrFlatten` type (like the native `FlatArray`), eg. flattening a `Line[][]` returns a `Line[]` (it was an `any[]`). An `any` or `null` value and passing the element type, eg. `arrFlatten<string>(...)`, still return an `any[]`, and a depth which isn't a number literal (eg. `Infinity`) gives the union of every level
 
 ### Repository Improvements
 
 - The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type, and points to `isStrictUndefined` and `isStrictNullOrUndefined` (the `isUndefined` text had this backwards, and the `isNullOrUndefined` `@returns` didn't include the string), and the README compares the four helpers
 - The README describes how to select the ES2015 build with Vite, webpack, esbuild and Rollup
 - The usage guide's type checking example no longer imports `isNull`, which doesn't exist
-- The check of the exported types with each TypeScript version also checks the callback, narrowing and optional argument types above
+- The check of the exported types with each TypeScript version also checks the callback, narrowing and optional argument types above, and the array result types
 
 # v0.20.1 Dec 2nd, 2026
 
