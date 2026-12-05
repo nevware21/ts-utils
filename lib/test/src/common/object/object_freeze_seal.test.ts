@@ -445,4 +445,31 @@ describe("object freeze and seal tests", () => {
             }
         });
     });
+
+    describe("objFreeze result types", () => {
+        it("returns the same frozen object, whose type is read-only like the native Object.freeze()", () => {
+            const settings = { retries: 3 };
+            const frozenSettings: Readonly<{ retries: number }> = objFreeze(settings);
+            assert.strictEqual(frozenSettings, settings, "The same object is returned");
+            assert.isTrue(objIsFrozen(frozenSettings), "The object is frozen");
+            assert.equal(frozenSettings.retries, 3);
+        });
+
+        it("returns an array as its own type, so it can still be passed where an array is expected", () => {
+            const values = ["a", "b"];
+            const frozenValues: string[] = objFreeze(values);
+            assert.strictEqual(frozenValues, values, "The same array is returned");
+            assert.isTrue(objIsFrozen(frozenValues), "The array is frozen");
+            assert.throws(() => frozenValues.push("c"), TypeError);
+            assert.deepEqual(frozenValues, ["a", "b"], "The frozen array is unchanged");
+        });
+
+        it("returns a function as its own type", () => {
+            const getLength = (value: string) => value.length;
+            const frozenFn: (value: string) => number = objFreeze(getLength);
+            assert.strictEqual(frozenFn, getLength, "The same function is returned");
+            assert.isTrue(objIsFrozen(frozenFn), "The function is frozen");
+            assert.equal(frozenFn("abc"), 3);
+        });
+    });
 });

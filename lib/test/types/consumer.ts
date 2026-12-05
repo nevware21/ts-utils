@@ -245,6 +245,28 @@ const nullFlat: string[] = arrFlatten(null);
 const explicitFlat: string[] = arrFlatten<string>([["a"], ["b"]]);
 const infiniteFlat = arrFlatten([[1], [2, [3]]] as Array<Array<number | number[]>>, Infinity);
 
+// true when the two types are the same (and not only assignable), eg. Readonly<{ a: number }> isn't { a: number }
+type IsSame<A, B> = (<G>() => G extends A ? 1 : 2) extends (<G>() => G extends B ? 1 : 2) ? true : false;
+
+// objFreeze returns a Readonly<T>, like the native Object.freeze(), so writing a property of the result is an error,
+// except that a function and an array (or tuple) keep their own type, so a frozen array can still be used as an array
+class FrozenCounter {
+    public count = 0;
+    public increment(): void {
+        this.count++;
+    }
+}
+const frozenSettings = objFreeze({ retries: 3 });
+const frozenIsReadonly: IsSame<typeof frozenSettings, Readonly<{ retries: number }>> = true;
+const frozenNames = objFreeze(["a", "b"]);
+const frozenNamesType: IsSame<typeof frozenNames, string[]> = true;
+const frozenTuple: [number, string] = objFreeze([1, "a"] as [number, string]);
+const frozenFn = objFreeze((value: string) => value.length);
+const frozenFnType: IsSame<typeof frozenFn, (value: string) => number> = true;
+const frozenCounter: FrozenCounter = objFreeze(new FrozenCounter());
+const frozenCount: number = objFreeze(1);
+const frozenNothing: Readonly<ITest> | undefined = objFreeze(test as ITest | undefined);
+
 // isDefined removes undefined (but not null) from the type of the value
 function _definedLength(value: string | undefined): number {
     return isDefined(value) ? value.length : 0;
@@ -362,5 +384,6 @@ export const results = [
     _definedLength, _definedOrNull, _definedWithType, _unknownObject, _objectOrString, _objectOrFunction,
     _arrayOrString, _objectOrNull, _genericObject, notFound, foundNames, onlyNames, firstName, lastName, otherNames, explicitNames,
     explicitName, rowTotal, joinedNames, longestName, lastLength, reduceOptional, reversedNames, reversedText, reversedExplicit,
-    lineList, lineType, flatLine, deepList, deepType, oneLevelList, oneLevelType, noLevelList, noLevelType, anyFlat, nullFlat, explicitFlat, infiniteFlat
+    lineList, lineType, flatLine, deepList, deepType, oneLevelList, oneLevelType, noLevelList, noLevelType, anyFlat, nullFlat, explicitFlat, infiniteFlat,
+    frozenIsReadonly, frozenNamesType, frozenTuple, frozenFnType, frozenCounter, frozenCount, frozenNothing
 ];
