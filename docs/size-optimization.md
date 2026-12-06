@@ -44,15 +44,16 @@ Typical functions, eg. the type checks and the wrappers of the native functions:
 | Function | Minified | Gzipped |
 |----------|----------|---------|
 | `isString`, `isArray`, `isFunction`, `objKeys`, `getLength` | ~0.05-0.15 KB | ~0.07-0.13 KB |
-| `arrMap`, `arrIndexOf`, `arrForEach`, `strUpper` | ~0.35 KB | ~0.24-0.26 KB |
-| `dumpObj`, `strTrim`, `objForEachKey`, `getGlobal` | ~0.75-0.85 KB | ~0.47-0.49 KB |
+| `strTrim`, `strUpper`, `strSlice` | ~0.32-0.34 KB | ~0.22-0.23 KB |
+| `arrMap`, `arrIndexOf`, `arrForEach` | ~0.35-0.45 KB | ~0.25-0.31 KB |
+| `dumpObj`, `objForEachKey`, `getGlobal` | ~0.75-0.9 KB | ~0.43-0.52 KB |
 | `objDefine`, `getLazy`, `getWindow`, `encodeAsBase64`, `arrUnion` | ~0.9-1.1 KB | ~0.47-0.67 KB |
 
 Larger functions, which include a polyfill or the code to match the native behavior (eg. the iterator protocol, the handling of every kind of value, or the timer and microtask queues):
 
 | Function | Minified | Gzipped | Why |
 |----------|----------|---------|-----|
-| `strEndsWith` / `strStartsWith` | ~1.4 KB | ~0.77 KB | The polyfill (with the native `IsRegExp` check) for runtimes without the native function |
+| `strEndsWith` / `strStartsWith` | ~1.3 KB | ~0.72 KB | The polyfill (with the native `IsRegExp` check) for runtimes without the native function, which the ES2015 build leaves out (see below) |
 | `isPlainObject` | ~1.45 KB | ~0.76 KB | Identifies the plain objects of every realm and window |
 | `scheduleTimeout` | ~1.65 KB | ~0.9 KB | The timer handler (`cancel()`, `refresh()`, `enabled`) and the timeout overrides |
 | `createCustomError` | ~1.75 KB | ~0.94 KB | The class, its prototype chain and the `name` on every runtime |
@@ -62,7 +63,7 @@ Larger functions, which include a polyfill or the code to match the native behav
 | `setValueByKey` | ~3.25 KB | ~1.64 KB | Creates the objects of the path, with the prototype pollution checks |
 | `scheduleMicrotask` / `scheduleNextTick` | ~4.2-4.6 KB | ~2.1-2.25 KB | The fallback microtask queues (`Promise` or a timer) for runtimes without `queueMicrotask` / `process.nextTick` |
 | `iterForOf` / `iterToArray` | ~4.2-4.7 KB | ~2.05-2.25 KB | The iterator protocol (closing the iterator and checking its results) and the emulated iterators for runtimes without `Symbol.iterator` |
-| `arrFrom` | ~5 KB | ~2.4 KB | The `Array.from` polyfill, which reads an iterable or an array-like |
+| `arrFrom` | ~5 KB | ~2.4 KB | The `Array.from` polyfill, which reads an iterable or an array-like, which the ES2015 build leaves out (see below) |
 | `objDeepCopy`, `objExtend`, `deepExtend` | ~5.25-5.45 KB | ~2.5-2.55 KB | The handlers for every kind of value, the identity map of the visited objects and the prototype pollution checks |
 | `strMatchAll` | ~5.55 KB | ~2.65 KB | The `matchAll` polyfill, with its regular expression iterator |
 
@@ -192,6 +193,25 @@ function getNestedValue(obj) {
    // If your code frequently checks object properties, using objHasOwnProperty
    // will yield greater size benefits than replacing rarely used operations
    ```
+
+5. **Use the ES2015 Build**: If your app only supports ES2015 (or later) runtimes, select the ES2015 build (see [Using the ES2015 Build](https://github.com/nevware21/ts-utils#using-the-es2015-build) for each bundler's option), which leaves out the polyfills of the functions which ES2015 added (see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills) for the helpers)
+   ```javascript
+   // vite.config.js (or the main fields of webpack, esbuild or @rollup/plugin-node-resolve)
+   export default {
+       resolve: { mainFields: ["esnext", "browser", "module", "jsnext:main", "jsnext"] }
+   };
+   ```
+
+   Minified with esbuild:
+
+   | Imports | ES5 build | ES2015 build |
+   |---------|-----------|--------------|
+   | `strStartsWith` | ~1.4 KB | ~0.34 KB |
+   | `arrKeys` | ~3.3 KB | ~0.35 KB |
+   | `arrFrom` | ~5 KB | ~0.1 KB |
+   | 57 commonly used helpers | ~14 KB | ~11.7 KB |
+
+   The polyfills of the functions which later versions added (eg. `strMatchAll`, ES2020) are in both builds.
 
 ## Real-World Size Impact
 

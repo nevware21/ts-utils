@@ -6,10 +6,10 @@
  * Licensed under the MIT license.
  */
 
-import { isStrictUndefined } from "../helpers/base";
+import { isStrictUndefined, isString } from "../helpers/base";
 import { EMPTY, LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunction, _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 import { _toInt, _toRelIndex } from "../helpers/length";
 import { strSlice } from "./slice";
@@ -25,7 +25,6 @@ import { strSlice } from "./slice";
  * Any argument value that is less than 0 or greater than `value.length` is treated as if it were 0 and `value.length`, respectively.
  *
  * Any argument value that is NaN is treated as if it were 0.
- * @function
  * @group String
  * @param value - The string value to return the substring from.
  * @param indexStart - The index of the first character to include in the returned substring.
@@ -57,13 +56,16 @@ import { strSlice } from "./slice";
  * console.log(strSubstring(anyString, 0, 10));
  * ```
  */
-export const strSubstring: (value: string, indexStart: number, indexEnd?: number) => string = (/*#__PURE__*/_unwrapFunction(SUBSTRING, StrProto));
+export function strSubstring(value: string, indexStart: number, indexEnd?: number): string {
+    // Like strTrim(), String.prototype.substring for a string, otherwise the value's own substring() or
+    // String.prototype.substring
+    return fnCall((isString(value) ? StrProto : (value && (value as any)[SUBSTRING] ? value : StrProto))[SUBSTRING], value, indexStart, indexEnd);
+}
 
 /**
  * The strSubstr() method returns a portion of the string, starting at the specified index and extending for a given
  * number of characters afterwards.
  *
- * @function
  * @since 0.4.2
  * @group String
  * @param value - The string value to return the substring from.
@@ -71,7 +73,13 @@ export const strSubstring: (value: string, indexStart: number, indexEnd?: number
  * @param length - The number of characters to extract.
  * @returns A new string containing the specified part of the given string.
  */
-export const strSubstr: (value: string, start: number, length?: number) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("substr", StrProto, polyStrSubstr));
+export function strSubstr(value: string, start: number, length?: number): string {
+    // Like strTrim(), String.prototype.substr for a string, otherwise the value's own substr() or
+    // String.prototype.substr, or on a runtime without it (it is optional outside of a browser) the polyfill
+    let fn = (isString(value) ? StrProto : (value && (value as any)["substr"] ? value : StrProto))["substr"];
+
+    return fn ? fnCall(fn, value, start, length) : polyStrSubstr(value, start, length);
+}
 
 /**
  * The polyStrSubstr() method returns a portion of the string, starting at the specified index and extending for a given

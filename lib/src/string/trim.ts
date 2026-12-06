@@ -6,9 +6,10 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
 import { _pureAssign } from "../internal/treeshake_helpers";
-import { _unwrapFunction, _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim";
 
 /**
@@ -17,7 +18,6 @@ import { polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim";
  * characters (space, tab, no-break space, etc.) and all the line terminator characters
  * (LF, CR, etc.).
  *
- * @function
  * @group String
  * @param value - The string value to be trimmed.
  * @returns A new string representing str stripped of whitespace from both its beginning and end.
@@ -27,19 +27,41 @@ import { polyStrTrimEnd, polyStrTrimStart } from "../polyfills/trim";
  * It uses the native `String.prototype.trim`, since 0.20.1 without a fallback for a runtime which doesn't define it
  * (ES3), so for such a runtime the polyfills bundle (or another polyfill) must be loaded before ts-utils.
  */
-export const strTrim: (value: string) => string = (/*#__PURE__*/_unwrapFunction("trim", StrProto));
+export function strTrim(value: string): string {
+    // For a string String.prototype.trim (which is the string's trim()), otherwise the value's own trim() (eg. a String
+    // object's) or, for a value without one (eg. a number or null), String.prototype.trim (which throws a TypeError for
+    // null or undefined), is called with fnCall, which keeps each helper small. As each helper has its own read and call
+    // (unlike a wrapper shared by every helper, whose read sees every function's name) the runtime can optimize them,
+    // and as a string's function is read from String.prototype (rather than from the string) the code which calls the
+    // helper stays fast when the runtime inlines it (eg. in a loop). The function is read with brackets, as the ES5
+    // checks of some projects reject a use of a newer function (eg. value.startsWith()), and the minifiers turn it back
+    // into a dot
+    return fnCall((isString(value) ? StrProto : (value && (value as any)["trim"] ? value : StrProto))["trim"], value);
+}
 
 /**
  * The `strTrimStart()` method removes whitespace from the beginning of a string.
  *
- * @function
  * @group String
  * @param value - The value to be trimmed.
  * @returns A new string representing str stripped of whitespace from its beginning (left side).
  * If the beginning of str has no whitespace, a new string is still returned (essentially a copy of str),
  * with no exception being thrown.
  */
-export const strTrimStart: (value: string) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("trimStart", StrProto, polyStrTrimStart));
+export function strTrimStart(value: string): string {
+    // Like strTrim(), String.prototype.trimStart for a string, otherwise the value's own trimStart() or
+    // String.prototype.trimStart
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["trimStart"] ? value : StrProto)) as any)["trimStart"];
+
+    //#if ES_VERSION < 2019
+    // The polyfill on a runtime without String.prototype.trimStart (ES2019)
+    if (!fn) {
+        return polyStrTrimStart(value);
+    }
+    //#endif
+
+    return fnCall(fn, value);
+}
 
 /**
  * Alias for `strTrimStart()` method removes whitespace from the beginning of a string.
@@ -51,19 +73,31 @@ export const strTrimStart: (value: string) => string = (/*#__PURE__*/_unwrapFunc
  * If the beginning of str has no whitespace, a new string is still returned (essentially a copy of str),
  * with no exception being thrown.
  */
-export const strTrimLeft = (/*#__PURE__*/_pureAssign(strTrimStart));
+export const strTrimLeft: (value: string) => string = (/*#__PURE__*/_pureAssign(strTrimStart));
 
 /**
  * The `strTrimEnd()` method removes whitespace from the end of a string.
  *
- * @function
  * @group String
  * @param value - The value to be trimmed.
  * @returns A new string representing str stripped of whitespace from its end (right side).
  * If the end of str has no whitespace, a new string is still returned (essentially a copy of str),
  * with no exception being thrown.
  */
-export const strTrimEnd: (value: string) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("trimEnd", StrProto, polyStrTrimEnd));
+export function strTrimEnd(value: string): string {
+    // Like strTrim(), String.prototype.trimEnd for a string, otherwise the value's own trimEnd() or
+    // String.prototype.trimEnd
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["trimEnd"] ? value : StrProto)) as any)["trimEnd"];
+
+    //#if ES_VERSION < 2019
+    // The polyfill on a runtime without String.prototype.trimEnd (ES2019)
+    if (!fn) {
+        return polyStrTrimEnd(value);
+    }
+    //#endif
+
+    return fnCall(fn, value);
+}
 
 /**
  * Alias for `strTrimEnd()` method removes whitespace from the end of a string.
@@ -75,4 +109,4 @@ export const strTrimEnd: (value: string) => string = (/*#__PURE__*/_unwrapFuncti
  * If the end of str has no whitespace, a new string is still returned (essentially a copy of str),
  * with no exception being thrown.
  */
-export const strTrimRight = (/*#__PURE__*/_pureAssign(strTrimEnd));
+export const strTrimRight: (value: string) => string = (/*#__PURE__*/_pureAssign(strTrimEnd));

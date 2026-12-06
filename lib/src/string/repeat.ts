@@ -8,16 +8,16 @@
 
 import { _toInt } from "../helpers/length";
 import { throwRangeError } from "../helpers/throw";
+import { isString } from "../helpers/base";
 import { EMPTY, LENGTH, StrProto } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 
 /**
  * The `strRepeat()` method constructs and returns a new string which contains the
  * specified number of copies of the string on which it was called, concatenated
  * together.
- * @function
  * @group String
  * @param value - The value to be repeated
  * @param count - An integer between 0 and +Infinity, indicating the number of times to repeat the string.
@@ -25,7 +25,20 @@ import { _toString } from "./as_string";
  * @throws RangeError: repeat count must be non-negative.
  * @throws RangeError: repeat count must be less than infinity and not overflow maximum string size.
  */
-export const strRepeat: (value: string, count: number) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("repeat", StrProto, polyStrRepeat));
+export function strRepeat(value: string, count: number): string {
+    // Like strTrim(), String.prototype.repeat for a string, otherwise the value's own repeat() or
+    // String.prototype.repeat
+    let fn = (isString(value) ? StrProto : (value && (value as any)["repeat"] ? value : StrProto))["repeat"];
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without String.prototype.repeat (ES2015)
+    if (!fn) {
+        return polyStrRepeat(value, count);
+    }
+    //#endif
+
+    return fnCall(fn, value, count);
+}
 
 /**
  * The `strRepeat()` method constructs and returns a new string which contains the

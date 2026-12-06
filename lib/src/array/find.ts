@@ -95,7 +95,11 @@ export const arrFind: {
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
-} = (/*#__PURE__*/_unwrapFunctionWithPoly("find", ArrProto, polyArrFind) as any);
+} = (/*#__PURE__*/_unwrapFunctionWithPoly("find", ArrProto
+    //#if ES_VERSION < 2015
+    , polyArrFind
+    //#endif
+) as any);
 
 /**
  * The arrFindIndex() method returns the index of the first element in an array that satisfies the provided testing
@@ -163,7 +167,11 @@ export const arrFind: {
  * arrFindIndex({ length: 5, 0: 4, 1: 6, 2: 7, 3: 9, 4: 12 }, isPrime) // 2
  * ```
  */
-export const arrFindIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findIndex", ArrProto, polyArrFindIndex) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);
+export const arrFindIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findIndex", ArrProto
+    //#if ES_VERSION < 2015
+    , polyArrFindIndex
+    //#endif
+) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);
 
 /**
  * The arrFindLast() method iterates the array in reverse order and returns the value of the first element that
@@ -247,7 +255,11 @@ export const arrFindLast: {
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
-} = (/*#__PURE__*/_unwrapFunctionWithPoly("findLast", ArrProto as any, polyArrFindLast) as any);
+} = (/*#__PURE__*/_unwrapFunctionWithPoly("findLast", ArrProto as any
+    //#if ES_VERSION < 2023
+    , polyArrFindLast
+    //#endif
+) as any);
 
 /**
  * The arrFindLastIndex() method iterates the array in reverse order and returns the index of the first element that
@@ -329,4 +341,8 @@ export const arrFindLast: {
 
  * ```
  */
-export const arrFindLastIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findLastIndex", ArrProto as any, polyArrFindLastIndex) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);
+export const arrFindLastIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findLastIndex", ArrProto as any
+    //#if ES_VERSION < 2023
+    , polyArrFindLastIndex
+    //#endif
+) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);

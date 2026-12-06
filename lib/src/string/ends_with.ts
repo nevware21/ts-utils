@@ -6,16 +6,15 @@
  * Licensed under the MIT license.
  */
 
-import { isStrictUndefined } from "../helpers/base";
+import { isStrictUndefined, isString } from "../helpers/base";
 import { LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 import { _toSearchString } from "./includes";
 
 /**
  * This method lets you determine whether or not a string ends with another string. This method is case-sensitive.
- * @function
  * @group String
  * @param value - The value to be checked
  * @param searchString - The characters to be searched for at the end of `value` string.
@@ -23,7 +22,20 @@ import { _toSearchString } from "./includes";
  * @returns `true` if the given characters are found at the end of the string; otherwise, `false`.
  * @throws TypeError If searchString is a regex, or the value is `null` or `undefined`.
  */
-export const strEndsWith: (value: string, searchString: string, length?: number) => boolean = (/*#__PURE__*/_unwrapFunctionWithPoly("endsWith", StrProto, polyStrEndsWith));
+export function strEndsWith(value: string, searchString: string, length?: number): boolean {
+    // Like strTrim(), String.prototype.endsWith for a string, otherwise the value's own endsWith() or
+    // String.prototype.endsWith
+    let fn = (isString(value) ? StrProto : (value && (value as any)["endsWith"] ? value : StrProto))["endsWith"];
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without String.prototype.endsWith (ES2015)
+    if (!fn) {
+        return polyStrEndsWith(value, searchString, length);
+    }
+    //#endif
+
+    return fnCall(fn, value, searchString, length);
+}
 
 /**
  * This method lets you determine whether or not a string ends with another string. This method is case-sensitive.

@@ -7,7 +7,7 @@
  */
 
 import { fnCall } from "../funcs/funcs";
-import { isStrictNullOrUndefined } from "../helpers/base";
+import { isStrictNullOrUndefined, isString } from "../helpers/base";
 import { createLiteralRegex } from "../helpers/regexp";
 import { StrProto, UNDEF_VALUE } from "../internal/constants";
 import { _getNativeSymbol } from "../internal/native_symbol";
@@ -15,13 +15,11 @@ import { getKnownSymbol } from "../symbol/symbol";
 import { WellKnownSymbols } from "../symbol/well_known";
 import { _isRegExp, _isRegExpObj, _throwIfNotGlobal } from "../internal/is_regexp";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toString } from "./as_string";
 import { _strReplace } from "./replace";
 
 /**
  * The strReplaceAll() method returns a new string with all matches of a pattern replaced by a replacement.
- * @function
  * @since 0.14.0
  * @group String
  * @param value - The string value to search and replace within.
@@ -37,7 +35,20 @@ import { _strReplace } from "./replace";
  * // "A0bcA3"
  * ```
  */
-export const strReplaceAll: (value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("replaceAll", StrProto as any, polyStrReplaceAll));
+export function strReplaceAll(value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)): string {
+    // Like strTrim(), String.prototype.replaceAll for a string, otherwise the value's own replaceAll() or
+    // String.prototype.replaceAll
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["replaceAll"] ? value : StrProto)) as any)["replaceAll"];
+
+    //#if ES_VERSION < 2021
+    // The polyfill on a runtime without String.prototype.replaceAll (ES2021)
+    if (!fn) {
+        return polyStrReplaceAll(value, searchValue, replaceValue);
+    }
+    //#endif
+
+    return fnCall(fn, value, searchValue, replaceValue);
+}
 
 /**
  * Polyfill implementation of `String.prototype.replaceAll()` that returns a new string with all

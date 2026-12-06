@@ -35,7 +35,11 @@ import { createIterableIterator } from "../iterator/create";
  * // [0, 1, 2]
  * ```
  */
-export const arrKeys: <T = any>(value: ArrayLike<T>) => IterableIterator<number> = (/*#__PURE__*/_unwrapFunctionWithPoly("keys", ArrProto as any, polyArrKeys) as any);
+export const arrKeys: <T = any>(value: ArrayLike<T>) => IterableIterator<number> = (/*#__PURE__*/_unwrapFunctionWithPoly("keys", ArrProto as any
+    //#if ES_VERSION < 2015
+    , polyArrKeys
+    //#endif
+) as any);
 
 /**
  * Polyfill implementation of `Array.prototype.keys()` for array-like values.

@@ -6,15 +6,15 @@
  * Licensed under the MIT license.
  */
 
-import { StrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
+import { StrProto, UNDEF_VALUE } from "../internal/constants";
 
 /**
  * The `strIndexOf()` method, given two arguments: the string and a substring to search for, searches
  * the entire calling string, and returns the index of the first occurrence of the specified substring.
  * Given a third argument: a number, the method returns the first occurrence of the specified substring
  * at an index greater than or equal to the specified number.
- * @function
  * @group String
  * @param value - The value to be checked for the search string
  * @param searchString - The substring to search for in the value
@@ -42,14 +42,17 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * strIndexOf('Blue Whale', '', 11)      // returns 10
  * ```
  */
-export const strIndexOf: (value: string, searchString: string, position?: number) => number = (/*#__PURE__*/_unwrapFunction("indexOf", StrProto));
+export function strIndexOf(value: string, searchString: string, position?: number): number {
+    // Like strTrim(), String.prototype.indexOf for a string, otherwise the value's own indexOf() or
+    // String.prototype.indexOf
+    return fnCall((isString(value) ? StrProto : (value && (value as any)["indexOf"] ? value : StrProto))["indexOf"], value, searchString, position);
+}
 
 /**
  * The `strLastIndexOf()` method, given two arguments: the string and a substring to search for, searches
  * the entire calling string, and returns the index of the last occurrence of the specified substring.
  * Given a third argument: a number, the method returns the last occurrence of the specified substring
  * at an index less than or equal to the specified number.
- * @function
  * @group String
  * @param value - The value to be checked for the search string
  * @param searchString - The substring to search for in the value
@@ -66,4 +69,12 @@ export const strIndexOf: (value: string, searchString: string, position?: number
  * strLastIndexOf('canal', '', 2);   // returns 2
  * ```
  */
-export const strLastIndexOf: (value: string, searchString: string, position?: number) => number = (/*#__PURE__*/_unwrapFunction("lastIndexOf", StrProto));
+export function strLastIndexOf(value: string, searchString: string, position?: number): number {
+    // Like strTrim(), String.prototype.lastIndexOf for a string, otherwise the value's own lastIndexOf() or
+    // String.prototype.lastIndexOf. The position is only passed when it isn't undefined, as an own lastIndexOf() may
+    // treat an undefined position differently from a missing one (eg. an array's searches from index 0, rather than
+    // from the end)
+    let fn = (isString(value) ? StrProto : (value && (value as any)["lastIndexOf"] ? value : StrProto))["lastIndexOf"];
+
+    return position === UNDEF_VALUE ? fnCall(fn, value, searchString) : fnCall(fn, value, searchString, position);
+}

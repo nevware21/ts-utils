@@ -92,7 +92,11 @@ export const objGetOwnPropertyDescriptor: (target: any, prop: PropertyKey) => Pr
  * );
  * ```
  */
-export const objGetOwnPropertyDescriptors: (obj: any) => PropertyDescriptorMap = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.getOwnPropertyDescriptors>(ObjClass, "getOwnPropertyDescriptors")), polyObjGetOwnPropertyDescriptors));
+export const objGetOwnPropertyDescriptors: (obj: any) => PropertyDescriptorMap = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.getOwnPropertyDescriptors>(ObjClass, "getOwnPropertyDescriptors"))
+    //#if ES_VERSION < 2017
+    , polyObjGetOwnPropertyDescriptors
+    //#endif
+));
 
 /**
  * The objGetOwnPropertyNames() method returns an array of all properties (including non-enumerable properties except for

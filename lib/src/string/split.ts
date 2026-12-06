@@ -6,15 +6,15 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 import { polyStrSymSplit } from "../polyfills/split";
 
 /**
  * The `strSplit()` splits a string into substrings using the pattern and divides a String
  * into an ordered list of substrings by searching for the pattern, puts these substrings
  * into an array, and returns the array.
- * @function
  * @since 0.9.1
  * @group String
  * @param value - The string value to be split into substrings.
@@ -40,7 +40,10 @@ import { polyStrSymSplit } from "../polyfills/split";
  * // [ "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" ]
  * ```
  */
-export const strSplit: (value: string, separator: string | RegExp, limit?: number) => string[] = (/*#__PURE__*/_unwrapFunction("split", StrProto));
+export function strSplit(value: string, separator: string | RegExp, limit?: number): string[] {
+    // Like strTrim(), String.prototype.split for a string, otherwise the value's own split() or String.prototype.split
+    return fnCall(((isString(value) ? StrProto : (value && (value as any)["split"] ? value : StrProto)) as any)["split"], value, separator, limit);
+}
 
 /**
  * The `strSymSplit()` splits a string into substrings using the [`Symbol.split`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Symbol/split)

@@ -37,7 +37,11 @@ import { _toObject } from "../internal/throwIf";
  * arrAt({ length: 3, 0: "a", 1: "b", 2: "c" }, -1);  // "c"
  * ```
  */
-export const arrAt: <T>(theArray: ArrayLike<T>, index: number) => T | undefined = (/*#__PURE__*/_unwrapFunctionWithPoly("at", ArrProto as any, polyArrAt) as any);
+export const arrAt: <T>(theArray: ArrayLike<T>, index: number) => T | undefined = (/*#__PURE__*/_unwrapFunctionWithPoly("at", ArrProto as any
+    //#if ES_VERSION < 2022
+    , polyArrAt
+    //#endif
+) as any);
 
 /**
  * Polyfill implementation of Array.at() for environments that don't support it.

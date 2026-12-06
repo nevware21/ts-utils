@@ -6,16 +6,16 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
 import { LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toInt } from "../helpers/length";
 import { _toString } from "./as_string";
 import { _toSearchString } from "./includes";
 
 /**
  * This method lets you determine whether or not a string begins with another string. This method is case-sensitive.
- * @function
  * @group String
  * @param value - The value to be checked
  * @param searchString - The characters to be searched for at the start of the string
@@ -24,7 +24,20 @@ import { _toSearchString } from "./includes";
  * @returns `true` if the given characters are found at the beginning of the string; otherwise, `false`.
  * @throws TypeError If searchString is a regex, or the value is `null` or `undefined`.
  */
-export const strStartsWith: (value: string, searchString: string, position?: number) => boolean = (/*#__PURE__*/_unwrapFunctionWithPoly("startsWith", StrProto, polyStrStartsWith));
+export function strStartsWith(value: string, searchString: string, position?: number): boolean {
+    // Like strTrim(), String.prototype.startsWith for a string, otherwise the value's own startsWith() or
+    // String.prototype.startsWith
+    let fn = (isString(value) ? StrProto : (value && (value as any)["startsWith"] ? value : StrProto))["startsWith"];
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without String.prototype.startsWith (ES2015)
+    if (!fn) {
+        return polyStrStartsWith(value, searchString, position);
+    }
+    //#endif
+
+    return fnCall(fn, value, searchString, position);
+}
 
 /**
  * This method lets you determine whether or not a string begins with another string. This method is case-sensitive.

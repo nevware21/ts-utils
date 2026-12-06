@@ -87,7 +87,10 @@ module.exports = function (grunt) {
     grunt.loadNpmTasks("@nevware21/grunt-eslint-ts");
 
     grunt.registerTask("rollupuglify", ["ts:rollupuglify" ]);
-    grunt.registerTask("ts_utils", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix", "ts:ts_utils", "ts:ts_utils_es6" ]);
+    // The build pre-processes the source for each target (see preproc.json) before compiling it, so the ES5 and ES2015
+    // builds are separate tasks
+    grunt.registerTask("ts_utils", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix", "ts:ts_utils" ]);
+    grunt.registerTask("ts_utils_es6", [ "ts:ts_utils_es6" ]);
     grunt.registerTask("ts_utils-lint", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix" ]);
     grunt.registerTask("dolint", [ "lint:ts_utils", "lint:ts_utils-test" ]);
     grunt.registerTask("lint-fix", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix" ]);
