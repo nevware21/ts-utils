@@ -68,3 +68,17 @@ This will build and run all of the tests in node and in headless chromium.
 
 
 If you are changing package versions or adding/removing any package dependencies, run> **npm install** before building. Please check-in any files that change under docs\ folder.
+
+## Polyfills and the ES version of each build
+
+The build compiles the source once for each ES version (ES5 and ES2015). Before each compile it processes the source with [@nevware21/ts-preproc](https://github.com/nevware21/ts-build-tools/tree/main/lib/pre-proc), with the definitions of that build in `preproc.json`, and afterwards it restores the source. When a helper calls a polyfill for a runtime without a native function, put the call inside a `//#if ES_VERSION < yyyy` ... `//#endif` block, where `yyyy` is the ES version which added the function (eg. `2015` for `String.prototype.startsWith`), so the builds for that version (and later ones) leave it out. The code must be valid both with and without the lines of the block, eg.
+
+	```ts
+	//#if ES_VERSION < 2015
+	if (!StrProto["startsWith"]) {
+	    return polyStrStartsWith(value, searchString, position);
+	}
+	//#endif
+	```
+
+If a build stops before it restores the source, run `npm run preproc-restore`.

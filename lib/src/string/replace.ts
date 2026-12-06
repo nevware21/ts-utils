@@ -6,13 +6,13 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 
 /**
  * The strReplace() method returns a new string with one, some, or all matches of a pattern replaced
  * by a replacement.
- * @function
  * @since 0.14.0
  * @group String
  * @param value - The string value to search and replace within.
@@ -26,7 +26,11 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * strReplace("hello", /[aeiou]/, "*");    // "h*llo"
  * ```
  */
-export const strReplace: (value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)) => string = (/*#__PURE__*/_unwrapFunction("replace", StrProto as any));
+export function strReplace(value: string, searchValue: string | RegExp, replaceValue: string | ((substring: string, ...args: any[]) => string)): string {
+    // Like strTrim(), String.prototype.replace for a string, otherwise the value's own replace() or
+    // String.prototype.replace
+    return fnCall(((isString(value) ? StrProto : (value && (value as any)["replace"] ? value : StrProto)) as any)["replace"], value, searchValue, replaceValue);
+}
 
 /**
  * @internal

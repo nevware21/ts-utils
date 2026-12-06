@@ -88,7 +88,18 @@ export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPo
     // Get the current lazy symbol or cause it to get initialized
     let sym: any = _getSymbolValue();
     
-    return sym.v ? sym.v[knownName || name] : (!noPoly ? polyGetKnownSymbol(name) as T : UNDEF_VALUE);
+    if (sym.v) {
+        return sym.v[knownName || name];
+    }
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without Symbol (ES2015)
+    if (!noPoly) {
+        return polyGetKnownSymbol(name) as T;
+    }
+    //#endif
+
+    return UNDEF_VALUE;
 }
 
 /**
@@ -104,7 +115,18 @@ export function newSymbol(description?: string | number, noPoly?: boolean): symb
     // Get the current lazy symbol or cause it to get initialized
     let sym = _getSymbolValue();
 
-    return sym.v ? (sym.v as any)(description) : (!noPoly ? polyNewSymbol(description) : NULL_VALUE);
+    if (sym.v) {
+        return (sym.v as any)(description);
+    }
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without Symbol (ES2015)
+    if (!noPoly) {
+        return polyNewSymbol(description);
+    }
+    //#endif
+
+    return NULL_VALUE;
 }
 
 /**
@@ -119,7 +141,12 @@ export function symbolFor(key: string): symbol {
     // Cause lazy symbol to get initialized
     _symbolFor = ((!_globalLazyTestHooks.v.lzy ? _symbolFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.for>, ["for"]).v)));
 
-    return (_symbolFor.v || polySymbolFor)(key);
+    return (_symbolFor.v
+        //#if ES_VERSION < 2015
+        // The polyfill on a runtime without Symbol (ES2015)
+        || polySymbolFor
+        //#endif
+    )(key);
 }
 
 /**
@@ -134,5 +161,10 @@ export function symbolKeyFor(sym: symbol): string | undefined {
     // Cause lazy symbol to get initialized
     _symbolKeyFor = ((!_globalLazyTestHooks.v.lzy ? _symbolKeyFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.keyFor>, ["keyFor"]).v)));
 
-    return (_symbolKeyFor.v || polySymbolKeyFor)(sym);
+    return (_symbolKeyFor.v
+        //#if ES_VERSION < 2015
+        // The polyfill on a runtime without Symbol (ES2015)
+        || polySymbolKeyFor
+        //#endif
+    )(sym);
 }

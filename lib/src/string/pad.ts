@@ -6,12 +6,12 @@
  * Licensed under the MIT license.
  */
 
-import { isStrictUndefined } from "../helpers/base";
+import { isStrictUndefined, isString } from "../helpers/base";
 import { throwRangeError } from "../helpers/throw";
 import { LENGTH, StrProto, SUBSTRING } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _toInt } from "../helpers/length";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 
 /**
@@ -59,7 +59,6 @@ function _strPad(value: string, targetLength: number, padString: string, atStart
  * until the resulting string reaches the given length. The padding is applied from the start of the
  * current string. This will use any native implementation if available, but will fall back to the
  * provided polyfill for runtimes that don't support [padStart](https://caniuse.com/?search=padStart)
- * @function
  * @group String
  * @param value - The value to be padded
  * @param targetLength - The length of the resulting string once the current str has been padded.
@@ -68,12 +67,24 @@ function _strPad(value: string, targetLength: number, padString: string, atStart
  * the targetLength, it will be truncated from the end. The default value is the unicode "space"
  * character (U+0020).
  */
-export const strPadStart: (value: string, targetLength: number, padString?: string) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("padStart", StrProto, polyStrPadStart));
+export function strPadStart(value: string, targetLength: number, padString?: string): string {
+    // Like strTrim(), String.prototype.padStart for a string, otherwise the value's own padStart() or
+    // String.prototype.padStart
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["padStart"] ? value : StrProto)) as any)["padStart"];
+
+    //#if ES_VERSION < 2017
+    // The polyfill on a runtime without String.prototype.padStart (ES2017)
+    if (!fn) {
+        return polyStrPadStart(value, targetLength, padString);
+    }
+    //#endif
+
+    return fnCall(fn, value, targetLength, padString);
+}
 
 /**
  * The `strPadEnd()` method pads the current string with a given string (repeated, if needed) so that
  * the resulting string reaches a given length. The padding is applied from the end of the current string.
- * @function
  * @group String
  * @param value - The value to be padded
  * @param targetLength - The length of the resulting string once the current `value` has been padded. If
@@ -83,7 +94,20 @@ export const strPadStart: (value: string, targetLength: number, padString?: stri
  * languages the right-most will be applied. The default value for this parameter is " " (U+0020).
  * @returns A String of the specified targetLength with the padString applied at the end of the current str.
  */
-export const strPadEnd: (value: string, targetLength: number, padString?: string) => string = (/*#__PURE__*/_unwrapFunctionWithPoly("padEnd", StrProto, polyStrPadEnd));
+export function strPadEnd(value: string, targetLength: number, padString?: string): string {
+    // Like strTrim(), String.prototype.padEnd for a string, otherwise the value's own padEnd() or
+    // String.prototype.padEnd
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["padEnd"] ? value : StrProto)) as any)["padEnd"];
+
+    //#if ES_VERSION < 2017
+    // The polyfill on a runtime without String.prototype.padEnd (ES2017)
+    if (!fn) {
+        return polyStrPadEnd(value, targetLength, padString);
+    }
+    //#endif
+
+    return fnCall(fn, value, targetLength, padString);
+}
 
 /**
  * The `strPadStart()` method pads the current string with another string (multiple times, if needed)

@@ -251,7 +251,11 @@ export const objGetPrototypeOf: (value: any) => any = (/*#__PURE__*/_pureAssign(
  * // [ ['2', 'b'], ['7', 'c'], ['100', 'a'] ]
  * ```
  */
-export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => [string, T][] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.entries>(ObjClass, "entries")), polyObjEntries));
+export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => [string, T][] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.entries>(ObjClass, "entries"))
+    //#if ES_VERSION < 2017
+    , polyObjEntries
+    //#endif
+));
 
 /**
  * The objValues() returns an array whose elements are values of enumerable string-keyed properties found
@@ -280,7 +284,11 @@ export const objEntries: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>
  * // [ 'b', 'c', 'a']
  * ```
  */
-export const objValues: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => T[] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.values>(ObjClass, "values")), polyObjValues));
+export const objValues: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>) => T[] = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.values>(ObjClass, "values"))
+    //#if ES_VERSION < 2017
+    , polyObjValues
+    //#endif
+));
 
 /**
  * The objIs() method determines whether two values are the same value.
@@ -327,4 +335,8 @@ export const objValues: <T = any>(value: {} | { [s: string]: T } | ArrayLike<T>)
  * objIs(obj, { a: 1 });             // false (different objects with same content)
  * ```
  */
-export const objIs: (value1: any, value2: any) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.is>(ObjClass, "is")), polyObjIs));
+export const objIs: (value1: any, value2: any) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef<typeof Object.is>(ObjClass, "is"))
+    //#if ES_VERSION < 2015
+    , polyObjIs
+    //#endif
+));

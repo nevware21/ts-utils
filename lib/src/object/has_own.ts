@@ -55,7 +55,11 @@ export const _objHasOwnProperty: (this: any, prop: PropertyKey) => boolean = (/*
  * objHasOwn(example, 'prop');   // true - own property exists with value of undefined
  * ```
  */
-export const objHasOwn: <T = any>(obj: T, prop: PropertyKey) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef(ObjClass as any, "hasOwn")), polyObjHasOwn));
+export const objHasOwn: <T = any>(obj: T, prop: PropertyKey) => boolean = (/*#__PURE__*/_pureAssign((/*#__PURE__*/_pureRef(ObjClass as any, "hasOwn"))
+    //#if ES_VERSION < 2022
+    , polyObjHasOwn
+    //#endif
+));
 
 
 /**

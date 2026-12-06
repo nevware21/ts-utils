@@ -7,11 +7,12 @@
  */
 
 import { throwTypeError } from "../helpers/throw";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
 import { _isRegExp } from "../internal/is_regexp";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _pureAssign } from "../internal/treeshake_helpers";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction"
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 
 /**
@@ -19,7 +20,6 @@ import { _toString } from "./as_string";
  * may be found within another string, returning `true` or `false` as appropriate.
  *
  * This method lets you determine whether or not a string includes another string.
- * @function
  * @since 0.9.0
  * @group String
  * @param value - The string value to be searched.
@@ -31,7 +31,20 @@ import { _toString } from "./as_string";
  * when searchString is an empty string; otherwise, `false`.
  * @throws TypeError If searchString is a regex, or the value is `null` or `undefined`.
  */
-export const strIncludes: (value: string, searchString: string, position?: number) => boolean = (/*#__PURE__*/_unwrapFunctionWithPoly("includes", StrProto, polyStrIncludes));
+export function strIncludes(value: string, searchString: string, position?: number): boolean {
+    // Like strTrim(), String.prototype.includes for a string, otherwise the value's own includes() or
+    // String.prototype.includes
+    let fn = (isString(value) ? StrProto : (value && (value as any)["includes"] ? value : StrProto))["includes"];
+
+    //#if ES_VERSION < 2015
+    // The polyfill on a runtime without String.prototype.includes (ES2015)
+    if (!fn) {
+        return polyStrIncludes(value, searchString, position);
+    }
+    //#endif
+
+    return fnCall(fn, value, searchString, position);
+}
 
 /**
  * The strContains() method performs a __case-sensitive__ search to determine whether one string

@@ -7,9 +7,10 @@
  */
 
 import { polyArrAt } from "../array/at";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
+import { fnCall } from "../funcs/funcs";
 import { _toString } from "./as_string";
 
 /**
@@ -20,7 +21,6 @@ import { _toString } from "./as_string";
  * This is the equivalent of `String.prototype.at()` and falls back to `polyStrAt()` in
  * environments where the native method is unavailable.
  *
- * @function
  * @since 0.14.0
  * @group String
  * @param value - The string value to retrieve a character from.
@@ -39,7 +39,19 @@ import { _toString } from "./as_string";
  * strAt("hello", -99); // undefined — out of range
  * ```
  */
-export const strAt: (value: string, index: number) => string | undefined = (/*#__PURE__*/_unwrapFunctionWithPoly("at", StrProto as any, polyStrAt));
+export function strAt(value: string, index: number): string | undefined {
+    // Like strTrim(), String.prototype.at for a string, otherwise the value's own at() or String.prototype.at
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["at"] ? value : StrProto)) as any)["at"];
+
+    //#if ES_VERSION < 2022
+    // The polyfill on a runtime without String.prototype.at (ES2022)
+    if (!fn) {
+        return polyStrAt(value, index);
+    }
+    //#endif
+
+    return fnCall(fn, value, index);
+}
 
 /**
  * Polyfill implementation of `String.prototype.at()` that returns the character at the given

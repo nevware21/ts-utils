@@ -8,7 +8,7 @@
 
 import { fnCall } from "../funcs/funcs";
 import { isConstructor } from "../funcs/isNative";
-import { isFunction, isPrimitive, isStrictNullOrUndefined, isStrictUndefined } from "../helpers/base";
+import { isFunction, isPrimitive, isStrictNullOrUndefined, isStrictUndefined, isString } from "../helpers/base";
 import { _toInt } from "../helpers/length";
 import { CONSTRUCTOR, EMPTY, NULL_VALUE, RegExpCls, RegExpProto, StrProto, UNDEF_VALUE } from "../internal/constants";
 import { _getNativeSymbol } from "../internal/native_symbol";
@@ -18,7 +18,6 @@ import { _isRegExp, _isRegExpObj, _throwIfNotGlobal } from "../internal/is_regex
 import { _charLen } from "../internal/surrogate";
 import { _throwIfNullOrUndefined, _throwTypeOf } from "../internal/throwIf";
 import { _pureRef } from "../internal/treeshake_helpers";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toString } from "./as_string";
 import { mathMin } from "../math/min_max";
 import { createIterableIterator } from "../iterator/create";
@@ -55,7 +54,6 @@ function _toLastIndex(value: any): number {
  * If `matcher` is an object that implements `[Symbol.matchAll]`, that method is called instead,
  * allowing custom matcher objects to control the iteration.
  *
- * @function
  * @since 0.14.0
  * @group String
  * @param value - The string value to search.
@@ -102,7 +100,20 @@ function _toLastIndex(value: any): number {
  * strMatchAll("hello", /l/); // throws TypeError
  * ```
  */
-export const strMatchAll: (value: string, matcher: string | RegExp) => IterableIterator<RegExpExecArray> = (/*#__PURE__*/_unwrapFunctionWithPoly("matchAll", StrProto as any, polyStrMatchAll));
+export function strMatchAll(value: string, matcher: string | RegExp): IterableIterator<RegExpExecArray> {
+    // Like strTrim(), String.prototype.matchAll for a string, otherwise the value's own matchAll() or
+    // String.prototype.matchAll
+    let fn = ((isString(value) ? StrProto : (value && (value as any)["matchAll"] ? value : StrProto)) as any)["matchAll"];
+
+    //#if ES_VERSION < 2020
+    // The polyfill on a runtime without String.prototype.matchAll (ES2020)
+    if (!fn) {
+        return polyStrMatchAll(value, matcher);
+    }
+    //#endif
+
+    return fnCall(fn, value, matcher);
+}
 
 /**
  * Polyfill implementation of `String.prototype.matchAll()` that returns an iterator of all

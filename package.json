@@ -177,14 +177,17 @@
     "esnext:main": "lib/dist/es6/main/ts-utils.js",
     "module": "lib/dist/es5/mod/ts-utils.js",
     "esnext:module": "lib/dist/es6/mod/ts-utils.js",
+    "esnext": "lib/dist/es6/mod/ts-utils.js",
     "types": "lib/dist/types/ts-utils.d.ts",
     "sideEffects": [
         "./lib/bundle/es5/ts-polyfills-utils.js",
         "./lib/bundle/es5/ts-polyfills-utils.min.js"
     ],
     "scripts": {
-        "build": "grunt ts_utils --verbose && npm run package && npm run dtsgen",
+        "build": "npm run preproc es5 && grunt ts_utils --verbose && npm run preproc es6 && grunt ts_utils_es6 --verbose && npm run preproc-restore && npm run package && npm run dtsgen",
         "rebuild": "npm run build && npm run test && npm run size && npm run size-check && npm run bundle-check",
+        "preproc": "ts-preproc -C ./preproc.json",
+        "preproc-restore": "ts-preproc-restore -C ./preproc.json",
         "package": "rollup -c lib/rollup.config.js --bundleConfigAsCjs",
         "test": "npm run test:es5 && npm run test:esnext && npm run coverage:report",
         "test:es5": "npm run test:node && npm run test:browser && npm run test:worker",
@@ -254,6 +257,7 @@
         "@nevware21/grunt-ts-plugin": "^0.5.1",
         "@nevware21/publish-npm": ">= 0.1.5 < 2.x",
         "@nevware21/tripwire-chai": ">= 0.1.8 < 2.x",
+        "@nevware21/ts-preproc": "^0.1.5",
         "@rollup/plugin-commonjs": "^29.0.0",
         "@rollup/plugin-json": "^6.0.0",
         "@rollup/plugin-node-resolve": "^16.0.0",

@@ -6,8 +6,9 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
+import { isString } from "../helpers/base";
 import { StrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 
 /**
  * The `strSlice()` method extracts a section of a string and returns it as a new string, without
@@ -18,7 +19,6 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * through the fourth character (characters indexed 1, 2, and 3).
  * As an example, strSlice(2, -1) extracts the third character through the second to last character
  * in the string.
- * @function
  * @group String
  * @param value - The value to haveextract a number
  * @param beginIndex - The zero-based index at which to begin extraction.
@@ -39,5 +39,8 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * returns "". (E.g `strSlice("test", 2, -10)`, `strSlice("test", -1, -2)` or `strSlice("test", 3, 2)`).
  * @returns A new string containing the extracted section of the string.
  */
-export const strSlice: (value: string, beginIndex?: number, endIndex?: number) => string = (/*#__PURE__*/_unwrapFunction("slice", StrProto));
+export function strSlice(value: string, beginIndex?: number, endIndex?: number): string {
+    // Like strTrim(), String.prototype.slice for a string, otherwise the value's own slice() or String.prototype.slice
+    return fnCall((isString(value) ? StrProto : (value && (value as any)["slice"] ? value : StrProto))["slice"], value, beginIndex, endIndex);
+}
 

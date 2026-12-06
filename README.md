@@ -290,7 +290,7 @@ The library supports multiple module formats to accommodate different project se
 
 ### Using the ES2015 Build
 
-The package includes an ES5 build and an ES2015 build. Bundlers use the ES5 build by default. If you don't need to support ES5 runtimes (eg. IE), you can select the slightly smaller ES2015 build by adding `esnext` to the start of your bundler's main fields:
+The package includes an ES5 build and an ES2015 build. Bundlers use the ES5 build by default. If you don't need to support ES5 runtimes (eg. IE), you can select the ES2015 build, which is smaller and leaves out the polyfills of the functions which ES2015 added (see [Leaving Out the Polyfills](#leaving-out-the-polyfills)), by adding `esnext` to the start of your bundler's main fields:
 
 | Bundler | Option |
 |---------|--------|
@@ -303,6 +303,25 @@ The package includes an ES5 build and an ES2015 build. Bundlers use the ES5 buil
 > - This changes every package in your bundle that has an `esnext` field, and other packages may use newer syntax than ES2015, so check that your target runtimes support the result.
 > - For Vite this only changes the browser build, a server (SSR) build still uses the ES5 build.
 > - These options are for browser bundles. They were checked with Vite 8, webpack 5, esbuild 0.28 and Rollup 4.
+
+### Leaving Out the Polyfills
+
+Several helpers call a polyfill on a runtime which doesn't have the native function, eg. `strStartsWith()` calls `polyStrStartsWith()` when `String.prototype.startsWith` is missing (IE). So the ES5 build includes these polyfills, and a bundle which uses one of these helpers includes its polyfill (and the code it uses). The ES2015 build leaves out the polyfills of the functions which ES2015 added, so a bundle which selects it (see [Using the ES2015 Build](#using-the-es2015-build)) doesn't include them. The polyfills of the functions which later versions added (eg. `Array.prototype.includes` in ES2016, or `Object.fromEntries` in ES2019) are in both builds, as an ES2015 runtime may not have them.
+
+For example (minified with esbuild):
+
+| Imports | ES5 build | ES2015 build |
+|---------|-----------|--------------|
+| `arrFrom` | ~5 KB | ~0.1 KB |
+| `arrKeys` | ~3.3 KB | ~0.35 KB |
+| `strStartsWith` | ~1.4 KB | ~0.34 KB |
+| `getKnownSymbol` | ~2.5 KB | ~1.5 KB |
+| 57 commonly used helpers | ~14 KB | ~11.7 KB |
+
+> Notes:
+> - The ES2015 build leaves out the polyfills of `arrFill`, `arrFind`, `arrFindIndex`, `arrFrom`, `arrKeys`, `isInteger`, `mathTrunc`, `objIs`, `objSetPrototypeOf`, `strEndsWith`, `strIncludes` (and `strContains`), `strRepeat` and `strStartsWith`, and the `Symbol` polyfill of `getKnownSymbol`, `newSymbol`, `symbolFor` and `symbolKeyFor` (and so of the iterator helpers).
+> - On a runtime without the native function, these helpers of the ES2015 build throw a `TypeError`, except `getKnownSymbol` and `newSymbol`, which return `undefined` and `null` (as when `noPoly` is passed).
+> - The polyfills themselves (eg. `polyArrFrom`) are exported by both builds, and the polyfills bundle (see [Polyfills](#polyfills)) installs them.
 
 ## Language Support
 
@@ -332,7 +351,7 @@ Latest ✔ | Latest ✔  | Latest ✔ | Latest ✔ | Latest ✔ | <center>9+ ✔
 
 ### Polyfills
 
-All of the included polyfills are tested against the current native implementation running in `node`, `browser` and `worker` environments to ensure that they conform to the current specification, these polyfills are only internally used for ES5 compatibility and when running in an environment (mostly IE) that does not support the required function.
+All of the included polyfills are tested against the current native implementation running in `node`, `browser` and `worker` environments to ensure that they conform to the current specification, these polyfills are only internally used for ES5 compatibility and when running in an environment (mostly IE) that does not support the required function. The ES2015 build leaves out the polyfills of the functions which ES2015 added, see [Leaving Out the Polyfills](#leaving-out-the-polyfills).
 
 Some additional polyfills are provided for simple backward compatibility to enable the utility functions in older environments, however, you don't have to use or include these provided polyfils. If you need to use them you can either load the pre-packaged "polyfill" bundle (`bundle/es5/ts-polyfills-utils.min.js`, or the non-minified `bundle/es5/ts-polyfills-utils.js`) with a script tag (eg. by hosting it on your own CDN, it installs the polyfills even when the page has an AMD loader), or import it for its side effects from your own bundle (eg. `import "@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js";`, the package marks the polyfills bundles as having side effects so a bundler keeps the import), or more simply provide your own alternatives. The polyfills bundle installs the missing functions (without replacing an existing native function) and adds `polyArrAt`, `polyArrFill`, `polyArrFlatMap`, `polyArrWith` and `polyStrReplaceAll` (which the main package also exports) to the `nevware21["ts-utils"]` namespace (alongside the main bundle's functions when the main bundle is loaded first, loading it afterwards replaces the namespace), or returns them when it is loaded with `require()`. Some of the polyfill implementations are also exported by the main package (eg. `polyArrFrom`, `polyArrIncludes`, `polyObjEntries`, `polyStrIncludes` and `polyStrTrim`), but several of those installed by the bundle are not (eg. for `Object.values`, `Object.fromEntries`, and `String.prototype.padStart`, `padEnd`, `startsWith` and `endsWith`), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 
