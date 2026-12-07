@@ -71,7 +71,7 @@ If you are changing package versions or adding/removing any package dependencies
 
 ## Polyfills and the ES version of each build
 
-The build compiles the source once for each ES version (ES5 and ES2015). Before each compile it processes the source with [@nevware21/ts-preproc](https://github.com/nevware21/ts-build-tools/tree/main/lib/pre-proc), with the definitions of that build in `preproc.json`, and afterwards it restores the source. When a helper calls a polyfill for a runtime without a native function, put the call inside a `//#if ES_VERSION < yyyy` ... `//#endif` block, where `yyyy` is the ES version which added the function (eg. `2015` for `String.prototype.startsWith`), so the builds for that version (and later ones) leave it out. The code must be valid both with and without the lines of the block, eg.
+The build compiles the source once for each ES version (ES5, ES2015, ES2020, ES2022 and ESNext, whose `ES_VERSION` of 9999 is later than any version, so it leaves out every such block). Before each compile it processes the source with [@nevware21/ts-preproc](https://github.com/nevware21/ts-build-tools/tree/main/lib/pre-proc), with the definitions of that build in `preproc.json`, and afterwards it restores the source. When a helper calls a polyfill for a runtime without a native function, put the call inside a `//#if ES_VERSION < yyyy` ... `//#endif` block, where `yyyy` is the ES version which added the function (eg. `2015` for `String.prototype.startsWith`), so the builds for that version (and later ones) leave it out. The code must be valid both with and without the lines of the block, eg.
 
 	```ts
 	//#if ES_VERSION < 2015

@@ -30,7 +30,7 @@ lib/
   │       ├── browser/  # Browser-specific tests
   │       ├── worker/   # Web worker-specific tests
   │       └── esnext/   # ES6+ tests
-  ├── dist/             # Built output (ES5 and ES6 versions)
+  ├── dist/             # Built output (the ES5, ES2015, ES2020, ES2022 and ESNext builds)
   └── rollup.config.js  # Rollup bundler configuration
 ```
 

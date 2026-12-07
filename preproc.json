@@ -4,6 +4,8 @@
 // ES_VERSION is the ES version of the build being created (5, then 2015 for ES6, 2016 and so on). A helper's call of a
 // polyfill (for a runtime without the native function) is inside "//#if ES_VERSION < yyyy", where yyyy is the version
 // which added the native function, so a build for that version (or a later one) leaves the polyfill out.
+// The esnext build is the latest version which this library supports, so its ES_VERSION (9999) is later than any
+// version and it leaves out every polyfill in such a block, also those for a version which is marked later.
 // The build processes the source with each definition before compiling it, and then restores it.
 // ------------------------------
 {
@@ -23,6 +25,15 @@
         },
         "es6": {
             "ES_VERSION": 2015
+        },
+        "es2020": {
+            "ES_VERSION": 2020
+        },
+        "es2022": {
+            "ES_VERSION": 2022
+        },
+        "esnext": {
+            "ES_VERSION": 9999
         }
     }
 }
