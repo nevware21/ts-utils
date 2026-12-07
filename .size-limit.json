@@ -42,6 +42,69 @@
     "running": false
   },
   {
+    "name": "es2020-full",
+    "path": "lib/dist/es2020/mod/ts-utils.js",
+    "limit": "40 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "es2020-full-brotli",
+    "path": "lib/dist/es2020/mod/ts-utils.js",
+    "limit": "15 kb",
+    "brotli": true,
+    "running": false
+  },
+  {
+    "name": "es2020-zip",
+    "path": "lib/dist/es2020/mod/ts-utils.js",
+    "limit": "16.25 kb",
+    "gzip": true,
+    "running": false
+  },
+  {
+    "name": "es2022-full",
+    "path": "lib/dist/es2022/mod/ts-utils.js",
+    "limit": "40 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "es2022-full-brotli",
+    "path": "lib/dist/es2022/mod/ts-utils.js",
+    "limit": "15 kb",
+    "brotli": true,
+    "running": false
+  },
+  {
+    "name": "es2022-zip",
+    "path": "lib/dist/es2022/mod/ts-utils.js",
+    "limit": "16.25 kb",
+    "gzip": true,
+    "running": false
+  },
+  {
+    "name": "esnext-full",
+    "path": "lib/dist/esnext/mod/ts-utils.js",
+    "limit": "40 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "esnext-full-brotli",
+    "path": "lib/dist/esnext/mod/ts-utils.js",
+    "limit": "14.75 kb",
+    "brotli": true,
+    "running": false
+  },
+  {
+    "name": "esnext-zip",
+    "path": "lib/dist/esnext/mod/ts-utils.js",
+    "limit": "16.25 kb",
+    "gzip": true,
+    "running": false
+  },
+  {
     "name": "es5-env",
     "path": "lib/dist/es5/mod/ts-utils.js",
     "limit": "1.75 kb",

@@ -179,6 +179,40 @@
     "esnext:main": "./dist/es6/main/ts-utils.js",
     "esnext": "./dist/es6/mod/ts-utils.js",
     "esnext:module": "./dist/es6/mod/ts-utils.js",
+    "exports": {
+        ".": {
+            "types": "./dist/types/ts-utils.d.ts",
+            "esnext": {
+                "module": "./dist/esnext/mod/ts-utils.js",
+                "node": "./dist/esnext/main/ts-utils.js",
+                "import": "./dist/esnext/mod/ts-utils.js",
+                "default": "./dist/esnext/main/ts-utils.js"
+            },
+            "es2022": {
+                "module": "./dist/es2022/mod/ts-utils.js",
+                "node": "./dist/es2022/main/ts-utils.js",
+                "import": "./dist/es2022/mod/ts-utils.js",
+                "default": "./dist/es2022/main/ts-utils.js"
+            },
+            "es2020": {
+                "module": "./dist/es2020/mod/ts-utils.js",
+                "node": "./dist/es2020/main/ts-utils.js",
+                "import": "./dist/es2020/mod/ts-utils.js",
+                "default": "./dist/es2020/main/ts-utils.js"
+            },
+            "es2015": {
+                "module": "./dist/es6/mod/ts-utils.js",
+                "node": "./dist/es6/main/ts-utils.js",
+                "import": "./dist/es6/mod/ts-utils.js",
+                "default": "./dist/es6/main/ts-utils.js"
+            },
+            "module": "./dist/es5/mod/ts-utils.js",
+            "node": "./dist/es5/main/ts-utils.js",
+            "import": "./dist/es5/mod/ts-utils.js",
+            "default": "./dist/es5/main/ts-utils.js"
+        },
+        "./*": "./*"
+    },
     "sideEffects": [
         "./bundle/es5/ts-polyfills-utils.js",
         "./bundle/es5/ts-polyfills-utils.min.js"

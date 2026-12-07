@@ -179,12 +179,46 @@
     "esnext:module": "lib/dist/es6/mod/ts-utils.js",
     "esnext": "lib/dist/es6/mod/ts-utils.js",
     "types": "lib/dist/types/ts-utils.d.ts",
+    "exports": {
+        ".": {
+            "types": "./lib/dist/types/ts-utils.d.ts",
+            "esnext": {
+                "module": "./lib/dist/esnext/mod/ts-utils.js",
+                "node": "./lib/dist/esnext/main/ts-utils.js",
+                "import": "./lib/dist/esnext/mod/ts-utils.js",
+                "default": "./lib/dist/esnext/main/ts-utils.js"
+            },
+            "es2022": {
+                "module": "./lib/dist/es2022/mod/ts-utils.js",
+                "node": "./lib/dist/es2022/main/ts-utils.js",
+                "import": "./lib/dist/es2022/mod/ts-utils.js",
+                "default": "./lib/dist/es2022/main/ts-utils.js"
+            },
+            "es2020": {
+                "module": "./lib/dist/es2020/mod/ts-utils.js",
+                "node": "./lib/dist/es2020/main/ts-utils.js",
+                "import": "./lib/dist/es2020/mod/ts-utils.js",
+                "default": "./lib/dist/es2020/main/ts-utils.js"
+            },
+            "es2015": {
+                "module": "./lib/dist/es6/mod/ts-utils.js",
+                "node": "./lib/dist/es6/main/ts-utils.js",
+                "import": "./lib/dist/es6/mod/ts-utils.js",
+                "default": "./lib/dist/es6/main/ts-utils.js"
+            },
+            "module": "./lib/dist/es5/mod/ts-utils.js",
+            "node": "./lib/dist/es5/main/ts-utils.js",
+            "import": "./lib/dist/es5/mod/ts-utils.js",
+            "default": "./lib/dist/es5/main/ts-utils.js"
+        },
+        "./*": "./*"
+    },
     "sideEffects": [
         "./lib/bundle/es5/ts-polyfills-utils.js",
         "./lib/bundle/es5/ts-polyfills-utils.min.js"
     ],
     "scripts": {
-        "build": "npm run preproc es5 && grunt ts_utils --verbose && npm run preproc es6 && grunt ts_utils_es6 --verbose && npm run preproc-restore && npm run package && npm run dtsgen",
+        "build": "npm run preproc es5 && grunt ts_utils --verbose && npm run preproc es6 && grunt ts_utils_es6 --verbose && npm run preproc es2020 && grunt ts_utils_es2020 --verbose && npm run preproc es2022 && grunt ts_utils_es2022 --verbose && npm run preproc esnext && grunt ts_utils_esnext --verbose && npm run preproc-restore && npm run package && npm run dtsgen",
         "rebuild": "npm run build && npm run test && npm run size && npm run size-check && npm run bundle-check",
         "preproc": "ts-preproc -C ./preproc.json",
         "preproc-restore": "ts-preproc-restore -C ./preproc.json",

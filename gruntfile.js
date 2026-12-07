@@ -45,6 +45,18 @@ module.exports = function (grunt) {
                 tsconfig: "./lib/tsconfig.es6.json",
                 outDir: "./lib/build/es6/mod"
             },
+            "ts_utils_es2020": {
+                tsconfig: "./lib/tsconfig.es2020.json",
+                outDir: "./lib/build/es2020/mod"
+            },
+            "ts_utils_es2022": {
+                tsconfig: "./lib/tsconfig.es2022.json",
+                outDir: "./lib/build/es2022/mod"
+            },
+            "ts_utils_esnext": {
+                tsconfig: "./lib/tsconfig.esnext.json",
+                outDir: "./lib/build/esnext/mod"
+            },
             "ts_utils-test": {
                 tsconfig: "./lib/test/tsconfig.test.json",
                 outDir: "./lib/test/build-es5"
@@ -87,10 +99,13 @@ module.exports = function (grunt) {
     grunt.loadNpmTasks("@nevware21/grunt-eslint-ts");
 
     grunt.registerTask("rollupuglify", ["ts:rollupuglify" ]);
-    // The build pre-processes the source for each target (see preproc.json) before compiling it, so the ES5 and ES2015
-    // builds are separate tasks
+    // The build pre-processes the source for each target (see preproc.json) before compiling it, so the ES5, ES2015,
+    // ES2020, ES2022 and ESNext builds are separate tasks
     grunt.registerTask("ts_utils", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix", "ts:ts_utils" ]);
     grunt.registerTask("ts_utils_es6", [ "ts:ts_utils_es6" ]);
+    grunt.registerTask("ts_utils_es2020", [ "ts:ts_utils_es2020" ]);
+    grunt.registerTask("ts_utils_es2022", [ "ts:ts_utils_es2022" ]);
+    grunt.registerTask("ts_utils_esnext", [ "ts:ts_utils_esnext" ]);
     grunt.registerTask("ts_utils-lint", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix" ]);
     grunt.registerTask("dolint", [ "lint:ts_utils", "lint:ts_utils-test" ]);
     grunt.registerTask("lint-fix", [ "lint:ts_utils-fix", "lint:ts_utils-test-fix" ]);

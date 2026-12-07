@@ -1,0 +1,7 @@
+{
+    "extends": "./tsconfig.base.json",
+    "compilerOptions": {
+        "target": "es2022",
+        "outDir": "./build/es2022/mod"
+    }
+}

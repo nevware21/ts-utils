@@ -194,24 +194,28 @@ function getNestedValue(obj) {
    // will yield greater size benefits than replacing rarely used operations
    ```
 
-5. **Use the ES2015 Build**: If your app only supports ES2015 (or later) runtimes, select the ES2015 build (see [Using the ES2015 Build](https://github.com/nevware21/ts-utils#using-the-es2015-build) for each bundler's option), which leaves out the polyfills of the functions which ES2015 added (see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills) for the helpers)
+5. **Use the ES2015 or a Later Build**: If your app doesn't support ES5 runtimes, select the build of the latest version which all of your target runtimes support (ES2015, ES2020, ES2022 or ESNext) with its condition (see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for each bundler's option), which leaves out the polyfills of the functions which its version and the versions before it added (see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills) for the helpers)
    ```javascript
-   // vite.config.js (or the main fields of webpack, esbuild or @rollup/plugin-node-resolve)
+   // vite.config.js (or the conditions of webpack, esbuild or @rollup/plugin-node-resolve)
+   import { defaultClientConditions } from "vite";
+
    export default {
-       resolve: { mainFields: ["esnext", "browser", "module", "jsnext:main", "jsnext"] }
+       // or "es2015", "es2022" or "esnext"
+       resolve: { conditions: ["es2020", ...defaultClientConditions] }
    };
    ```
 
    Minified with esbuild:
 
-   | Imports | ES5 build | ES2015 build |
-   |---------|-----------|--------------|
-   | `strStartsWith` | ~1.4 KB | ~0.34 KB |
-   | `arrKeys` | ~3.3 KB | ~0.35 KB |
-   | `arrFrom` | ~5 KB | ~0.1 KB |
-   | 57 commonly used helpers | ~14 KB | ~11.7 KB |
+   | Imports | ES5 | ES2015 | ES2020 | ES2022 | ESNext |
+   |---------|-----|--------|--------|--------|--------|
+   | `strStartsWith` | ~1.4 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB |
+   | `arrFrom` | ~5 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB |
+   | `strMatchAll` | ~5.5 KB | ~4.5 KB | ~0.33 KB | ~0.33 KB | ~0.33 KB |
+   | `strReplaceAll` | ~3.9 KB | ~2.9 KB | ~2.9 KB | ~0.34 KB | ~0.34 KB |
+   | 57 commonly used helpers | ~14 KB | ~11.7 KB | ~7.6 KB | ~6.5 KB | ~6.5 KB |
 
-   The polyfills of the functions which later versions added (eg. `strMatchAll`, ES2020) are in both builds.
+   The polyfills of the functions which a later version added are still in a build (eg. `strReplaceAll`, ES2021, in the ES2020 build), and the ESNext build leaves out every one.
 
 ## Real-World Size Impact
 
