@@ -55,6 +55,8 @@ Some polyfills are provided for simple backward compatibility to enable the util
 
 The polyfills bundle only installs the functions which are missing (it doesn't replace an existing native function), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 
+The ES2015, ES2020, ES2022 and ESNext builds leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for how to select one and the runtimes which each needs.
+
 ## Frequently Asked Questions
 
 ### When should I use ts-utils instead of native methods?

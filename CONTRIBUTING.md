@@ -81,4 +81,4 @@ The build compiles the source once for each ES version (ES5, ES2015, ES2020, ES2
 	//#endif
 	```
 
-If a build stops before it restores the source, run `npm run preproc-restore`.
+A build which fails restores the source itself. If a build is stopped before it restores the source (eg. with Ctrl+C), run `npm run preproc-restore`.
