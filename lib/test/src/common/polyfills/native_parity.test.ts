@@ -1150,6 +1150,35 @@ describe("polyfills match the native functions", () => {
             assert.ok(polyGetKnownSymbol("iterator"), "A well-known symbol");
         });
 
+        it("polyGetKnownSymbol() keeps the well-known symbols in the shared registry, so every copy uses the same ones", () => {
+            const iterator = polyGetKnownSymbol("iterator");
+            const registry: any = _getGlobalConfig().gblSym;
+            assert.strictEqual(registry.w.iterator, iterator, "Kept in the registry's w");
+            assert.strictEqual(polyGetKnownSymbol("iterator"), iterator, "The same symbol each time");
+
+            // Like a well-known symbol which another copy of this library (eg. the full polyfills bundle) created first
+            const saved = registry.w.asyncIterator;
+            const otherCopy = polyNewSymbol("Symbol.asyncIterator");
+            registry.w.asyncIterator = otherCopy;
+            try {
+                assert.strictEqual(polyGetKnownSymbol("asyncIterator"), otherCopy, "The other copy's symbol");
+            } finally {
+                registry.w.asyncIterator = saved;
+            }
+
+            // An earlier version's registry has no well-known symbols, they are added to it
+            const savedW = registry.w;
+            delete registry.w;
+            try {
+                const created = polyGetKnownSymbol("iterator");
+                assert.notStrictEqual(created, iterator, "A new symbol, as the registry had none");
+                assert.strictEqual(registry.w.iterator, created, "Added to the registry");
+                assert.isNull(Object.getPrototypeOf(registry.w), "Without a prototype");
+            } finally {
+                registry.w = savedW;
+            }
+        });
+
         it("polySymbolKeyFor() returns the key of a symbol which an earlier version added to the shared registry", () => {
             polySymbolFor("the registry exists");
             const registry: any = _getGlobalConfig().gblSym;

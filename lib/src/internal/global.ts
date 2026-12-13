@@ -22,8 +22,23 @@ declare let self: any;
  * Internal interface for holding the global polyfill symbols
  */
 export interface _GlobalPolySymbols {
+    /**
+     * The Symbol.for() registry, the symbol of each key
+     */
     k: { [key: string ]: symbol },
-    s: { [sym: symbol ]: string }
+
+    /**
+     * The key of each symbol in k (by the symbol's registry id), for Symbol.keyFor()
+     */
+    s: { [sym: symbol ]: string },
+
+    /**
+     * The well-known symbols by their name (eg. "iterator" for Symbol.iterator), shared by every copy of this library.
+     * They are not in k, as (like the native symbols) Symbol.for("iterator") is not Symbol.iterator and
+     * Symbol.keyFor(Symbol.iterator) is undefined, and any name which k used for them is also a valid Symbol.for() key.
+     * The registry of an earlier version has none until one is added.
+     */
+    w?: { [name: string ]: symbol }
 }
 
 /**

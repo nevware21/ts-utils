@@ -257,8 +257,9 @@ export function createIterator<T>(ctx: CreateIteratorContext<T>): Iterator<T> {
         // (previously it was a getter which returned the current value, so an earlier result had a later value). The
         // done and value are own properties of the literal, as an assignment would call an inherited setter (or throw
         // for an inherited read-only property), eg. an Object.prototype.value accessor would intercept every value. A
-        // done result also has its own (undefined) value, like the native iterators, so an inherited one isn't returned
-        return { done: isDone, value: isDone ? UNDEF_VALUE : ctx.v } as IteratorResult<T>;
+        // done result also has its own (undefined) value, like the native iterators, so an inherited one isn't returned,
+        // and (like a native result) the value is before the done (eg. for JSON.stringify())
+        return { value: isDone ? UNDEF_VALUE : ctx.v, done: isDone } as IteratorResult<T>;
     }
 
     // The return() and throw() functions, which are done and return the result of the ctx's r() or t() function
@@ -266,8 +267,8 @@ export function createIterator<T>(ctx: CreateIteratorContext<T>): Iterator<T> {
         return function (value?: any): IteratorReturnResult<T> {
             isDone = true;
             return {
-                done: true,
-                value: ctx[fnName] && ctx[fnName](value)
+                value: ctx[fnName] && ctx[fnName](value),
+                done: true
             };
         };
     }

@@ -36,8 +36,6 @@ function _globalSymbolRegistry(): _GlobalPolySymbols {
     return _polySymbols;
 }
 
-let _wellKnownSymbolCache: { [key in keyof typeof WellKnownSymbols ]: symbol };
-
 /**
  * Returns a new (polyfill) Symbol object for the provided description that's guaranteed to be unique.
  * Symbols are often used to add unique property keys to an object that won't collide with keys any
@@ -155,14 +153,18 @@ export function polySymbolKeyFor(sym: symbol): string | undefined {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
-    !_wellKnownSymbolCache && (_wellKnownSymbolCache = {} as any);
     let result: symbol;
     // Only a name of the map itself (not an inherited one, eg. "toString"), checked with the intrinsic hasOwnProperty
     // (the map is an object, so objHasOwn's checks of the value aren't needed)
     let theMap = _getWellKnownSymbolMap();
     let knownName: WellKnownSymbols = fnCall(_objHasOwnProperty, theMap, name) ? theMap[name] : UNDEF_VALUE;
     if (knownName) {
-        result = (_wellKnownSymbolCache as any)[knownName] = _wellKnownSymbolCache[knownName] || polyNewSymbol(SYMBOL + "." + knownName);
+        // Kept in the global registry (without a prototype), so every copy of this library uses the same well-known
+        // symbols, eg. an iterable which the ES5 build in an application's bundle creates is iterable to another copy
+        // (eg. in a library's bundle)
+        let registry = _globalSymbolRegistry();
+        let cache: any = registry.w || (registry.w = _objCreateNull());
+        result = cache[knownName] || (cache[knownName] = polyNewSymbol(SYMBOL + "." + knownName));
     }
 
     return result
