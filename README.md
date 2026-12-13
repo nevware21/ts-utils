@@ -288,16 +288,18 @@ The library supports multiple module formats to accommodate different project se
 - CommonJS (CJS)
 - Universal Module Definition (UMD)
 
+A file of the package can also be imported by its path, eg. `@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js`. Always give the extension, as a path without it (eg. `@nevware21/ts-utils/bundle/es5/ts-polyfills-utils`) fails in Node, esbuild and Rollup, and in TypeScript with the `node16`, `nodenext` or `bundler` module resolution.
+
 ### Using the ES2015 and Later Builds
 
 The package includes an ES5 build, which bundlers and Node use by default, and ES2015, ES2020, ES2022 and ESNext builds. If you don't need to support ES5 runtimes (eg. IE), you can select a later build, which is smaller as it leaves out the polyfills of the functions which its version and the versions before it added (see [Leaving Out the Polyfills](#leaving-out-the-polyfills)), by adding its condition to your bundler's conditions:
 
-| Build | Condition | Leaves out the polyfills of the functions added by | Files |
-|-------|-----------|----------------------------------------------------|-------|
-| ES2015 | `es2015` | ES2015 | `dist/es6` and `bundle/es6` |
-| ES2020 | `es2020` | ES2015 to ES2020 | `dist/es2020` |
-| ES2022 | `es2022` | ES2015 to ES2022 | `dist/es2022` |
-| ESNext | `esnext` | Every version, as it is the latest version which this library supports | `dist/esnext` |
+| Build | Condition | Leaves out the polyfills of the functions added by | Needs at least | Files |
+|-------|-----------|----------------------------------------------------|----------------|-------|
+| ES2015 | `es2015` | ES2015 | Chrome 49, Edge 14, Firefox 44, Safari 10, Node 6 | `dist/es6` and `bundle/es6` |
+| ES2020 | `es2020` | ES2015 to ES2020 | Chrome 73, Edge 79, Firefox 67, Safari 13, Node 12 | `dist/es2020` |
+| ES2022 | `es2022` | ES2015 to ES2022 | Chrome 93, Edge 93, Firefox 92, Safari 15.4, Node 16.9 | `dist/es2022` |
+| ESNext | `esnext` | Every version, as it is the latest version which this library supports | Chrome 110, Edge 110, Firefox 115, Safari 16, Node 20 (with this release) | `dist/esnext` |
 
 For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the others):
 
@@ -309,14 +311,15 @@ For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the ot
 | Rollup | `nodeResolve({ exportConditions: ["es2015"] })` (with `@rollup/plugin-node-resolve`) |
 
 > Notes:
-> - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build.
-> - The ESNext build follows the latest version which this library supports, so a later release can leave out more polyfills from it (eg. when it marks the functions of a newer ES version), so only select it when your target runtimes are always the latest ones.
+> - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build. The "Needs at least" column gives the earliest versions which have all of the functions whose polyfills the build leaves out, and which support ES2015 syntax (from MDN's browser compatibility data). Every browser on iOS needs the Safari version given, unless it uses its own engine (allowed in some regions).
+> - The ESNext build follows the latest version which this library supports, so a later release can leave out more polyfills from it (eg. when it marks the functions of a newer ES version), and it then needs later versions than the table gives. Only select it when your target runtimes are always the latest ones.
 > - When more than one of these conditions is set, the latest build is used, eg. the Angular CLI's esbuild builder adds the `es2020` and `es2015` conditions, so Angular builds use the ES2020 build without a change.
 > - A condition also selects the entry of every other package in your bundle that has it, so check that your target runtimes support the result.
 > - For Vite this only changes the browser build, a server (SSR) build still uses the ES5 build.
 > - These options are for browser bundles. They were checked with Vite 8.4, webpack 5.113, esbuild 0.28 and Rollup 4 (with `@rollup/plugin-node-resolve` 16).
 > - A bundler which doesn't read the package's `exports` (eg. webpack 4) uses the `esnext` main field instead, which is the ES2015 build (the later builds are only selected by their condition), eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, which changes every package in your bundle that has an `esnext` field. Bundlers which read `exports` ignore the main fields for this package.
-> - Node uses the ES5 CommonJS build for both `require()` and `import`, or a later one with its condition, eg. `node --conditions=es2022`.
+> - Node uses the ES5 CommonJS build for both `require()` and `import`, or a later one with its condition, eg. `node --conditions=es2022` (or `NODE_OPTIONS=--conditions=es2022`, eg. for a tool which an npm script starts), which also selects the entry of every other package that has the condition. The option needs Node 14.9 or later, or 12.19 or a later 12.x. On an earlier Node, load the build's file by its relative path, eg. `require("./node_modules/@nevware21/ts-utils/dist/es2020/main/ts-utils.js")` from a file in your project's root folder.
+> - Every build has the same types (`dist/types/ts-utils.d.ts`), so selecting a build doesn't change type checking.
 
 ### Leaving Out the Polyfills
 
@@ -396,7 +399,7 @@ The main entry points use the ES5 builds, which run in the latest browsers and i
 
 All of the included polyfills are tested against the current native implementation running in `node`, `browser` and `worker` environments to ensure that they conform to the current specification, these polyfills are only internally used for ES5 compatibility and when running in an environment (mostly IE) that does not support the required function. The ES2015 and later builds leave out the polyfills of the functions which their version and the versions before it added, see [Leaving Out the Polyfills](#leaving-out-the-polyfills).
 
-Some additional polyfills are provided for simple backward compatibility to enable the utility functions in older environments, however, you don't have to use or include these provided polyfils. If you need to use them you can either load the pre-packaged "polyfill" bundle (`bundle/es5/ts-polyfills-utils.min.js`, or the non-minified `bundle/es5/ts-polyfills-utils.js`) with a script tag (eg. by hosting it on your own CDN, it installs the polyfills even when the page has an AMD loader), or import it for its side effects from your own bundle (eg. `import "@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js";`, the package marks the polyfills bundles as having side effects so a bundler keeps the import), or more simply provide your own alternatives. The polyfills bundle installs the missing functions (without replacing an existing native function) and adds `polyArrAt`, `polyArrFill`, `polyArrFlatMap`, `polyArrWith` and `polyStrReplaceAll` (which the main package also exports) to the `nevware21["ts-utils"]` namespace (alongside the main bundle's functions when the main bundle is loaded first, loading it afterwards replaces the namespace), or returns them when it is loaded with `require()`. Some of the polyfill implementations are also exported by the main package (eg. `polyArrFrom`, `polyArrIncludes`, `polyObjEntries`, `polyStrIncludes` and `polyStrTrim`), but several of those installed by the bundle are not (eg. for `Object.values`, `Object.fromEntries`, and `String.prototype.padStart`, `padEnd`, `startsWith` and `endsWith`), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
+Some additional polyfills are provided for simple backward compatibility to enable the utility functions in older environments, however, you don't have to use or include these provided polyfills. If you need to use them you can either load the pre-packaged "polyfill" bundle (`bundle/es5/ts-polyfills-utils.min.js`, or the non-minified `bundle/es5/ts-polyfills-utils.js`) with a script tag (eg. by hosting it on your own CDN, it installs the polyfills even when the page has an AMD loader), or import it for its side effects from your own bundle (eg. `import "@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js";`, the package marks the polyfills bundles as having side effects so a bundler keeps the import), or more simply provide your own alternatives. The polyfills bundle installs the missing functions (without replacing an existing native function) and adds `polyArrAt`, `polyArrFill`, `polyArrFlatMap`, `polyArrWith` and `polyStrReplaceAll` (which the main package also exports) to the `nevware21["ts-utils"]` namespace (alongside the main bundle's functions when the main bundle is loaded first, loading it afterwards replaces the namespace), or returns them when it is loaded with `require()`. Some of the polyfill implementations are also exported by the main package (eg. `polyArrFrom`, `polyArrIncludes`, `polyObjEntries`, `polyStrIncludes` and `polyStrTrim`), but several of those installed by the bundle are not (eg. for `Object.values`, `Object.fromEntries`, and `String.prototype.padStart`, `padEnd`, `startsWith` and `endsWith`), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 
 > Notes:
 > - While some polyfills are provided to "somewhat" support older environments this library does not intend to become a fully fledged polyfill library. And the polyfills provided (or contributed) are just the minimum set that have been required over time. And should be less necessary are time moves forward.

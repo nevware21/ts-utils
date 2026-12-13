@@ -32,10 +32,12 @@ It is recommended to use the following definition in your `package.json` to main
 ```json
 {
   "dependencies": {
-    "@nevware21/ts-utils": ">= 0.12.5 < 2.x"
+    "@nevware21/ts-utils": ">= 0.20.1 < 2.x"
   }
 }
 ```
+
+The package's main entry points are its ES5 build. If you don't need to support ES5 runtimes (eg. IE), a bundler or Node can select its ES2015, ES2020, ES2022 or ESNext build instead, which leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds).
 
 ## Basic Usage
 
