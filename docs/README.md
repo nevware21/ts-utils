@@ -21,6 +21,7 @@ If you find this library useful, please consider [sponsoring @nevware21](https:/
 ### Getting Started
 - **[Usage Guide](./usage-guide.md)** - Comprehensive guide with examples for using the library's features
 - **[Installation and Setup](./usage-guide.md#installation)** - How to install and configure the library in your projects
+- **[How a Bundler Selects a Build](./build-selection.md)** - How a bundler or Node selects the ES5 build or a later one from the package's `exports` and main fields
 
 ### Reference
 - **[API Documentation](./typedoc/index.html)** - Complete API reference generated from source code via TypeDoc
@@ -55,7 +56,7 @@ Some polyfills are provided for simple backward compatibility to enable the util
 
 The polyfills bundle only installs the functions which are missing (it doesn't replace an existing native function), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 
-The ES2015, ES2020, ES2022 and ESNext builds leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for how to select one and the runtimes which each needs.
+The ES2015, ES2020, ES2022 and ESNext builds leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for how to select one and the runtimes which each needs. A bundler which reads the package's `exports` selects one by its condition (`es2015`, `es2020`, `es2022` or `esnext`) and ignores the main fields (the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015), see [How a Bundler Selects a Build](./build-selection.md).
 
 ## Frequently Asked Questions
 

@@ -37,7 +37,7 @@ It is recommended to use the following definition in your `package.json` to main
 }
 ```
 
-The package's main entry points are its ES5 build. If you don't need to support ES5 runtimes (eg. IE), a bundler or Node can select its ES2015, ES2020, ES2022 or ESNext build instead, which leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds).
+The package's main entry points are its ES5 build. If you don't need to support ES5 runtimes (eg. IE), a bundler or Node can select its ES2015, ES2020, ES2022 or ESNext build instead, which leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds). A bundler which reads the package's `exports` selects one by its condition (`es2015`, `es2020`, `es2022` or `esnext`) and ignores the main fields (the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015), see [How a Bundler Selects a Build](./build-selection.md).
 
 ## Basic Usage
 

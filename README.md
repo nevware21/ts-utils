@@ -98,13 +98,14 @@ For advanced timeout customization options, including global overrides, see our 
 Visit our [documentation site](https://nevware21.github.io/ts-utils/) for comprehensive guides and references.
 - Full API documentation is available [in the TypeDoc documentation](https://nevware21.github.io/ts-utils/typedoc/index.html).
 - For practical examples and usage patterns, check out our [Usage Guide](https://nevware21.github.io/ts-utils/usage-guide.html).
+- For how a bundler or Node selects the ES5 build or a later one from the package's `exports` and main fields, see [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html).
 - For detailed documentation on creating and using custom deep copy handlers, see the [Advanced Deep Copy Handlers](https://nevware21.github.io/ts-utils/advanced-deep-copy.html) guide.
 
 ### Documentation Quick Links
 
 | Category | Documentation |
 |----------|---------------|
-| Getting Started | [Usage Guide](https://nevware21.github.io/ts-utils/usage-guide.html) |
+| Getting Started | [Usage Guide](https://nevware21.github.io/ts-utils/usage-guide.html), [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html) |
 | Advanced Features | [Timeout Overrides](https://nevware21.github.io/ts-utils/timeout-overrides.html), [Deep Copy](https://nevware21.github.io/ts-utils/advanced-deep-copy.html), [Security Helpers](https://nevware21.github.io/ts-utils/security-helpers.html) |
 | Performance | [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html) |
 | API Reference | [TypeDoc Documentation](https://nevware21.github.io/ts-utils/typedoc/index.html) |
@@ -299,7 +300,7 @@ The package includes an ES5 build, which bundlers and Node use by default, and E
 | ES2015 | `es2015` | ES2015 | Chrome 49, Edge 14, Firefox 44, Safari 10, Node 6 | `dist/es6` and `bundle/es6` |
 | ES2020 | `es2020` | ES2015 to ES2020 | Chrome 73, Edge 79, Firefox 67, Safari 13, Node 12 | `dist/es2020` |
 | ES2022 | `es2022` | ES2015 to ES2022 | Chrome 93, Edge 93, Firefox 92, Safari 15.4, Node 16.9 | `dist/es2022` |
-| ESNext | `esnext` | Every version, as it is the latest version which this library supports | Chrome 110, Edge 110, Firefox 115, Safari 16, Node 20 (with this release) | `dist/esnext` |
+| ESNext | `esnext` | Every version, as it is the latest version which this library supports | The current versions of the browsers and Node | `dist/esnext` |
 
 For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the others):
 
@@ -307,17 +308,17 @@ For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the ot
 |---------|--------|
 | Vite | `resolve: { conditions: ["es2015", ...defaultClientConditions] }` (with `import { defaultClientConditions } from "vite"`, as the option replaces the default conditions) |
 | webpack | `resolve: { conditionNames: ["es2015", "..."] }` (`"..."` keeps the default conditions) |
-| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition when no conditions are set, so a config which sets its own conditions should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it) |
+| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition when no conditions are set, and not with the `neutral` platform, so a config which sets its own conditions or uses the `neutral` platform should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)) |
 | Rollup | `nodeResolve({ exportConditions: ["es2015"] })` (with `@rollup/plugin-node-resolve`) |
 
 > Notes:
-> - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build. The "Needs at least" column gives the earliest versions which have all of the functions whose polyfills the build leaves out, and which support ES2015 syntax (from MDN's browser compatibility data). Every browser on iOS needs the Safari version given, unless it uses its own engine (allowed in some regions).
-> - The ESNext build follows the latest version which this library supports, so a later release can leave out more polyfills from it (eg. when it marks the functions of a newer ES version), and it then needs later versions than the table gives. Only select it when your target runtimes are always the latest ones.
+> - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build. The "Needs at least" column gives the earliest versions which have all of the functions whose polyfills the build leaves out, and which support ES2015 syntax (from MDN's browser compatibility data), except for the ESNext build (see the next note). Every browser on iOS needs the Safari version given, unless it uses its own engine (allowed in some regions).
+> - The ESNext build follows the latest version which this library supports, so a later release can leave out more polyfills from it (eg. when it marks the functions of a newer ES version). Only select it when your target runtimes are always the current versions.
 > - When more than one of these conditions is set, the latest build is used, eg. the Angular CLI's esbuild builder adds the `es2020` and `es2015` conditions, so Angular builds use the ES2020 build without a change.
 > - A condition also selects the entry of every other package in your bundle that has it, so check that your target runtimes support the result.
 > - For Vite this only changes the browser build, a server (SSR) build still uses the ES5 build.
 > - These options are for browser bundles. They were checked with Vite 8.4, webpack 5.113, esbuild 0.28 and Rollup 4 (with `@rollup/plugin-node-resolve` 16).
-> - A bundler which doesn't read the package's `exports` (eg. webpack 4) uses the `esnext` main field instead, which is the ES2015 build (the later builds are only selected by their condition), eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, which changes every package in your bundle that has an `esnext` field. Bundlers which read `exports` ignore the main fields for this package.
+> - A bundler which doesn't read the package's `exports` (eg. webpack 4) uses the `esnext` main field instead, which is the ES2015 build (the later builds are only selected by their condition), eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, which changes every package in your bundle that has an `esnext` field. Bundlers which read `exports` ignore the main fields for this package (the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015), see [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html).
 > - Node uses the ES5 CommonJS build for both `require()` and `import`, or a later one with its condition, eg. `node --conditions=es2022` (or `NODE_OPTIONS=--conditions=es2022`, eg. for a tool which an npm script starts), which also selects the entry of every other package that has the condition. The option needs Node 14.9 or later, or 12.19 or a later 12.x. On an earlier Node, load the build's file by its relative path, eg. `require("./node_modules/@nevware21/ts-utils/dist/es2020/main/ts-utils.js")` from a file in your project's root folder.
 > - Every build has the same types (`dist/types/ts-utils.d.ts`), so selecting a build doesn't change type checking.
 
