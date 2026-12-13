@@ -121,6 +121,18 @@ To check a bundle, build it with `metafile: true` (or `--analyze`) and look for 
 
 Without `exports` (eg. v0.20.1) esbuild used the package's `main` field for both an import and a `require()` in the same bundle, so it had one copy, the ES5 CommonJS build, which esbuild can't tree-shake either.
 
+## Source Maps
+
+Each source in the package's source maps is the URL of its file in the release's tag on GitHub, eg. `https://raw.githubusercontent.com/nevware21/ts-utils/refs/tags/x.y.z/lib/src/array/forEach.ts`. The source maps which a bundler reads (those of the ES module builds, `dist/<build>/mod`, and of the polyfills bundles which aren't minified) also embed the source text, so webpack's `source-map-loader` and Rollup's `rollup-plugin-sourcemaps` work without any options.
+
+To keep the package smaller, the source maps of these ES2020 and later files only have the URLs, so a debugger loads the source from GitHub when it shows it (the line numbers, eg. in a stack trace, also work without a connection):
+
+- The UMD `main` modules which Node uses (`dist/es2020/main`, `dist/es2022/main` and `dist/esnext/main`). A bundler also uses one when its conditions have neither `module` nor `import`, so keep webpack's default conditions when you add one, eg. `conditionNames: ["es2020", "..."]`
+- The `ts-utils` bundles (eg. `bundle/es2020/umd/ts-utils.js` and its `.min.js`), which are for a script tag or an AMD loader
+- The minified polyfills bundles (eg. `bundle/es2020/ts-polyfills-utils-es2020.min.js`), which are for a script tag. In a bundle import the one which isn't minified
+
+When a bundler does read one of these, webpack's `source-map-loader` warns for each source which only has a URL.
+
 ## Bundlers Which Don't Read `exports`
 
 A bundler which doesn't read `exports` (eg. webpack 4) still uses the main fields, so with `esnext` first in its main fields, eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, it uses the ES2015 build, and otherwise the ES5 build from the `module` or `main` field. The `esnext` main field changes every package in the bundle that has one, and the ES2020, ES2022 and ESNext builds are only selected by their condition, so such a bundler can't select them.
