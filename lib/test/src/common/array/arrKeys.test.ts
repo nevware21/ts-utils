@@ -9,6 +9,9 @@
 import { assert } from "@nevware21/tripwire-chai";
 import { arrFrom } from "../../../../src/array/from";
 import { arrKeys, polyArrKeys } from "../../../../src/array/arrKeys";
+import { getGlobal } from "../../../../src/helpers/environment";
+import { setBypassLazyCache } from "../../../../src/helpers/lazy";
+import { hasSymbol } from "../../../../src/symbol/symbol";
 
 describe("arrKeys", () => {
     it("should iterate all indexes for dense arrays", () => {
@@ -177,5 +180,96 @@ describe("polyArrKeys", () => {
         if (([] as any).keys) {
             check((theValue) => (Array.prototype.keys as any).call(theValue), "Array.prototype.keys");
         }
+    });
+
+    it("should create an iterator like the native Array Iterator", () => {
+        // The iterator's own keys, the results (whose value is before the done) and its prototype, which is shared by
+        // the iterators, has a next() (which throws for a value which isn't an Array Iterator) and a Symbol.toStringTag
+        // and inherits from %IteratorPrototype%
+        const getShape = (keysFn: (value: any) => any) => {
+            let iter = keysFn(["a", "b"]);
+            let proto = Object.getPrototypeOf(iter);
+            let nextDesc: any = Object.getOwnPropertyDescriptor(proto, "next");
+            let tagDesc: any = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag);
+            let forInKeys: string[] = [];
+            for (let key in iter) {
+                forInKeys.push(key);
+            }
+
+            let nextError = (value: any) => {
+                try {
+                    proto.next.call(value);
+                    return "no error";
+                } catch (e) {
+                    return (e as Error).name;
+                }
+            };
+
+            return {
+                ownNames: Object.getOwnPropertyNames(iter),
+                ownSymbols: Object.getOwnPropertySymbols(iter).length,
+                forInKeys: forInKeys,
+                results: [JSON.stringify(iter.next()), JSON.stringify(iter.next()), JSON.stringify(iter.next())],
+                toString: Object.prototype.toString.call(iter),
+                next: [nextDesc.writable, nextDesc.enumerable, nextDesc.configurable, nextDesc.value.length, nextDesc.value.name],
+                tag: [tagDesc.value, tagDesc.writable, tagDesc.enumerable, tagDesc.configurable],
+                iterable: iter[Symbol.iterator]() === iter,
+                sharedProto: Object.getPrototypeOf(keysFn([])) === proto,
+                iteratorProto: Object.getPrototypeOf(proto) === Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())),
+                otherObject: nextError({}),
+                inheritsIterator: nextError(Object.create(iter)),
+                primitive: nextError(1)
+            };
+        };
+
+        let polyShape = getShape(polyArrKeys);
+        assert.deepEqual(polyShape, {
+            ownNames: [],
+            ownSymbols: 0,
+            forInKeys: [],
+            results: ["{\"value\":0,\"done\":false}", "{\"value\":1,\"done\":false}", "{\"done\":true}"],
+            toString: "[object Array Iterator]",
+            next: [true, false, true, 0, "next"],
+            tag: ["Array Iterator", false, false, true],
+            iterable: true,
+            sharedProto: true,
+            iteratorProto: true,
+            otherObject: "TypeError",
+            inheritsIterator: "TypeError",
+            primitive: "TypeError"
+        });
+
+        if (([] as any).keys) {
+            assert.deepEqual(polyShape, getShape((value) => (Array.prototype.keys as any).call(value)), "Array.prototype.keys");
+        }
+    });
+
+    it("should use the current Symbol while the lazy caches are bypassed, and not keep its prototype", () => {
+        const theGlobal: any = getGlobal();
+        const orgSymbol = theGlobal.Symbol;
+        const otherTag = orgSymbol("otherTag");
+        const otherSymbol: any = function() {
+            // Not used
+        };
+        otherSymbol.iterator = orgSymbol.iterator;
+        otherSymbol.toStringTag = otherTag;
+
+        const proto = Object.getPrototypeOf(polyArrKeys([]));
+        let otherProto: any;
+
+        setBypassLazyCache(true);
+        try {
+            theGlobal.Symbol = otherSymbol;
+            otherProto = Object.getPrototypeOf(polyArrKeys([]));
+        } finally {
+            theGlobal.Symbol = orgSymbol;
+
+            // The lazy Symbol is read again (while it is bypassed), so it isn't left as the other one
+            hasSymbol();
+            setBypassLazyCache(false);
+        }
+
+        assert.equal(otherProto[otherTag], "Array Iterator", "The prototype uses the replaced Symbol");
+        assert.strictEqual(Object.getPrototypeOf(polyArrKeys([])), proto, "The prototype which was created before it is used again");
     });
 });

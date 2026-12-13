@@ -20,7 +20,7 @@ import { _throwIfNullOrUndefined, _throwTypeOf } from "../internal/throwIf";
 import { _pureRef } from "../internal/treeshake_helpers";
 import { _toString } from "./as_string";
 import { mathMin } from "../math/min_max";
-import { createIterableIterator } from "../iterator/create";
+import { _createBuiltinIter } from "../internal/builtin_iter";
 
 /**
  * The intrinsic RegExp.prototype.exec, captured when the module is loaded, which (like the native RegExpExec) is used
@@ -292,7 +292,8 @@ export function polyStrMatchAll(value: string, matcher: string | RegExp): Iterab
             v: UNDEF_VALUE as RegExpExecArray
         };
 
-        result = createIterableIterator<RegExpExecArray>(ctx);
+        // Like the native RegExp String Iterator (see _createBuiltinIter())
+        result = _createBuiltinIter<RegExpExecArray>("RegExp String Iterator", ctx);
     }
 
     return result;

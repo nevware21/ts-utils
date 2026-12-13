@@ -55,6 +55,9 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 - The `arrMap`, `arrFlatMap`, `arrFrom` and `iterForOf` callback types declare their arguments as always passed (the index, array, count and iterator were optional), so a callback can use them without a check, or still leave them out
 - `arrForEach`, `iterForOf`, `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` and `forEachOwnKeySafe` accept a callback which returns any value (was only no value or a number), which is ignored unless it is `STOP_ITERATION` (-1). So TypeScript no longer reports an `async` callback as an error
 - The delay of `scheduleTimeout`, `scheduleTimeoutWith`, `createTimeout`, `createTimeoutWith` and `scheduleInterval`, and the begin index of `strSlice`, are optional, like the native functions
+- `polyArrKeys` and `polyStrMatchAll` return an iterator like the native one: it inherits from `%IteratorPrototype%`, has no own properties (one which isn't enumerable without `WeakMap`, eg. IE 9 and 10), `Object.prototype.toString` returns eg. `[object Array Iterator]`, and its `next()` throws a `TypeError` for any other value
+- The results of every iterator which this library creates have their `value` before their `done`, like the native results (eg. for `JSON.stringify()`)
+- Every copy of this version or later uses the same well-known symbols of the `Symbol` polyfill (each copy had its own), so on a runtime without `Symbol` an iterable which one copy creates is iterable to the others
 
 ### Performance Improvements
 
@@ -72,7 +75,7 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 - The root `package.json` no longer has the entry points, as only `lib/package.json` is published
 - The tree-shaking check also checks which polyfills each build leaves out, and the TypeScript version check the new types
 - The bundle runtime check also runs each build, and checks the `package.json` fields and how Node, Rollup, esbuild and TypeScript resolve the `exports` map
-- The size limits are raised: `es5-full` 44.5 kb (was 43.5 kb) and `es5-min-full` 48 KiB (was 47 KiB), and the new builds have their own limits
+- The size limits are raised: `es5-full` 45 kb (was 43.5 kb), `es6-full` 42.75 kb (was 42 kb), `es5-full-brotli` 16.25 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 17.75 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-min-full` 48.25 KiB (was 47 KiB), `es6-min-full` 46.5 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB) and `es6-min-zip` 19 KiB (was 18.75 KiB). The new builds have their own limits
 
 # v0.20.1 Dec 2nd, 2026
 

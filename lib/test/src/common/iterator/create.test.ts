@@ -479,6 +479,24 @@ describe("createIterator results keep their value", () => {
         assert.equal(nativeDone.value, undefined);
     });
 
+    it("a result has its value before its done, like the native iterators", () => {
+        const expected = ["value", "done"];
+        const iterator = createIterator<number>({
+            n: function() {
+                this.v = 1;
+                return false;
+            },
+            r: (value) => value,
+            t: (value) => value
+        });
+
+        assert.deepEqual(objKeys(iterator.next()), expected, "next()");
+        assert.deepEqual(objKeys((iterator as any).return(2)), expected, "return()");
+        assert.deepEqual(objKeys((iterator as any).throw(3)), expected, "throw()");
+        assert.deepEqual(objKeys(iterator.next()), expected, "next() when it is done");
+        assert.deepEqual(objKeys(([1] as any)[getKnownSymbol(WellKnownSymbols.iterator)]().next()), expected, "The native next()");
+    });
+
     it("a done result doesn't return an inherited Object.prototype.value", () => {
         let doneValue: any;
         Object.defineProperty(Object.prototype, "value", {

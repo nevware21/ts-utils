@@ -458,6 +458,106 @@ describe("strMatchAll helper", () => {
         let iter = polyStrMatchAll("abc", /z/g);
         assert.equal(iter.next().done, true);
     });
+
+    it("emulation creates an iterator like the native RegExp String Iterator", function() {
+        if (typeof Symbol !== "function" || !Symbol.toStringTag || !(String.prototype as any).matchAll) {
+            this.skip();
+            return;
+        }
+
+        // The iterator's own keys, the results (whose value is before the done) and its prototype, which has a next()
+        // (which throws for a value which isn't a RegExp String Iterator, eg. an Array Iterator) and a
+        // Symbol.toStringTag and inherits from %IteratorPrototype%
+        const getShape = (iter: any) => {
+            let proto = Object.getPrototypeOf(iter);
+            let nextDesc: any = Object.getOwnPropertyDescriptor(proto, "next");
+            let tagDesc: any = Object.getOwnPropertyDescriptor(proto, Symbol.toStringTag);
+            let forInKeys: string[] = [];
+            for (let key in iter) {
+                forInKeys.push(key);
+            }
+
+            let nextError = (value: any) => {
+                try {
+                    proto.next.call(value);
+                    return "no error";
+                } catch (e) {
+                    return (e as Error).name;
+                }
+            };
+
+            return {
+                ownNames: Object.getOwnPropertyNames(iter),
+                ownSymbols: Object.getOwnPropertySymbols(iter).length,
+                forInKeys: forInKeys,
+                results: [JSON.stringify(iter.next()), JSON.stringify(iter.next()), JSON.stringify(iter.next())],
+                toString: Object.prototype.toString.call(iter),
+                next: [nextDesc.writable, nextDesc.enumerable, nextDesc.configurable, nextDesc.value.length, nextDesc.value.name],
+                tag: [tagDesc.value, tagDesc.writable, tagDesc.enumerable, tagDesc.configurable],
+                iterable: iter[Symbol.iterator]() === iter,
+                iteratorProto: Object.getPrototypeOf(proto) === Object.getPrototypeOf(Object.getPrototypeOf([][Symbol.iterator]())),
+                otherObject: nextError({}),
+                arrayIterator: nextError([].keys()),
+                inheritsIterator: nextError(Object.create(iter)),
+                primitive: nextError(1)
+            };
+        };
+
+        // The emulation of RegExp.prototype[Symbol.matchAll] (on a runtime without Symbol.matchAll)
+        let polyShape = _withoutMatchAll(false, () => getShape(polyStrMatchAll("a1", /\d|$/g)));
+        assert.deepEqual(polyShape, {
+            ownNames: [],
+            ownSymbols: 0,
+            forInKeys: [],
+            results: [
+                "{\"value\":[\"1\"],\"done\":false}",
+                "{\"value\":[\"\"],\"done\":false}",
+                "{\"done\":true}"
+            ],
+            toString: "[object RegExp String Iterator]",
+            next: [true, false, true, 0, "next"],
+            tag: ["RegExp String Iterator", false, false, true],
+            iterable: true,
+            iteratorProto: true,
+            otherObject: "TypeError",
+            arrayIterator: "TypeError",
+            inheritsIterator: "TypeError",
+            primitive: "TypeError"
+        });
+
+        assert.deepEqual(polyShape, getShape((String.prototype as any).matchAll.call("a1", /\d|$/g)), "String.prototype.matchAll");
+    });
+
+    it("emulation creates an iterable on an engine without %IteratorPrototype%", function() {
+        if (typeof Symbol !== "function" || !Symbol.iterator || !Object.setPrototypeOf) {
+            this.skip();
+            return;
+        }
+
+        // Like an engine which added Symbol.iterator before %IteratorPrototype%, the prototype of the array iterators has
+        // its own [Symbol.iterator]() and inherits from Object.prototype
+        const iterSymbol = Symbol.iterator;
+        const arrayIterProto = Object.getPrototypeOf(([] as any)[iterSymbol]());
+        const iterProto = Object.getPrototypeOf(arrayIterProto);
+        const result = _withoutMatchAll(false, () => {
+            Object.defineProperty(arrayIterProto, iterSymbol, { value: iterProto[iterSymbol], writable: true, configurable: true });
+            Object.setPrototypeOf(arrayIterProto, Object.prototype);
+
+            try {
+                const iter: any = polyStrMatchAll("a1b2", /\d/g);
+                return {
+                    iterable: !!iter[iterSymbol] && iter[iterSymbol]() === iter,
+                    values: [iter.next().value[0], iter.next().value[0]],
+                    done: iter.next().done
+                };
+            } finally {
+                Object.setPrototypeOf(arrayIterProto, iterProto);
+                delete arrayIterProto[iterSymbol];
+            }
+        });
+
+        assert.deepEqual(result, { iterable: true, values: ["1", "2"], done: true });
+    });
 });
 
 function _checkNativeParity(testName: string, testFn: (value: any, matcher: any) => Iterator<RegExpExecArray>, value: any, matcher: any) {

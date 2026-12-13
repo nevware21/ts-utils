@@ -10,7 +10,7 @@ import { _toLength } from "../helpers/length";
 import { ArrProto } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
 import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
-import { createIterableIterator } from "../iterator/create";
+import { _createBuiltinIter } from "../internal/builtin_iter";
 
 /**
  * Returns an iterator over all numeric keys from `0` to `length - 1`.
@@ -65,7 +65,8 @@ export function polyArrKeys<T = any>(value: ArrayLike<T>): IterableIterator<numb
 
     let idx = -1;
 
-    return createIterableIterator<number>({
+    // Like the native Array Iterator (see _createBuiltinIter())
+    return _createBuiltinIter<number>("Array Iterator", {
         n: function() {
             // Like the native array iterator the length is read (and converted) by each next() until the iterator is
             // done (so it sees the array grow or shrink), and the index is read before the length and only moves once
