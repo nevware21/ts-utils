@@ -110,3 +110,4 @@ package-lock.json
 #ignore lib Readme
 lib/README.md
 lib/LICENSE
+/.offline-markdown-preview/remote-images

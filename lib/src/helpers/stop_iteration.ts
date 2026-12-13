@@ -16,6 +16,7 @@
  * - {@link https://nevware21.github.io/ts-utils/typedoc/functions/forEachOwnKeySafe.html | forEachOwnKeySafe}
  *
  * Any other value which a callback returns is ignored.
+ * @since 0.21.0
  * @group Array
  * @group ArrayLike
  * @group Iterator

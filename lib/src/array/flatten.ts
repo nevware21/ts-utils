@@ -35,6 +35,7 @@ function _addItems(result: any[], arr: any, d: number): void {
  * `number[]`. Only an array is flattened (like
  * {@link https://nevware21.github.io/ts-utils/typedoc/functions/arrFlatten.html | arrFlatten}), and a depth which
  * isn't a number literal (eg. `Infinity` or a `number` variable) gives the union of the types of every level.
+ * @since 0.21.0
  * @group Array
  * @group ArrayLike
  * @typeParam A - The type of the array
