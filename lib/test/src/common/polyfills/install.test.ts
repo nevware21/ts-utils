@@ -8,9 +8,13 @@
 
 import { assert } from "@nevware21/tripwire-chai";
 import { _installPolyfills } from "../../../../src/internal/poly_install";
+import { _getGlobalConfig } from "../../../../src/internal/global";
+import { getGlobal } from "../../../../src/helpers/environment";
+import { isSymbol } from "../../../../src/symbol/symbol";
+import { polyGetKnownSymbol } from "../../../../src/polyfills/symbol";
 
 describe("polyfills entry installs the polyfills", () => {
-    const targets: any[] = [Object, Array, Array.prototype, String.prototype];
+    const targets: any[] = [Object, Array, Array.prototype, String.prototype, Number, Math];
 
     // The native functions used to restore the removed functions, kept as they may be one of the removed functions
     const getOwnPropertyNames = Object.getOwnPropertyNames;
@@ -443,5 +447,232 @@ describe("polyfills entry installs the polyfills", () => {
         assert.notStrictEqual(results.isSealed, nativeIsFrozen, "isSealed isn't the native isFrozen");
         assert.notStrictEqual(results.bothIsFrozen, results.bothIsSealed, "Like the native functions, isFrozen and isSealed are different functions");
         assert.notStrictEqual(nativeIsFrozen, nativeIsSealed, "The native isFrozen isn't isSealed");
+    });
+
+    it("installs the Array.prototype.keys, Number.isInteger, Math.trunc and String.prototype.repeat polyfills (ES2015)", () => {
+        const results: any = {};
+        const natives = [(Array.prototype as any).keys, (Number as any).isInteger, (Math as any).trunc, (String.prototype as any).repeat];
+
+        _withoutNatives([[Array.prototype, "keys"], [Number, "isInteger"], [Math, "trunc"], [String.prototype, "repeat"]], () => {
+            _installPolyfills();
+            results.fns = [(Array.prototype as any).keys, (Number as any).isInteger, (Math as any).trunc, (String.prototype as any).repeat];
+            results.descs = [getOwnPropertyDescriptor(Array.prototype, "keys"), getOwnPropertyDescriptor(Number, "isInteger"), getOwnPropertyDescriptor(Math, "trunc"), getOwnPropertyDescriptor(String.prototype, "repeat")];
+
+            const theArray = ["a", "b"];
+            const keys = (theArray as any).keys();
+            results.keys = [keys.next(), keys.next()];
+            theArray.push("c");
+            results.keysGrown = keys.next();
+            results.keysDone = keys.next();
+            try {
+                (Array.prototype as any).keys.call(null);
+            } catch (e) {
+                results.keysError = e;
+            }
+
+            results.isInteger = [2, 2.5, -0, NaN, Infinity, "2", new Number(2)].map((value) => (Number as any).isInteger(value));
+            results.trunc = [-1.5, 1.5, "2.7", NaN].map((value) => (Math as any).trunc(value));
+            results.truncNegZero = 1 / (Math as any).trunc(-0.5);
+            results.repeat = ("ab" as any).repeat(2);
+            results.repeatString = new String("ab").repeat(3);
+            try {
+                ("ab" as any).repeat(-1);
+            } catch (e) {
+                results.repeatError = e;
+            }
+        });
+
+        results.fns.forEach((fn: any, idx: number) => {
+            assert.isFunction(fn, "Installed " + idx);
+            assert.notStrictEqual(fn, natives[idx], "The polyfill was installed " + idx);
+            assert.isFalse(results.descs[idx].enumerable, "Not enumerable, like the native function " + idx);
+            assert.isTrue(results.descs[idx].writable, "Writable, like the native function " + idx);
+            assert.isTrue(results.descs[idx].configurable, "Configurable, like the native function " + idx);
+        });
+
+        assert.deepEqual([results.keys[0].value, results.keys[0].done, results.keys[1].value, results.keys[1].done], [0, false, 1, false]);
+        assert.deepEqual([results.keysGrown.value, results.keysGrown.done], [2, false], "Like the native iterator it sees the array grow");
+        assert.isTrue(results.keysDone.done);
+        assert.ok(results.keysError instanceof TypeError, "keys of null throws a TypeError");
+        assert.deepEqual(results.isInteger, [true, false, true, false, false, false, false]);
+        assert.deepEqual(results.trunc, [-1, 1, 2, NaN]);
+        assert.equal(results.truncNegZero, -Infinity, "trunc(-0.5) is -0");
+        assert.equal(results.repeat, "abab");
+        assert.equal(results.repeatString, "ababab");
+        assert.ok(results.repeatError instanceof RangeError, "repeat with a negative count throws a RangeError");
+
+        // Only where a function's name and length can be changed (ES2015+, they can't on IE)
+        const fnNameDesc = getOwnPropertyDescriptor(function testName() {
+            // Not called
+        }, "name");
+        if (fnNameDesc && fnNameDesc.configurable) {
+            assert.deepEqual(results.fns.map((fn: any) => fn.name), ["keys", "isInteger", "trunc", "repeat"]);
+            assert.deepEqual(results.fns.map((fn: any) => fn.length), [0, 1, 1, 1], "Array.prototype.keys has no arguments (unlike Object.keys)");
+        }
+    });
+
+    it("installs an Object.setPrototypeOf polyfill (ES2015) which works like the native function, where Object.prototype has the __proto__ setter", () => {
+        const nativeSetProto = Object.setPrototypeOf;
+        const protoObj = { p: 1 };
+
+        // Each case is run with the native function and with the installed polyfill, and returns its result (whether the
+        // object is returned and its prototype afterwards) or the error's name
+        const cases: { [name: string]: (setProto: (obj: any, proto: any) => any) => any } = {
+            "an object": (setProto) => {
+                const obj = {};
+                return [setProto(obj, protoObj) === obj, Object.getPrototypeOf(obj) === protoObj];
+            },
+            "a null prototype": (setProto) => {
+                const obj = {};
+                return [setProto(obj, null) === obj, Object.getPrototypeOf(obj)];
+            },
+            "an object without a prototype": (setProto) => {
+                const obj = Object.create(null);
+                setProto(obj, protoObj);
+                return Object.getPrototypeOf(obj) === protoObj;
+            },
+            "an object with its own __proto__": (setProto) => {
+                const obj: any = {};
+                defineProperty(obj, "__proto__", { value: 1, writable: true, configurable: true });
+                setProto(obj, protoObj);
+                return [Object.getPrototypeOf(obj) === protoObj, obj.__proto__];
+            },
+            "a function": (setProto) => {
+                const fn = function() {
+                    // Not called
+                };
+                setProto(fn, protoObj);
+                return Object.getPrototypeOf(fn) === protoObj;
+            },
+            "a primitive": (setProto) => [setProto(1, protoObj), setProto("a", null)],
+            "a primitive with a number prototype": (setProto) => setProto(true, 1),
+            "a null object": (setProto) => setProto(null, protoObj),
+            "an undefined object": (setProto) => setProto(undefined, protoObj),
+            "a null object with a number prototype": (setProto) => setProto(null, 1),
+            "an undefined prototype": (setProto) => setProto({}, undefined),
+            "a number prototype": (setProto) => setProto({}, 1),
+            "a string prototype": (setProto) => setProto({}, "a"),
+            "a non-extensible object": (setProto) => setProto(Object.preventExtensions({}), protoObj),
+            "a non-extensible object with the same prototype": (setProto) => {
+                const obj = Object.preventExtensions({});
+                return setProto(obj, Object.prototype) === obj;
+            },
+            "a cycle": (setProto) => {
+                const obj = {};
+                return setProto(obj, Object.create(obj));
+            }
+        };
+
+        const nativeResults: any = {};
+        const polyResults: any = {};
+        const results: any = {};
+        const caseNames = Object.keys(cases);
+        caseNames.forEach((name) => {
+            try {
+                nativeResults[name] = cases[name](nativeSetProto);
+            } catch (e) {
+                nativeResults[name] = "throws " + e.name;
+            }
+        });
+
+        _withoutNatives([[Object, "setPrototypeOf"]], () => {
+            _installPolyfills();
+            const polySetProto = (Object as any).setPrototypeOf;
+            results.fn = polySetProto;
+            results.desc = getOwnPropertyDescriptor(Object, "setPrototypeOf");
+            caseNames.forEach((name) => {
+                try {
+                    polyResults[name] = cases[name](polySetProto);
+                } catch (e) {
+                    polyResults[name] = "throws " + e.name;
+                }
+            });
+        });
+
+        assert.isFunction(results.fn, "Object.setPrototypeOf is installed");
+        assert.notStrictEqual(results.fn, nativeSetProto, "The polyfill was installed");
+        assert.deepEqual([results.desc.writable, results.desc.enumerable, results.desc.configurable], [true, false, true], "Like the native function");
+        assert.deepEqual(polyResults, nativeResults, "The results are those of the native function");
+        assert.equal(nativeResults["a non-extensible object"], "throws TypeError");
+        assert.equal(nativeResults["a cycle"], "throws TypeError");
+
+        // Only where a function's name and length can be changed (ES2015+, they can't on IE)
+        const fnNameDesc = getOwnPropertyDescriptor(function testName() {
+            // Not called
+        }, "name");
+        if (fnNameDesc && fnNameDesc.configurable) {
+            assert.equal(results.fn.name, "setPrototypeOf");
+            assert.equal(results.fn.length, 2);
+        }
+    });
+
+    it("doesn't install Object.setPrototypeOf without the __proto__ setter (eg. IE 9 and 10)", () => {
+        const results: any = {};
+
+        _withoutNatives([[Object, "setPrototypeOf"], [Object.prototype, "__proto__"]], () => {
+            _installPolyfills();
+            results.type = typeof (Object as any).setPrototypeOf;
+        });
+
+        assert.equal(results.type, "undefined", "Object.setPrototypeOf is not installed");
+        assert.isFunction(Object.setPrototypeOf, "The native function was restored");
+    });
+
+    it("registers the Symbol polyfill in the global config (not as the global Symbol) on a runtime without Symbol", () => {
+        const results: any = {};
+        const gbl: any = getGlobal();
+        const gblCfg: any = _getGlobalConfig();
+        const hadSym = "sym" in gblCfg;
+        const orgSym = gblCfg.sym;
+        const earlier = function() {
+            // Not called
+        };
+
+        try {
+            delete gblCfg.sym;
+            _withoutNatives([[gbl, "Symbol"]], () => {
+                _installPolyfills();
+                results.globalType = typeof gbl.Symbol;
+                results.sym = gblCfg.sym;
+            });
+
+            // An earlier registration (eg. by another copy of the bundle) is kept
+            gblCfg.sym = earlier;
+            _withoutNatives([[gbl, "Symbol"]], () => {
+                _installPolyfills();
+                results.kept = gblCfg.sym;
+            });
+
+            // With the native Symbol nothing is registered
+            delete gblCfg.sym;
+            _withoutNatives([], () => {
+                _installPolyfills();
+                results.withNative = gblCfg.sym;
+            });
+        } finally {
+            if (hadSym) {
+                gblCfg.sym = orgSym;
+            } else {
+                delete gblCfg.sym;
+            }
+        }
+
+        const sym = results.sym;
+        assert.equal(results.globalType, "undefined", "The global Symbol is not installed");
+        assert.isFunction(sym, "The Symbol polyfill is registered");
+
+        const newSym = sym("desc");
+        assert.isTrue(isSymbol(newSym), "It returns a polyfill symbol");
+        assert.equal(newSym.description, "desc");
+        assert.notStrictEqual(sym("desc"), newSym, "Each symbol is unique");
+        assert.strictEqual(sym["for"]("install.test"), sym["for"]("install.test"), "for() returns the registered symbol");
+        assert.equal(sym.keyFor(sym["for"]("install.test")), "install.test");
+        assert.isUndefined(sym.keyFor(newSym), "A symbol which isn't registered has no key");
+        "asyncIterator,hasInstance,isConcatSpreadable,iterator,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables".split(",").forEach((name) => {
+            assert.strictEqual(sym[name], polyGetKnownSymbol(name), "The well-known symbol " + name);
+        });
+
+        assert.strictEqual(results.kept, earlier, "An earlier registration is kept");
+        assert.isUndefined(results.withNative, "Nothing is registered with the native Symbol");
     });
 });

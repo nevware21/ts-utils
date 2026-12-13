@@ -125,4 +125,4 @@ Without `exports` (eg. v0.20.1) esbuild used the package's `main` field for both
 
 A bundler which doesn't read `exports` (eg. webpack 4) still uses the main fields, so with `esnext` first in its main fields, eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, it uses the ES2015 build, and otherwise the ES5 build from the `module` or `main` field. The `esnext` main field changes every package in the bundle that has one, and the ES2020, ES2022 and ESNext builds are only selected by their condition, so such a bundler can't select them.
 
-The ES2015 build doesn't support ES5 runtimes (eg. IE), also when it is transpiled to ES5, so for an ES5 runtime leave `esnext` out of the main fields.
+The ES2015 build doesn't support ES5 runtimes (eg. IE) on its own, also when it is transpiled to ES5, so for an ES5 runtime leave `esnext` out of the main fields, or load the full polyfills bundle before it (it can't install `Object.setPrototypeOf` on IE 9 and 10, so `objSetPrototypeOf` and `createCustomError` still throw a `TypeError` there), see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).

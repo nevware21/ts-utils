@@ -53,6 +53,12 @@ export interface _GlobalTestHooks {
 export interface TsUtilsGlobalConfig extends _GlobalTestHooks {
     gblSym?: _GlobalPolySymbols,
     tmOut?: TimeoutOverrideFuncs,
+
+    /**
+     * The Symbol polyfill (a function with `for`, `keyFor` and the well-known symbols, like the global Symbol), which
+     * the ES5 polyfills bundle registers on a runtime without Symbol, for the ES2015 and later builds
+     */
+    sym?: any
 }
 
 let _globalCfg: { [key: string ]: any };

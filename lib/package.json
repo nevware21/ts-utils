@@ -216,7 +216,13 @@
     },
     "sideEffects": [
         "./bundle/es5/ts-polyfills-utils.js",
-        "./bundle/es5/ts-polyfills-utils.min.js"
+        "./bundle/es5/ts-polyfills-utils.min.js",
+        "./bundle/es6/ts-polyfills-utils-es2015.js",
+        "./bundle/es6/ts-polyfills-utils-es2015.min.js",
+        "./bundle/es2020/ts-polyfills-utils-es2020.js",
+        "./bundle/es2020/ts-polyfills-utils-es2020.min.js",
+        "./bundle/es2022/ts-polyfills-utils-es2022.js",
+        "./bundle/es2022/ts-polyfills-utils-es2022.min.js"
     ],
     "repository": {
         "type": "git",

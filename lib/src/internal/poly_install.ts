@@ -10,8 +10,20 @@ import { arrForEach } from "../array/forEach";
 import { _pushOwnValue, objDefine } from "../object/define";
 import { fnApply, fnCall } from "../funcs/funcs";
 import { safe } from "../helpers/safe";
-import { ArrCls, ArrProto, GET_OWN_PROPERTY_NAMES, LENGTH, ObjClass, StrProto } from "./constants";
+import { isFunction, isPrimitive } from "../helpers/base";
+import { getInst } from "../helpers/environment";
+import { ArrCls, ArrProto, GET_OWN_PROPERTY_NAMES, LENGTH, MathCls, NULL_VALUE, NumberCls, ObjClass, ObjProto, StrProto, SYMBOL, __PROTO__ } from "./constants";
+import { _getGlobalConfig } from "./global";
+import { _throwIfNullOrUndefined, _throwTypeOf } from "./throwIf";
 import { polyIsArray, polyArrIncludes, polyArrFind, polyArrFindIndex, polyArrFindLastIndex, polyArrFindLast, polyArrFrom } from "../polyfills/array";
+import { polyArrKeys } from "../array/arrKeys";
+import { _polyNumberIsInteger } from "../helpers/number";
+import { polyMathTrunc } from "../math/trunc";
+import { polyStrRepeat } from "../string/repeat";
+import { objGetOwnPropertyDescriptor } from "../object/get_own_property";
+import { objForEachKey } from "../object/for_each_key";
+import { polyGetKnownSymbol, polyNewSymbol, polySymbolFor, polySymbolKeyFor } from "../polyfills/symbol";
+import { _getWellKnownSymbolMap } from "../symbol/well_known";
 import { polyObjIs } from "../polyfills/object/objIs";
 import { polyObjKeys, polyObjEntries, polyObjValues } from "../polyfills/object/objKeys";
 import { polyStrStartsWith } from "../string/starts_with";
@@ -89,12 +101,13 @@ function _addPolyfills(target: any, polyfills: any, isProto?: boolean) {
                 // A prototype polyfill passes the instance (this) as the first argument, while a static (class)
                 // function like Object.entries() or Array.from() is called with its arguments as-is. Like the native
                 // functions it has the native function's name and length (where they can be changed, ES2015+, so not on
-                // IE), the trim functions have no arguments and a few have 2, every other one has 1 argument. They are
-                // defined with objDefine (configurable, not enumerable and not writable, like a native function's), whose
-                // descriptor has no prototype, so a get or set added to Object.prototype doesn't stop them being defined
+                // IE), the trim functions and Array.prototype.keys (not Object.keys) have no arguments and a few have 2,
+                // every other one has 1 argument. They are defined with objDefine (configurable, not enumerable and not
+                // writable, like a native function's), whose descriptor has no prototype, so a get or set added to
+                // Object.prototype doesn't stop them being defined
                 theFn = makePolyFn(poly, !isProto);
                 safe(objDefine, [theFn, "name", { v: key, e: false }]);
-                safe(objDefine, [theFn, LENGTH, { v: isTrim ? 0 : (/^(substr|replaceAll|with|hasOwn|is)$/.test(key) ? 2 : 1), e: false }]);
+                safe(objDefine, [theFn, LENGTH, { v: isTrim || (isProto && key === "keys") ? 0 : (/^(substr|replaceAll|with|hasOwn|is|setPrototypeOf)$/.test(key) ? 2 : 1), e: false }]);
                 _pushOwnValue(installed, { p: poly, f: theFn });
             }
 
@@ -116,62 +129,168 @@ function _addPolyfills(target: any, polyfills: any, isProto?: boolean) {
  * Adds the polyfills for any of the native functions which are not defined, called when the polyfills entry
  * (`polyfills.ts`) is loaded. It is in a module of its own, rather than exported from that entry, so the polyfills
  * bundle doesn't export it (and its minifier can inline it), while the tests can still call it.
+ *
+ * Each polyfill is in the `//#if ES_VERSION < yyyy` block of the version which added its native function (see
+ * preproc.json), so the ES5 polyfills bundle installs every one, while the ES2015, ES2020 and ES2022 polyfills bundles
+ * (each built from its version's build) only install those which a runtime of their version doesn't have. The blocks of
+ * a map are in the order of their versions and only its last entry has no comma, as a build keeps the blocks of every
+ * version after its own. A map and its call are also in the block of its last version, so a build which would leave the
+ * map empty (eg. the ES2022 build's object and string maps) leaves them out.
  */
 export function _installPolyfills() {
+    //#if ES_VERSION < 2022
     const objectPolyfills = {
+        //#if ES_VERSION < 2015
+        // The ES5 functions are only missing on an ES3 runtime (eg. with a bind shim)
         "keys": polyObjKeys,
-        "hasOwn": polyObjHasOwn,
         "is": polyObjIs,
         "isExtensible": polyObjIsExtensible,
         "isFrozen": polyObjIsFrozen,
         "isSealed": polyObjIsSealed,
-        "fromEntries": polyObjFromEntries,
-        "entries": polyObjEntries,
-        "values": polyObjValues,
-        "getOwnPropertyDescriptors": polyObjGetOwnPropertyDescriptors,
         [GET_OWN_PROPERTY_NAMES]: _polyObjGetOwnPropertyNames,
         // getOwnPropertySymbols is not installed, it is only missing on a runtime without Symbol, where a polyfill
         // symbol key is a string key, so it is also returned by Object.keys() (and for...in) and code which combines
         // the two (eg. forEachOwnKey or an object rest helper) would process the key twice
-        "preventExtensions": polyObjPreventExtensions
+        "preventExtensions": polyObjPreventExtensions,
+        //#endif
+        //#if ES_VERSION < 2017
+        "entries": polyObjEntries,
+        "values": polyObjValues,
+        "getOwnPropertyDescriptors": polyObjGetOwnPropertyDescriptors,
+        //#endif
+        //#if ES_VERSION < 2019
+        "fromEntries": polyObjFromEntries,
+        //#endif
+        //#if ES_VERSION < 2022
+        "hasOwn": polyObjHasOwn
+        //#endif
     };
+    //#endif
 
+    //#if ES_VERSION < 2022
     const stringPolyfills = {
+        //#if ES_VERSION < 2015
+        "trim": polyStrTrim,
+        "substr": polyStrSubstr,
         "startsWith" : polyStrStartsWith,
         "endsWith": polyStrEndsWith,
+        "includes": polyStrIncludes,
+        "repeat": polyStrRepeat,
+        //#endif
+        //#if ES_VERSION < 2017
         "padStart": polyStrPadStart,
         "padEnd": polyStrPadEnd,
-        "trim": polyStrTrim,
+        //#endif
+        //#if ES_VERSION < 2019
         "trimStart": polyStrTrimStart,
         "trimLeft": polyStrTrimStart,
         "trimEnd": polyStrTrimEnd,
         "trimRight": polyStrTrimEnd,
-        "substr": polyStrSubstr,
-        "includes": polyStrIncludes,
+        //#endif
+        //#if ES_VERSION < 2020
+        "matchAll": polyStrMatchAll,
+        //#endif
+        //#if ES_VERSION < 2021
         "replaceAll": polyStrReplaceAll,
-        "at": polyStrAt,
-        "matchAll": polyStrMatchAll
+        //#endif
+        //#if ES_VERSION < 2022
+        "at": polyStrAt
+        //#endif
     };
+    //#endif
 
-    const arrayClsPolyfills = {
-        "isArray": polyIsArray,
-        "from": polyArrFrom
-    };
-
+    //#if ES_VERSION < 2023
     const arrayPolyfills = {
-        "at": polyArrAt,
+        //#if ES_VERSION < 2015
         "fill": polyArrFill,
-        "includes": polyArrIncludes,
         "find": polyArrFind,
         "findIndex": polyArrFindIndex,
+        "keys": polyArrKeys,
+        //#endif
+        //#if ES_VERSION < 2016
+        "includes": polyArrIncludes,
+        //#endif
+        //#if ES_VERSION < 2019
+        "flatMap": polyArrFlatMap,
+        //#endif
+        //#if ES_VERSION < 2022
+        "at": polyArrAt,
+        //#endif
+        //#if ES_VERSION < 2023
         "findLast": polyArrFindLast,
         "findLastIndex": polyArrFindLastIndex,
-        "flatMap": polyArrFlatMap,
         "with": polyArrWith
+        //#endif
     };
+    //#endif
 
+    //#if ES_VERSION < 2022
     _addPolyfills(ObjClass, objectPolyfills);
-    _addPolyfills(ArrCls, arrayClsPolyfills);
+    //#endif
+    //#if ES_VERSION < 2015
+    _addPolyfills(ArrCls, {
+        // Array.isArray (ES5) is only missing on an ES3 runtime
+        "isArray": polyIsArray,
+        "from": polyArrFrom
+    });
+    //#endif
+    //#if ES_VERSION < 2023
     _addPolyfills(ArrProto, arrayPolyfills, true);
+    //#endif
+    //#if ES_VERSION < 2022
     _addPolyfills(StrProto, stringPolyfills, true);
+    //#endif
+
+    //#if ES_VERSION < 2015
+    _addPolyfills(NumberCls, {
+        "isInteger": _polyNumberIsInteger
+    });
+
+    _addPolyfills(MathCls, {
+        "trunc": polyMathTrunc
+    });
+
+    // Object.setPrototypeOf is only installed where Object.prototype has the __proto__ setter (eg. a browser before
+    // ES2015 other than IE, as IE 11 has the native function and IE 9 and 10 have neither), which sets the prototype
+    // like the native function, also of an object without Object.prototype in its chain or with its own __proto__
+    // property (where assigning __proto__ doesn't). Like the native function, a null or
+    // undefined object throws a TypeError (before a prototype which isn't an object or null does), the prototype of a
+    // primitive isn't set, and the setter throws a TypeError when the object isn't extensible or the prototype's chain
+    // includes it
+    let protoDesc = safe(objGetOwnPropertyDescriptor, [ObjProto, __PROTO__]).v;
+    let protoSetter = protoDesc && protoDesc.set;
+    isFunction(protoSetter) && _addPolyfills(ObjClass, {
+        "setPrototypeOf": function(obj: any, proto: any) {
+            _throwIfNullOrUndefined(obj);
+            if (proto !== NULL_VALUE && isPrimitive(proto)) {
+                _throwTypeOf(proto, " is not an object or null");
+            }
+
+            !isPrimitive(obj) && fnCall(protoSetter, obj, proto);
+
+            return obj;
+        }
+    });
+
+    // On a runtime without Symbol (eg. IE) the Symbol polyfill isn't installed as the global Symbol, which other code
+    // would then use although it can't match the native one (eg. its symbols are objects), it is registered in the
+    // ts-utils global config instead, where the Symbol helpers of the ES2015 and later builds (which leave out the
+    // polyfill) find it (unless noPoly is passed). An earlier registration (eg. by another copy of this bundle) is
+    // kept. Its well-known symbols are those of the global symbol registry, which every copy of the ES5 build (eg. the
+    // dist/es5 modules in an application's bundle) also uses, so every build uses the same well-known symbols
+    let gblCfg = _getGlobalConfig();
+    if (!safe(getInst, [SYMBOL]).v && !gblCfg.sym) {
+        let polySymbol: any = function(description?: string | number) {
+            return polyNewSymbol(description);
+        };
+
+        polySymbol["for"] = polySymbolFor;
+        polySymbol["keyFor"] = polySymbolKeyFor;
+        objForEachKey(_getWellKnownSymbolMap(), (key: any, name: string) => {
+            polySymbol[name] = polyGetKnownSymbol(name);
+        });
+
+        gblCfg.sym = polySymbol;
+    }
+    //#endif
 }

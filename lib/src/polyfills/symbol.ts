@@ -160,8 +160,8 @@ export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
     let knownName: WellKnownSymbols = fnCall(_objHasOwnProperty, theMap, name) ? theMap[name] : UNDEF_VALUE;
     if (knownName) {
         // Kept in the global registry (without a prototype), so every copy of this library uses the same well-known
-        // symbols, eg. an iterable which the ES5 build in an application's bundle creates is iterable to another copy
-        // (eg. in a library's bundle)
+        // symbols, eg. an iterable which the ES5 build in an application's bundle creates is iterable to the full
+        // polyfills bundle and to the ES2015 and later builds (which use its Symbol polyfill), and to another copy
         let registry = _globalSymbolRegistry();
         let cache: any = registry.w || (registry.w = _objCreateNull());
         result = cache[knownName] || (cache[knownName] = polyNewSymbol(SYMBOL + "." + knownName));

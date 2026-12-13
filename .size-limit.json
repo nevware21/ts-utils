@@ -131,7 +131,28 @@
   {
     "name": "es5-poly",
     "path": "lib/bundle/es5/ts-polyfills-utils.js",
-    "limit": "13.75 kb",
+    "limit": "15.25 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "es2015-poly",
+    "path": "lib/bundle/es6/ts-polyfills-utils-es2015.js",
+    "limit": "10.75 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "es2020-poly",
+    "path": "lib/bundle/es2020/ts-polyfills-utils-es2020.js",
+    "limit": "6 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
+    "name": "es2022-poly",
+    "path": "lib/bundle/es2022/ts-polyfills-utils-es2022.js",
+    "limit": "3.5 kb",
     "brotli": false,
     "running": false
   },

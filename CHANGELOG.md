@@ -15,12 +15,13 @@ The main entry points (the `main` and `module` fields, and the `exports` without
   - `objFreeze` returns a `Readonly<T>` (except for a function or an array), so assigning a property of the result is an error. Where the result isn't assignable to the original type (a class with private members, a union of an array and an object, or before TypeScript v4.3 eg. a `Map`, `Set`, `Date` or `Promise`) use the value which was passed, as it is the same object
   - Code which calls a callback of the `ArrMapCallbackFn`, `ArrFlatMapCallbackFn` or `ArrFromMapFn` type itself must pass every argument, the index and (except for `ArrFromMapFn`) the array, eg. `callback(value, idx, values)`
 - **Breaking changes:**
-  - The ES2015 build (the `esnext` fields, `dist/es6` and `bundle/es6`) leaves out the polyfills of the ES2015 functions, so it no longer supports ES5 runtimes (eg. IE), also when it is transpiled to ES5. For these use the ES5 build (eg. remove `esnext` from the main fields)
+  - The ES2015 build (the `esnext` fields, `dist/es6` and `bundle/es6`) leaves out the polyfills of the ES2015 functions, so it no longer supports ES5 runtimes (eg. IE), also when it is transpiled to ES5. For these use the ES5 build (eg. remove `esnext` from the main fields), or load the polyfills bundle (`bundle/es5/ts-polyfills-utils.js`) first
   - A file of the package can only be loaded by its full name, eg. `@nevware21/ts-utils/dist/es5/main/ts-utils.js`. Without the extension it fails in Node, esbuild, Rollup and TypeScript (with the `node16`, `nodenext` or `bundler` module resolution)
 - **Behaviour changes:**
   - A bundler which reads `exports` (eg. Vite, webpack 5, esbuild and Rollup) ignores the main fields for this package, so a config with `esnext` first in its main fields now bundles the (larger) ES5 build unless it adds the `es2015` condition, see [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html)
   - A project which already sets one of the new conditions now uses that build, eg. the Angular CLI's esbuild builder uses the ES2020 build
   - esbuild bundles the ES5 module build for a `require()` and for its `node` platform (was the CommonJS build). Include `module` when you set your own conditions, otherwise a bundle which both imports and requires the package has two copies, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)
+  - The polyfills bundle installs more functions on a runtime without them (eg. IE, see Features), so code which checks for one of these finds the polyfill
 
 ### Known dependent projects
 
@@ -40,6 +41,8 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
   - The ESNext build is the latest version which this library supports, so a later release can leave out more polyfills from it
   - **Breaking change:** the ES2015 build also leaves out its polyfills, so it no longer supports ES5 runtimes (see above)
   - **Breaking change:** a file of the package can only be loaded by its full name (see above). On Node 12.17-12.19 and 14.0-14.12 it can't be loaded by its path at all, while the package itself still loads
+- Polyfills bundles for a runtime of a later ES version (`bundle/es6/ts-polyfills-utils-es2015.js`, `bundle/es2020/ts-polyfills-utils-es2020.js` and `bundle/es2022/ts-polyfills-utils-es2022.js`), which only install the functions that later versions added, so they are ~9.9 kb, ~5 kb and ~2.7 kb minified (the full bundle is ~14 kb). A later build works on an older runtime when the bundle for that runtime is loaded first, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html)
+- The full polyfills bundle installs every function whose polyfill the later builds leave out, so it also installs `Array.prototype.keys`, `Number.isInteger`, `Math.trunc`, `String.prototype.repeat` and `Object.setPrototypeOf` (except on IE 9 and 10, which can't change an object's prototype). On a runtime without `Symbol` it registers its `Symbol` polyfill for the later builds, without installing a global `Symbol`. It is ~1.8 kb larger (minified)
 - `STOP_ITERATION` (-1), the value which an `arrForEach`, `iterForOf`, `objForEachKey`, `objForEachKeySafe`, `forEachOwnKey` or `forEachOwnKeySafe` callback returns to stop the iteration
 - `ArrFlatten`, the type of the elements of an array which is flattened to a depth, eg. `ArrFlatten<number[][], 1>` is `number`, like the native `FlatArray` type (which needs an ES2019 lib)
 
@@ -67,15 +70,15 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 
 ### Repository Improvements
 
-- New guide for [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html). The README describes the builds, the runtimes which each needs and the polyfills which each leaves out, and compares the four `undefined` and `null` helpers
+- New guides for [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html) and [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html). The README describes the builds, the runtimes which each needs and the polyfills which each leaves out, and compares the four `undefined` and `null` helpers
 - The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type
 - The usage guide recommends `>= 0.20.1 < 2.x`, and its example no longer imports `isNull`, which doesn't exist
 - The build processes the source with `@nevware21/ts-preproc` for each build (`preproc.json` defines its `ES_VERSION`), so a polyfill inside `//#if ES_VERSION < yyyy` is left out of a build for that version or a later one. If a build is stopped (eg. with Ctrl+C), `npm run preproc-restore` restores the source
 - The Node tests which import the package by its name use the repo's build (was the version in `node_modules`), so run `npm run build` before them
 - The root `package.json` no longer has the entry points, as only `lib/package.json` is published
 - The tree-shaking check also checks which polyfills each build leaves out, and the TypeScript version check the new types
-- The bundle runtime check also runs each build, and checks the `package.json` fields and how Node, Rollup, esbuild and TypeScript resolve the `exports` map
-- The size limits are raised: `es5-full` 45 kb (was 43.5 kb), `es6-full` 42.75 kb (was 42 kb), `es5-full-brotli` 16.25 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 17.75 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-min-full` 48.25 KiB (was 47 KiB), `es6-min-full` 46.5 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB) and `es6-min-zip` 19 KiB (was 18.75 KiB). The new builds have their own limits
+- The bundle runtime check also runs each build and polyfills bundle on a runtime of its ES version (and without `Symbol`), and checks the `package.json` fields and how Node, Rollup, esbuild and TypeScript resolve the `exports` map
+- The size limits are raised: `es5-full` 45 kb (was 43.5 kb), `es6-full` 42.75 kb (was 42 kb), `es5-full-brotli` 16.25 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 17.75 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-poly` 15.25 kb (was 13.75 kb), `es5-min-full` 48.25 KiB (was 47 KiB), `es6-min-full` 46.5 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB), `es6-min-zip` 19 KiB (was 18.75 KiB) and `es5-min-poly` 14 KiB (was 12.5 KiB). The new builds and polyfills bundles have their own limits
 
 # v0.20.1 Dec 2nd, 2026
 
