@@ -150,6 +150,13 @@
     "running": false
   },
   {
+    "name": "es5-poly-loader",
+    "path": "lib/bundle/es5/ts-polyfills-utils-loader.js",
+    "limit": "2.25 kb",
+    "brotli": false,
+    "running": false
+  },
+  {
     "name": "es2022-poly",
     "path": "lib/bundle/es2022/ts-polyfills-utils-es2022.js",
     "limit": "3.5 kb",
