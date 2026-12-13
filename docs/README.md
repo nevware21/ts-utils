@@ -22,6 +22,7 @@ If you find this library useful, please consider [sponsoring @nevware21](https:/
 - **[Usage Guide](./usage-guide.md)** - Comprehensive guide with examples for using the library's features
 - **[Installation and Setup](./usage-guide.md#installation)** - How to install and configure the library in your projects
 - **[How a Bundler Selects a Build](./build-selection.md)** - How a bundler or Node selects the ES5 build or a later one from the package's `exports` and main fields
+- **[Loading the Polyfills](./polyfills.md)** - How to load the polyfills bundles from your own site or a CDN (unpkg or jsDelivr) with the latest release or a specific version
 
 ### Reference
 - **[API Documentation](./typedoc/index.html)** - Complete API reference generated from source code via TypeDoc
@@ -50,11 +51,13 @@ If you find this library useful, please consider [sponsoring @nevware21](https:/
 
 Some polyfills are provided for simple backward compatibility to enable the utility functions in older environments. None of them are **installed** by the main module and most are **not exported**, it only uses them internally where the native function is missing. If you need them, you can:
 
-1. Host the pre-packaged "polyfill" bundle (`bundle/es5/ts-polyfills-utils.min.js`, or the non-minified `bundle/es5/ts-polyfills-utils.js`) and load it with a script tag (it installs the polyfills even when the page has an AMD loader)
+1. Load a pre-packaged "polyfill" bundle (eg. `bundle/es5/ts-polyfills-utils.min.js`, or the non-minified `bundle/es5/ts-polyfills-utils.js`) with a script tag, from your own site or a CDN such as unpkg or jsDelivr (it installs the polyfills even when the page has an AMD loader), see [Loading the Polyfills](./polyfills.md)
 2. Import it for its side effects from your own bundle, eg. `import "@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js";` (the package marks the polyfills bundles as having side effects, so a bundler keeps the import)
 3. Or provide your own alternative implementations
 
-The polyfills bundle only installs the functions which are missing (it doesn't replace an existing native function), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
+The full bundle (`bundle/es5/ts-polyfills-utils.js`) is for an ES5 runtime (eg. IE). For a runtime of a later ES version use the bundle of that version, which only installs the functions added after it, so it is smaller: `bundle/es6/ts-polyfills-utils-es2015.js`, `bundle/es2020/ts-polyfills-utils-es2020.js` or `bundle/es2022/ts-polyfills-utils-es2022.js` (each also has a minified `.min.js`). Load the bundle for your oldest target runtime first, and a later build (eg. ESNext) works on that runtime, as the bundle installs the functions whose polyfills the build leaves out, see [Polyfills](https://github.com/nevware21/ts-utils#polyfills).
+
+A polyfills bundle only installs the functions which are missing (it doesn't replace an existing native function), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 
 The ES2015, ES2020, ES2022 and ESNext builds leave out the polyfills of the functions which their version and the versions before it added, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for how to select one and the runtimes which each needs. A bundler which reads the package's `exports` selects one by its condition (`es2015`, `es2020`, `es2022` or `esnext`) and ignores the main fields (the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015), see [How a Bundler Selects a Build](./build-selection.md).
 

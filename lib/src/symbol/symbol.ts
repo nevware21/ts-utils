@@ -15,6 +15,7 @@ import { createCachedValue } from "../helpers/cache";
 import { ICachedValue } from "../helpers/types";
 import { safe } from "../helpers/safe";
 import { getInst } from "../helpers/environment";
+import { _getGlobalConfig } from "../internal/global";
 
 let _symbol: ICachedValue<Symbol>;
 let _symbolFor: ICachedValue<(key: string) => symbol>;
@@ -86,10 +87,17 @@ export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPo
     let knownName = _getWellKnownSymbolMap()[name];
 
     // Get the current lazy symbol or cause it to get initialized
-    let sym: any = _getSymbolValue();
-    
-    if (sym.v) {
-        return sym.v[knownName || name];
+    let sym: any = _getSymbolValue().v;
+
+    //#if ES_VERSION >= 2015
+    // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
+    // polyfills bundle registered (read for each call, as the bundle can be loaded later), as this build leaves out the
+    // polyfill, unless noPoly is set (like the ES5 build)
+    sym = sym || (!noPoly && _getGlobalConfig().sym);
+    //#endif
+
+    if (sym) {
+        return sym[knownName || name];
     }
 
     //#if ES_VERSION < 2015
@@ -113,10 +121,17 @@ export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPo
 /*#__NO_SIDE_EFFECTS__*/
 export function newSymbol(description?: string | number, noPoly?: boolean): symbol {
     // Get the current lazy symbol or cause it to get initialized
-    let sym = _getSymbolValue();
+    let sym: any = _getSymbolValue().v;
 
-    if (sym.v) {
-        return (sym.v as any)(description);
+    //#if ES_VERSION >= 2015
+    // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
+    // polyfills bundle registered (read for each call, as the bundle can be loaded later), as this build leaves out the
+    // polyfill, unless noPoly is set (like the ES5 build)
+    sym = sym || (!noPoly && _getGlobalConfig().sym);
+    //#endif
+
+    if (sym) {
+        return sym(description);
     }
 
     //#if ES_VERSION < 2015
@@ -146,6 +161,11 @@ export function symbolFor(key: string): symbol {
         // The polyfill on a runtime without Symbol (ES2015)
         || polySymbolFor
         //#endif
+        //#if ES_VERSION >= 2015
+        // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
+        // polyfills bundle registered (read for each call, as the bundle can be loaded later)
+        || _getGlobalConfig().sym["for"]
+        //#endif
     )(key);
 }
 
@@ -165,6 +185,11 @@ export function symbolKeyFor(sym: symbol): string | undefined {
         //#if ES_VERSION < 2015
         // The polyfill on a runtime without Symbol (ES2015)
         || polySymbolKeyFor
+        //#endif
+        //#if ES_VERSION >= 2015
+        // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
+        // polyfills bundle registered (read for each call, as the bundle can be loaded later)
+        || _getGlobalConfig().sym["keyFor"]
         //#endif
     )(sym);
 }
