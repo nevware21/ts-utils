@@ -299,8 +299,8 @@ The package includes an ES5 build, which bundlers and Node use by default, and E
 | Build | Condition | Leaves out the polyfills of the functions added by | Needs at least | Files |
 |-------|-----------|----------------------------------------------------|----------------|-------|
 | ES2015 | `es2015` | ES2015 | Chrome 49, Edge 14, Firefox 44, Safari 10, Node 6 | `dist/es6` and `bundle/es6` |
-| ES2020 | `es2020` | ES2015 to ES2020 | Chrome 73, Edge 79, Firefox 67, Safari 13, Node 12 | `dist/es2020` |
-| ES2022 | `es2022` | ES2015 to ES2022 | Chrome 93, Edge 93, Firefox 92, Safari 15.4, Node 16.9 | `dist/es2022` |
+| ES2020 | `es2020` | ES2015 to ES2020 | Chrome 73, Edge 79, Firefox 67, Safari 13, Node 12 | `dist/es2020` and `bundle/es2020` |
+| ES2022 | `es2022` | ES2015 to ES2022 | Chrome 93, Edge 93, Firefox 92, Safari 15.4, Node 16.9 | `dist/es2022` and `bundle/es2022` |
 | ESNext | `esnext` | Every version, as it is the latest version which this library supports | The current versions of the browsers and Node | `dist/esnext` |
 
 For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the others):
@@ -388,8 +388,12 @@ The main entry points use the ES5 builds, which run in the latest browsers and i
 | `bundle/es6/iife/ts-utils.js` | IIFE (sets the `nevware21["ts-utils"]` global) | A script tag | ES2015 | Latest ✔ | ❌ |
 | `bundle/es6/ts-polyfills-utils-es2015.js` | IIFE (no exports) | A script tag, or an import for its side effects (see [Polyfills](#polyfills)) | ES2015 | Latest ✔ | ❌ |
 | `dist/es2020/main/ts-utils.js` and `dist/es2020/mod/ts-utils.js` | UMD and ES module | Bundlers with the `es2020` condition, and Node with `--conditions=es2020` | ES2020 | Latest ✔ | ❌ |
+| `bundle/es2020/umd/ts-utils.js` | UMD (CommonJS, AMD or a global) | A script tag, an AMD loader or `require()` | ES2020 | Latest ✔ | ❌ |
+| `bundle/es2020/iife/ts-utils.js` | IIFE (sets the `nevware21["ts-utils"]` global) | A script tag | ES2020 | Latest ✔ | ❌ |
 | `bundle/es2020/ts-polyfills-utils-es2020.js` | IIFE (no exports) | A script tag, or an import for its side effects (see [Polyfills](#polyfills)) | ES2020 | Latest ✔ | ❌ |
 | `dist/es2022/main/ts-utils.js` and `dist/es2022/mod/ts-utils.js` | UMD and ES module | Bundlers with the `es2022` condition, and Node with `--conditions=es2022` | ES2022 | Latest ✔ | ❌ |
+| `bundle/es2022/umd/ts-utils.js` | UMD (CommonJS, AMD or a global) | A script tag, an AMD loader or `require()` | ES2022 | Latest ✔ | ❌ |
+| `bundle/es2022/iife/ts-utils.js` | IIFE (sets the `nevware21["ts-utils"]` global) | A script tag | ES2022 | Latest ✔ | ❌ |
 | `bundle/es2022/ts-polyfills-utils-es2022.js` | IIFE (no exports) | A script tag, or an import for its side effects (see [Polyfills](#polyfills)) | ES2022 | Latest ✔ | ❌ |
 | `dist/esnext/main/ts-utils.js` and `dist/esnext/mod/ts-utils.js` | UMD and ES module | Bundlers with the `esnext` condition, and Node with `--conditions=esnext` | ESNext | Latest ✔ | ❌ |
 
@@ -397,7 +401,7 @@ The main entry points use the ES5 builds, which run in the latest browsers and i
 > - The ES5 builds only use ES5 syntax and include the polyfills which their helpers call on a runtime without a function which a later version added (eg. `strStartsWith()` on IE), so they run on any ES5 runtime. A runtime without the ES5 functions (eg. IE 8) needs polyfills for them, see [ES3 Fallbacks removed](#es3-fallbacks-removed-since-0201).
 > - The ES2015 and later builds use ES2015 syntax (eg. `const` and arrow functions) and leave out the polyfills of the functions which their version and the versions before it added (see [Leaving Out the Polyfills](#leaving-out-the-polyfills)), so they don't run in IE. When one is transpiled to ES5, load the full polyfills bundle (`bundle/es5/ts-polyfills-utils.min.js`) first: it installs these functions and registers its `Symbol` polyfill for the later builds (it doesn't install a global `Symbol`, so the transpiled code itself mustn't need one, eg. for `for...of`). It can't install `Object.setPrototypeOf` on IE 9 and 10, so `objSetPrototypeOf` and `createCustomError` still throw a `TypeError` there. The ES2020, ES2022 and ESNext builds need a runtime with the functions of their version, or the polyfills bundle for the runtime loaded first (see [Polyfills](#polyfills)), and the ESNext build those of the latest version which this library supports.
 > - IE can't load an ES module itself, so `dist/es5/mod` runs in IE 9+ once a bundler has converted it into a script. The latest browsers can also load either ES module directly (eg. with `<script type="module">`).
-> - Each bundle also has a minified copy (`.min.js`), and each build and bundle has a source map (`.js.map`).
+> - Each bundle also has a minified copy (`.min.js`), and each build and bundle has a source map (`.js.map`), see [Source Maps](https://nevware21.github.io/ts-utils/build-selection.html#source-maps).
 
 > Internet Explorer support will be dropped in v2.x
 
