@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toInt, _toLength } from "../helpers/length";
 import { _toObject } from "../internal/throwIf";
 
@@ -15,7 +15,6 @@ import { _toObject } from "../internal/throwIf";
  * The arrAt() method takes an integer value and returns the item at that index, allowing for
  * positive and negative integers. Negative integers count back from the last item in the array.
  * This is an ES2022 feature with polyfill support for older environments.
- * @function
  * @since 0.14.0
  * @group Array
  * @group ArrayLike
@@ -37,11 +36,24 @@ import { _toObject } from "../internal/throwIf";
  * arrAt({ length: 3, 0: "a", 1: "b", 2: "c" }, -1);  // "c"
  * ```
  */
-export const arrAt: <T>(theArray: ArrayLike<T>, index: number) => T | undefined = (/*#__PURE__*/_unwrapFunctionWithPoly("at", ArrProto as any
+export function arrAt<T>(theArray: ArrayLike<T>, index: number): T | undefined {
+    // Like arrMap(), the value's own at() or Array.prototype.at, but the value's own at() is called directly, as V8 only
+    // inlines at() for a direct call, which is then ~7-10x faster than with fnCall (the other functions are as fast)
+    if (theArray && (theArray as any)["at"]) {
+        return (theArray as any)["at"](index);
+    }
+
+    let fn = (ArrProto as any)["at"];
+
     //#if ES_VERSION < 2022
-    , polyArrAt
+    // The polyfill on a runtime without Array.prototype.at (ES2022)
+    if (!fn) {
+        return polyArrAt(theArray, index);
+    }
     //#endif
-) as any);
+
+    return fnCall(fn, theArray, index);
+}
 
 /**
  * Polyfill implementation of Array.at() for environments that don't support it.

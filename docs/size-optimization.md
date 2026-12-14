@@ -37,35 +37,35 @@ While the complete library is already small, the real advantage comes from tree-
 
 ### Single Import Sizes
 
-The size of a bundle which only imports one function, including the internal helpers it uses (minified with esbuild as ES2015, v0.20.0). Most of the internal helpers are shared, so importing several functions costs less than the sum of their sizes.
+The size of a bundle which only imports one function, including the internal helpers it uses (minified with esbuild as ES2015, v0.21.0). Most of the internal helpers are shared, so importing several functions costs less than the sum of their sizes.
 
 Typical functions, eg. the type checks and the wrappers of the native functions:
 
 | Function | Minified | Gzipped |
 |----------|----------|---------|
 | `isString`, `isArray`, `isFunction`, `objKeys`, `getLength` | ~0.05-0.15 KB | ~0.07-0.13 KB |
-| `strTrim`, `strUpper`, `strSlice` | ~0.32-0.34 KB | ~0.22-0.23 KB |
-| `arrMap`, `arrIndexOf`, `arrForEach` | ~0.35-0.45 KB | ~0.25-0.31 KB |
+| `arrMap`, `arrIndexOf`, `arrFilter` | ~0.24-0.25 KB | ~0.18-0.19 KB |
+| `strTrim`, `strUpper`, `strSlice`, `arrForEach` | ~0.31-0.45 KB | ~0.21-0.32 KB |
 | `dumpObj`, `objForEachKey`, `getGlobal` | ~0.75-0.9 KB | ~0.43-0.52 KB |
-| `objDefine`, `getLazy`, `getWindow`, `encodeAsBase64`, `arrUnion` | ~0.9-1.1 KB | ~0.47-0.67 KB |
+| `objDefine`, `getLazy`, `getWindow`, `encodeAsBase64`, `arrUnion` | ~0.9-1.2 KB | ~0.46-0.66 KB |
 
 Larger functions, which include a polyfill or the code to match the native behavior (eg. the iterator protocol, the handling of every kind of value, or the timer and microtask queues):
 
 | Function | Minified | Gzipped | Why |
 |----------|----------|---------|-----|
-| `strEndsWith` / `strStartsWith` | ~1.3 KB | ~0.72 KB | The polyfill (with the native `IsRegExp` check) for runtimes without the native function, which the ES2015 build leaves out (see below) |
+| `strEndsWith` / `strStartsWith` | ~1.4 KB | ~0.75 KB | The polyfill (with the native `IsRegExp` check) for runtimes without the native function, which the ES2015 build leaves out (see below) |
 | `isPlainObject` | ~1.45 KB | ~0.76 KB | Identifies the plain objects of every realm and window |
-| `scheduleTimeout` | ~1.65 KB | ~0.9 KB | The timer handler (`cancel()`, `refresh()`, `enabled`) and the timeout overrides |
+| `scheduleTimeout` | ~1.75 KB | ~0.9 KB | The timer handler (`cancel()`, `refresh()`, `enabled`) and the timeout overrides |
 | `createCustomError` | ~1.75 KB | ~0.94 KB | The class, its prototype chain and the `name` on every runtime |
 | `newSymbol` | ~1.95 KB | ~0.99 KB | The `Symbol` polyfill for runtimes without it |
 | `getKnownSymbol` | ~2.5 KB | ~1.26 KB | The well-known symbols, and the polyfill symbols without a native `Symbol` |
-| `scheduleIdleCallback` | ~2.8 KB | ~1.39 KB | The `requestIdleCallback` fallback, which uses a timeout |
+| `scheduleIdleCallback` | ~2.9 KB | ~1.38 KB | The `requestIdleCallback` fallback, which uses a timeout |
 | `setValueByKey` | ~3.25 KB | ~1.64 KB | Creates the objects of the path, with the prototype pollution checks |
-| `scheduleMicrotask` / `scheduleNextTick` | ~4.2-4.6 KB | ~2.1-2.25 KB | The fallback microtask queues (`Promise` or a timer) for runtimes without `queueMicrotask` / `process.nextTick` |
+| `scheduleMicrotask` / `scheduleNextTick` | ~4.35-4.8 KB | ~2.1-2.25 KB | The fallback microtask queues (`Promise` or a timer) for runtimes without `queueMicrotask` / `process.nextTick` |
 | `iterForOf` / `iterToArray` | ~4.2-4.7 KB | ~2.05-2.25 KB | The iterator protocol (closing the iterator and checking its results) and the emulated iterators for runtimes without `Symbol.iterator` |
 | `arrFrom` | ~5 KB | ~2.4 KB | The `Array.from` polyfill, which reads an iterable or an array-like, which the ES2015 build leaves out (see below) |
 | `objDeepCopy`, `objExtend`, `deepExtend` | ~5.25-5.45 KB | ~2.5-2.55 KB | The handlers for every kind of value, the identity map of the visited objects and the prototype pollution checks |
-| `strMatchAll` | ~5.55 KB | ~2.65 KB | The `matchAll` polyfill, with its regular expression iterator |
+| `strMatchAll` | ~6.05 KB | ~2.9 KB | The `matchAll` polyfill, with its regular expression iterator |
 
 Importing one of the larger functions also brings in most of what the related functions need, eg. the iterator helpers share the code of `iterForOf`, and `objExtend` and `deepExtend` share the code of `objDeepCopy`.
 
@@ -211,9 +211,9 @@ function getNestedValue(obj) {
    |---------|-----|--------|--------|--------|--------|
    | `strStartsWith` | ~1.4 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB |
    | `arrFrom` | ~5 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB |
-   | `strMatchAll` | ~5.5 KB | ~4.5 KB | ~0.33 KB | ~0.33 KB | ~0.33 KB |
+   | `strMatchAll` | ~6 KB | ~5 KB | ~0.33 KB | ~0.33 KB | ~0.33 KB |
    | `strReplaceAll` | ~3.9 KB | ~2.9 KB | ~2.9 KB | ~0.34 KB | ~0.34 KB |
-   | 57 commonly used helpers | ~14 KB | ~11.7 KB | ~7.6 KB | ~6.5 KB | ~6.5 KB |
+   | 57 commonly used helpers | ~15 KB | ~12.5 KB | ~8 KB | ~6.9 KB | ~6.9 KB |
 
    The polyfills of the functions which a later version added are still in a build (eg. `strReplaceAll`, ES2021, in the ES2020 build), and the ESNext build leaves out every one.
 

@@ -332,14 +332,14 @@ For example (minified with esbuild):
 | Imports | ES5 | ES2015 | ES2020 | ES2022 | ESNext |
 |---------|-----|--------|--------|--------|--------|
 | `arrFrom` | ~5 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB | ~0.1 KB |
-| `arrKeys` | ~3.3 KB | ~0.35 KB | ~0.35 KB | ~0.35 KB | ~0.35 KB |
+| `arrKeys` | ~3.8 KB | ~0.24 KB | ~0.24 KB | ~0.24 KB | ~0.24 KB |
 | `strStartsWith` | ~1.4 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB | ~0.34 KB |
 | `getKnownSymbol` | ~2.5 KB | ~1.5 KB | ~1.5 KB | ~1.5 KB | ~1.5 KB |
 | `objFromEntries` | ~4.4 KB | ~3.5 KB | ~0.12 KB | ~0.12 KB | ~0.12 KB |
-| `strMatchAll` | ~5.5 KB | ~4.5 KB | ~0.33 KB | ~0.33 KB | ~0.33 KB |
+| `strMatchAll` | ~6 KB | ~5 KB | ~0.33 KB | ~0.33 KB | ~0.33 KB |
 | `strReplaceAll` | ~3.9 KB | ~2.9 KB | ~2.9 KB | ~0.34 KB | ~0.34 KB |
-| `arrFindLast` | ~1 KB | ~1 KB | ~1 KB | ~1 KB | ~0.35 KB |
-| 57 commonly used helpers | ~14 KB | ~11.7 KB | ~7.6 KB | ~6.5 KB | ~6.5 KB |
+| `arrFindLast` | ~0.9 KB | ~0.9 KB | ~0.9 KB | ~0.9 KB | ~0.26 KB |
+| 57 commonly used helpers | ~15 KB | ~12.5 KB | ~8 KB | ~6.9 KB | ~6.9 KB |
 
 > Notes:
 > - The ES2015 build leaves out the polyfills of `arrFill`, `arrFind`, `arrFindIndex`, `arrFrom`, `arrKeys`, `isInteger`, `mathTrunc`, `objIs`, `objSetPrototypeOf`, `strEndsWith`, `strIncludes` (and `strContains`), `strRepeat` and `strStartsWith`, and the `Symbol` polyfill of `getKnownSymbol`, `newSymbol`, `symbolFor` and `symbolKeyFor`.

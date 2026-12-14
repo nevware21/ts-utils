@@ -6,10 +6,10 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { _toLength } from "../helpers/length";
 import { ArrProto } from "../internal/constants";
 import { _throwIfNullOrUndefined } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _createBuiltinIter } from "../internal/builtin_iter";
 
 /**
@@ -18,7 +18,6 @@ import { _createBuiltinIter } from "../internal/builtin_iter";
  * This uses `Array.prototype.keys()` when available and falls back to `polyArrKeys()`.
  * Unlike {@link arrIndexKeys}, this always iterates all index positions, including holes.
  * @since 0.14.0
- * @function
  * @group Array
  * @group ArrayLike
  * @group Iterator
@@ -35,11 +34,19 @@ import { _createBuiltinIter } from "../internal/builtin_iter";
  * // [0, 1, 2]
  * ```
  */
-export const arrKeys: <T = any>(value: ArrayLike<T>) => IterableIterator<number> = (/*#__PURE__*/_unwrapFunctionWithPoly("keys", ArrProto as any
+export function arrKeys<T = any>(value: ArrayLike<T>): IterableIterator<number> {
+    // Like arrMap(), the value's own keys() or Array.prototype.keys
+    let fn = (value && (value as any)["keys"] ? value as any : ArrProto)["keys"];
+
     //#if ES_VERSION < 2015
-    , polyArrKeys
+    // The polyfill on a runtime without Array.prototype.keys (ES2015)
+    if (!fn) {
+        return polyArrKeys(value);
+    }
     //#endif
-) as any);
+
+    return fnCall(fn, value);
+}
 
 /**
  * Polyfill implementation of `Array.prototype.keys()` for array-like values.

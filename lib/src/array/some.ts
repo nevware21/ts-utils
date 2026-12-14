@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
 
 /**
@@ -33,7 +33,6 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * - If an existing, yet-unvisited element of the array is changed by `callbackFn`, its value passed to the
  * `callbackFn` will be the value at the time that element gets visited. Deleted elements are not visited.
  * - The arrSome() method is generic. It only expects the this value to have a length property and integer-keyed properties.
- * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
@@ -47,4 +46,7 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * @return `true` if the callback function returns a truthy value for at least one element in the array.
  * Otherwise, `false`.
  */
-export const arrSome: <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => boolean = (/*#__PURE__*/_unwrapFunction("some", ArrProto));
+export function arrSome<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): boolean {
+    // Like arrMap(), the value's own some() or Array.prototype.some
+    return fnCall((theArray && (theArray as any)["some"] ? theArray as any : ArrProto)["some"], theArray, callbackFn, thisArg);
+}

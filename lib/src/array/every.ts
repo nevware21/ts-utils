@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
 
 /**
@@ -15,7 +15,6 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * each element in an array, until the callbackFn returns a falsy value. If such an element is found,
  * arrEvery() immediately returns false and stops iterating through the array. Otherwise, if callbackFn
  * returns a truthy value for all elements, every() returns true.
- * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
@@ -55,7 +54,10 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * isSubset({ length: 7, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7 }, { length: 3, 0: 5, 1: 8, 2: 7}); // false
  * ```
  */
-export const arrEvery: <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => theArray is T[] = (/*#__PURE__*/_unwrapFunction("every", ArrProto) as any);
+export function arrEvery<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): theArray is T[] {
+    // Like arrMap(), the value's own every() or Array.prototype.every
+    return fnCall((theArray && (theArray as any)["every"] ? theArray as any : ArrProto)["every"], theArray, callbackFn, thisArg);
+}
 
 /**
  * The arrFilter() method creates a shallow copy of a portion of a given array, filtered down to just the elements
@@ -129,4 +131,7 @@ export const arrFilter: {
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E[];
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T[];
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T[] | E[];
-} = (/*#__PURE__*/_unwrapFunction("filter", ArrProto) as any);
+} = function (theArray: any, callbackFn: any, thisArg?: any): any {
+    // Like arrMap(), the value's own filter() or Array.prototype.filter
+    return fnCall((theArray && theArray["filter"] ? theArray : ArrProto)["filter"], theArray, callbackFn, thisArg);
+};

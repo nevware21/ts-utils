@@ -6,15 +6,14 @@
  * Licensed under the MIT license.
  */
 
-import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
+import { fnApply, fnCall } from "../funcs/funcs";
+import { ArrProto, FuncCall } from "../internal/constants";
 
 /**
  * The arrIndexOf() method returns the first index at which a given element can be found in the array,
  * or -1 if it is not present.
  * `arrIndexOf()` compares searchElement to elements of the Array using strict equality (the same
  * method used by the === or triple-equals operator).
- * @function
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the type of array elements
@@ -77,7 +76,10 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
  * arrIndexOf(arrayLike, "green-pepper"); // -1
  * ```
  */
-export const arrIndexOf: <T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number) => number = (/*#__PURE__*/_unwrapFunction("indexOf", ArrProto));
+export function arrIndexOf<T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number): number {
+    // Like arrMap(), the value's own indexOf() or Array.prototype.indexOf
+    return fnCall((theArray && (theArray as any)["indexOf"] ? theArray as any : ArrProto)["indexOf"], theArray, searchElement, fromIndex);
+}
 
 /**
  * The arrLastIndexOf() method returns the last index at which a given element can be found in the array,
@@ -157,4 +159,11 @@ export const arrIndexOf: <T>(theArray: ArrayLike<T>, searchElement: T, fromIndex
  * arrLastIndexOf(arrayLike, "green-pepper"); // -1
  * ```
  */
-export const arrLastIndexOf: <T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number) => number = (/*#__PURE__*/_unwrapFunction("lastIndexOf", ArrProto));
+export const arrLastIndexOf: <T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number) => number = function (): any {
+    // Like arrMap(), the value's own lastIndexOf() or Array.prototype.lastIndexOf, and like arrConcat() it is passed the
+    // arguments which were given, as the native function searches from the end without a fromIndex, and from index 0 for
+    // undefined
+    let theArray = arguments[0];
+
+    return fnApply(FuncCall as any, (theArray && theArray["lastIndexOf"] ? theArray : ArrProto)["lastIndexOf"], arguments);
+};

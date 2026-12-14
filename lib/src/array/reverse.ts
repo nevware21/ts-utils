@@ -6,9 +6,9 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { WritableArrayLike } from "../helpers/arrayLike";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 
 /**
  * The arrReverse() method reverses an array in place and returns the reference to the same array.
@@ -42,4 +42,7 @@ import { _unwrapFunction } from "../internal/unwrapFunction";
 export const arrReverse: {
     <A extends WritableArrayLike<any>>(theArray: A): A;
     <T>(theArray: WritableArrayLike<T>): WritableArrayLike<T>;
-} = (/*#__PURE__*/_unwrapFunction("reverse", ArrProto) as any);
+} = function (theArray: any): any {
+    // Like arrMap(), the value's own reverse() or Array.prototype.reverse
+    return fnCall((theArray && theArray["reverse"] ? theArray : ArrProto)["reverse"], theArray);
+};

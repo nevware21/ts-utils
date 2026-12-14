@@ -6,14 +6,13 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { polyArrIncludes } from "../polyfills/array";
 
 /**
  * The arrIncludes() method determines whether an array includes a certain value among its
  * entries, returning true or false as appropriate.
- * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
@@ -44,11 +43,19 @@ import { polyArrIncludes } from "../polyfills/array";
  * arrIncludes({ length: 3, 0: "1", 1: "2", 2: "3" }, 3 as any); // false
  * ```
  */
-export const arrIncludes: <T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number) => boolean = (/*#__PURE__*/_unwrapFunctionWithPoly("includes", ArrProto
+export function arrIncludes<T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number): boolean {
+    // Like arrMap(), the value's own includes() or Array.prototype.includes
+    let fn = (theArray && (theArray as any)["includes"] ? theArray as any : ArrProto)["includes"];
+
     //#if ES_VERSION < 2016
-    , polyArrIncludes
+    // The polyfill on a runtime without Array.prototype.includes (ES2016)
+    if (!fn) {
+        return polyArrIncludes(theArray, searchElement, fromIndex);
+    }
     //#endif
-));
+
+    return fnCall(fn, theArray, searchElement, fromIndex);
+}
 
 /**
  * The arrContains() method determines whether an array contains a certain value among its

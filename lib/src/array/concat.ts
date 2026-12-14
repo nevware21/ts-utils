@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
+import { fnApply } from "../funcs/funcs";
+import { ArrProto, FuncCall } from "../internal/constants";
 
 /**
  * Alias of `Array.prototype.concat()` for consumers that prefer the `arr*` helper naming.
@@ -42,4 +42,12 @@ export const arrConcat: {
     <T>(theArray: T[]): T[];
     <T>(theArray: T[], ...items: ConcatArray<T>[]): T[];
     <T>(theArray: T[], ...items: (T | ConcatArray<T>)[]): T[];
-} = (/*#__PURE__*/_unwrapFunction("concat", ArrProto));
+} = function (): any {
+    // Like arrMap(), the value's own concat() or Array.prototype.concat, which is passed any number of items. The
+    // arguments object is passed directly to apply() (the first is the value, which Function.prototype.call uses as this),
+    // and the function has no named parameters, as in non-strict code (eg. a bundle without "use strict") these map the
+    // arguments object to them, which makes passing it to apply() several times slower
+    let theArray = arguments[0];
+
+    return fnApply(FuncCall as any, (theArray && theArray["concat"] ? theArray : ArrProto)["concat"], arguments);
+};
