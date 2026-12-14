@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrCls, ArrProto } from "../internal/constants";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _checkArrayLength, _toInt, _toLength } from "../helpers/length";
 import { throwRangeError } from "../helpers/throw";
 import { _pushOwnValue } from "../object/define";
@@ -17,7 +17,6 @@ import { _toObject } from "../internal/throwIf";
  * The arrWith() method is the copying version of using the bracket notation to change the value
  * of a given index. It returns a new array with the element at the given index replaced with the
  * given value. This is an ES2023 feature with polyfill support for older environments.
- * @function
  * @since 0.14.0
  * @group Array
  * @group ArrayLike
@@ -44,11 +43,19 @@ import { _toObject } from "../internal/throwIf";
  * arrWith({ length: 3, 0: "a", 1: "b", 2: "c" }, 1, "x");  // ["a", "x", "c"]
  * ```
  */
-export const arrWith = (/*#__PURE__*/_unwrapFunctionWithPoly("with", ArrProto as any
+export function arrWith<T>(theArray: ArrayLike<T>, index: number, value: T): T[] {
+    // Like arrMap(), the value's own with() or Array.prototype.with
+    let fn = (theArray && (theArray as any)["with"] ? theArray as any : ArrProto)["with"];
+
     //#if ES_VERSION < 2023
-    , polyArrWith
+    // The polyfill on a runtime without Array.prototype.with (ES2023)
+    if (!fn) {
+        return polyArrWith(theArray, index, value);
+    }
     //#endif
-) as <T>(theArray: ArrayLike<T>, index: number, value: T) => T[]);
+
+    return fnCall(fn, theArray, index, value);
+}
 
 /**
  * Polyfill implementation of Array.with() for environments that don't support it.

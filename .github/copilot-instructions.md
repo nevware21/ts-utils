@@ -144,12 +144,22 @@ export function examplePureFunction(value: number): number {
 - Maintain ES5 compatibility for v0.x and v1.x releases
 - Use internal polyfills for modern features when targeting ES5 (never use external packages as this can have negative interactions on consuming projects)
 - Avoid ES6+ syntax in ES5 builds (arrow functions, classes, etc.)
-- Use the `_unwrapFunctionWithPoly` pattern for polyfill fallbacks
+- Make each helper which wraps a native function its own function (not created by a shared wrapper, which the runtime can't optimize): it calls the value's own function, or the prototype's for a value without one, and then the polyfill
+- Call the polyfill inside `//#if ES_VERSION < yyyy`, where `yyyy` is the version which added the native function, so a build for that version or a later one leaves it out
 
 Example:
 ```typescript
-export const strRepeat: (value: string, count: number) => string = 
-    (/*#__PURE__*/_unwrapFunctionWithPoly("repeat", StrProto, polyStrRepeat));
+export function arrIncludes<T>(theArray: ArrayLike<T>, searchElement: T, fromIndex?: number): boolean {
+    let fn = (theArray && (theArray as any)["includes"] ? theArray as any : ArrProto)["includes"];
+
+    //#if ES_VERSION < 2016
+    if (!fn) {
+        return polyArrIncludes(theArray, searchElement, fromIndex);
+    }
+    //#endif
+
+    return fnCall(fn, theArray, searchElement, fromIndex);
+}
 ```
 
 ### Polyfills
@@ -247,7 +257,7 @@ npm run size-check     # Validate against limits
 ### Adding Polyfills
 1. Create polyfill implementation in `lib/src/polyfills/`
 2. Prefix function name with `poly` (e.g., `polyStrTrim`)
-3. Use `_unwrapFunctionWithPoly` to provide fallback
+3. Call it from the helper, inside `//#if ES_VERSION < yyyy`, when the runtime doesn't have the native function (see ES5 Support)
 4. Test against native implementation in supported environments
 
 ### Type Guards

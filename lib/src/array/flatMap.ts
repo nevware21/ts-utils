@@ -8,7 +8,6 @@
 
 import { ArrCls, ArrProto, CONSTRUCTOR, NULL_VALUE, UNDEF_VALUE } from "../internal/constants";
 import { _getNativeSymbol } from "../internal/native_symbol";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _throwIfNotCallbackFn, _toObject } from "../internal/throwIf";
 import { isArray, isPrimitive } from "../helpers/base";
 import { isNativeFn } from "../funcs/isNative";
@@ -34,7 +33,6 @@ import { _pushOwnValue } from "../object/define";
  * `callbackFn` is invoked only for indexes of the array which have assigned values. Empty slots in
  * sparse arrays are skipped.
  *
- * @function
  * @since 0.14.0
  * @group Array
  * @group ArrayLike
@@ -64,11 +62,19 @@ import { _pushOwnValue } from "../object/define";
  * // [[1, 11], [2, 12]]
  * ```
  */
-export const arrFlatMap = (/*#__PURE__*/_unwrapFunctionWithPoly("flatMap", ArrProto as any
+export function arrFlatMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrFlatMapCallbackFn<T, R>, thisArg?: any): R[] {
+    // Like arrMap(), the value's own flatMap() or Array.prototype.flatMap
+    let fn = (theArray && (theArray as any)["flatMap"] ? theArray as any : ArrProto)["flatMap"];
+
     //#if ES_VERSION < 2019
-    , polyArrFlatMap
+    // The polyfill on a runtime without Array.prototype.flatMap (ES2019)
+    if (!fn) {
+        return polyArrFlatMap(theArray, callbackFn, thisArg);
+    }
     //#endif
-) as <T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrFlatMapCallbackFn<T, R>, thisArg?: any) => R[]);
+
+    return fnCall(fn, theArray, callbackFn, thisArg);
+}
 
 /**
  * Polyfill implementation of Array.flatMap() for environments that don't support it.

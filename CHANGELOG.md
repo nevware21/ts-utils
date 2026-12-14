@@ -30,15 +30,15 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 - `@nevware21/chromacon` with its themes (its next release): `core/rollup.config.js` and the `rollup.config.js` of each theme (`themes/all`, `html`, `markdown`, `palette`, `phosphor` and `plain`)
 - `@nevware21/ts-debug`: `dbg/rollup.config.js` and `providers/rollup.config.js`
 
-`@nevware21/ts-async`, `@nevware21/watchable`, `@nevware21/ts-preproc`, `@nevware21/rollup-pre-proc`, `@nevware21/tripwire`, the nevware21 grunt plugins, ApplicationInsights-JS, `@microsoft/applicationinsights-react-js` and `@microsoft/dynamicproto-js` need no config changes. `@nevware21/chromacon` and ApplicationInsights-JS need to raise their bundle size limits, as a bundle which uses several string helpers is larger (see Performance Improvements).
+`@nevware21/ts-async`, `@nevware21/watchable`, `@nevware21/ts-preproc`, `@nevware21/rollup-pre-proc`, `@nevware21/tripwire`, the nevware21 grunt plugins, ApplicationInsights-JS, `@microsoft/applicationinsights-react-js` and `@microsoft/dynamicproto-js` need no config changes. `@nevware21/chromacon` and ApplicationInsights-JS need to raise their bundle size limits, as a bundle which uses several string or array helpers is larger (see Performance Improvements).
 
 ## Changelog
 
 ### Features
 
 - ES2020, ES2022 and ESNext builds (`dist/es2020`, `dist/es2022` and `dist/esnext`) and an `exports` map, so a bundler or Node can select a build with the `es2015`, `es2020`, `es2022` or `esnext` condition, eg. `nodeResolve({ exportConditions: ["es2020"] })`. With more than one the latest build is used, and without one the ES5 build, see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds)
-  - Each leaves out the polyfills of the functions which its version and the versions before it added, eg. 57 commonly used helpers are ~14 kb with the ES5 build, ~11.7 kb with ES2015, ~7.6 kb with ES2020 and ~6.5 kb with ES2022 and ESNext (minified with esbuild). On a runtime without the native function these helpers (and those which use them) throw a `TypeError`, except `getKnownSymbol` and `newSymbol`, which return `undefined` and `null`, see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills)
-  - The ES2020 and ES2022 builds also have UMD and IIFE bundles for a script tag, with a minified copy of each (eg. `bundle/es2020/umd/ts-utils.min.js`, ~45 kb)
+  - Each leaves out the polyfills of the functions which its version and the versions before it added, eg. 57 commonly used helpers are ~15 kb with the ES5 build, ~12.5 kb with ES2015, ~8 kb with ES2020 and ~6.9 kb with ES2022 and ESNext (minified with esbuild). On a runtime without the native function these helpers (and those which use them) throw a `TypeError`, except `getKnownSymbol` and `newSymbol`, which return `undefined` and `null`, see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills)
+  - The ES2020 and ES2022 builds also have UMD and IIFE bundles for a script tag, with a minified copy of each (eg. `bundle/es2020/umd/ts-utils.min.js`, ~46 kb)
   - The ESNext build is the latest version which this library supports, so a later release can leave out more polyfills from it
   - **Breaking change:** the ES2015 build also leaves out its polyfills, so it no longer supports ES5 runtimes (see above)
   - **Breaking change:** a file of the package can only be loaded by its full name (see above). On Node 12.17-12.19 and 14.0-14.12 it can't be loaded by its path at all, while the package itself still loads
@@ -67,9 +67,12 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 
 ### Performance Improvements
 
-- The string helpers (eg. `strTrim`, `strIndexOf` and `strStartsWith`) are each their own function, rather than sharing a wrapper which the runtime can't optimize when a program uses several of them, eg. on Node 22 a call then takes ~12-25 ns (was ~70-85 ns). The array helpers still share the wrapper
+- The string helpers (eg. `strTrim`, `strIndexOf` and `strStartsWith`) are each their own function, rather than sharing a wrapper which the runtime can't optimize when a program uses several of them, eg. on Node 22 a call then takes ~12-25 ns (was ~70-85 ns)
   - A bundle with several of them is larger (~1.2 kb with all of them), while a bundle with one is smaller, eg. `strTrim` on its own is ~0.31 kb (was ~0.35 kb)
   - An object's own function is passed every argument of the helper, eg. `strIndexOf(value, "a")` calls `value.indexOf("a", undefined)`, except `strLastIndexOf`, which only passes the position when it isn't `undefined`. For a string the `String.prototype` function is read when the helper is called (was when ts-utils was loaded), and the `length` of a helper is its number of parameters (was 0)
+- The array helpers which wrap a native function (eg. `arrMap`, `arrIndexOf` and `arrSlice`) and `objPropertyIsEnumerable` are also each their own function, eg. on Node 22 with an array of 8 numbers `arrIndexOf` takes ~17 ns (was ~26 ns), `arrSlice` ~25 ns (was ~35 ns), `arrMap` ~79 ns (was ~86 ns) and `arrAt` ~8 ns (was ~48 ns)
+  - A bundle with several of them is larger (~1 kb with all of them), while a bundle with one is smaller, eg. `arrMap` on its own is ~0.24 kb (was ~0.35 kb)
+  - A value's own function is passed every argument of the helper, eg. `arrMap(value, callback)` calls `value.map(callback, undefined)`, except `arrSlice`, `arrReduce`, `arrLastIndexOf` and `arrConcat`, which still only pass the arguments that they were given. For a value without its own function the `Array.prototype` function is read when the helper is called (was when ts-utils was loaded), and the `length` of the other helpers is their number of parameters (was 0)
 
 ### Repository Improvements
 
@@ -81,7 +84,7 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 - The root `package.json` no longer has the entry points, as only `lib/package.json` is published
 - The tree-shaking check also checks which polyfills each build leaves out, and the TypeScript version check the new types
 - The bundle runtime check also runs each build, polyfills bundle and loader on a runtime of its ES version (and without `Symbol`), and checks the `package.json` fields, how Node, Rollup, esbuild and TypeScript resolve the `exports` map, and the source maps
-- The size limits are raised: `es5-full` 45 kb (was 43.5 kb), `es6-full` 42.75 kb (was 42 kb), `es5-full-brotli` 16.25 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 17.75 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-poly` 15.25 kb (was 13.75 kb), `es5-min-full` 48.25 KiB (was 47 KiB), `es6-min-full` 46.5 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB), `es6-min-zip` 19 KiB (was 18.75 KiB) and `es5-min-poly` 14 KiB (was 12.5 KiB). The new builds, polyfills bundles and loader have their own limits
+- The size limits are raised: `es5-full` 46 kb (was 43.5 kb), `es6-full` 43.75 kb (was 42 kb), `es5-full-brotli` 16.5 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 18 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-poly` 15.25 kb (was 13.75 kb), `es5-min-full` 49 KiB (was 47 KiB), `es6-min-full` 47.25 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB), `es6-min-zip` 19 KiB (was 18.75 KiB) and `es5-min-poly` 14 KiB (was 12.5 KiB). The new builds, polyfills bundles and loader have their own limits
 
 # v0.20.1 Dec 2nd, 2026
 

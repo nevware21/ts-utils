@@ -23,6 +23,25 @@ The npm package (`@nevware21/ts-utils`) has these bundles, each with a minified 
 
 Use the bundle for your oldest target runtime, as the ES2015 and later bundles use ES2015 syntax (eg. arrow functions and `let`). The ES2015, ES2020 and ES2022 bundles and the loader were added in version 0.21.0, earlier versions only have the full bundle.
 
+### What Each Bundle Installs
+
+Each bundle installs the functions which were added after its version, when the runtime doesn't have them:
+
+| Added by | Functions | Full | ES2015 | ES2020 | ES2022 |
+|----------|-----------|:----:|:------:|:------:|:------:|
+| ES2015 | `Array.from`, `Array.prototype.fill`, `Array.prototype.find`, `Array.prototype.findIndex`, `Array.prototype.keys`, `Math.trunc`, `Number.isInteger`, `Object.is`, `Object.setPrototypeOf`, `String.prototype.endsWith`, `String.prototype.includes`, `String.prototype.repeat`, `String.prototype.startsWith` | ✔ | | | |
+| ES2016 | `Array.prototype.includes` | ✔ | ✔ | | |
+| ES2017 | `Object.entries`, `Object.getOwnPropertyDescriptors`, `Object.values`, `String.prototype.padEnd`, `String.prototype.padStart` | ✔ | ✔ | | |
+| ES2019 | `Array.prototype.flatMap`, `Object.fromEntries`, `String.prototype.trimEnd`, `String.prototype.trimLeft`, `String.prototype.trimRight`, `String.prototype.trimStart` | ✔ | ✔ | | |
+| ES2020 | `String.prototype.matchAll` | ✔ | ✔ | | |
+| ES2021 | `String.prototype.replaceAll` | ✔ | ✔ | ✔ | |
+| ES2022 | `Array.prototype.at`, `Object.hasOwn`, `String.prototype.at` | ✔ | ✔ | ✔ | |
+| ES2023 | `Array.prototype.findLast`, `Array.prototype.findLastIndex`, `Array.prototype.with` | ✔ | ✔ | ✔ | ✔ |
+
+- A bundle needs the functions of its own version, eg. the ES2022 bundle throws when it is loaded on a runtime without `Object.hasOwn`.
+- The full bundle can't install `Object.setPrototypeOf` on IE 9 and 10, as they can't change an object's prototype. On a runtime without `Symbol` it registers its `Symbol` polyfill for the ES2015 and later builds, without installing a global `Symbol`.
+- The other functions of these versions aren't installed, eg. `Object.assign`, `Promise`, `Map`, `Promise.any`, `WeakRef`, `Array.prototype.toSorted` or the `at()` of a typed array. If your code needs them use a polyfill library (eg. core-js).
+
 ## Choosing the Version
 
 unpkg and jsDelivr serve the files of each released version of the package, the version is part of the URL:

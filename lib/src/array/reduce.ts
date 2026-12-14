@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
+import { fnApply } from "../funcs/funcs";
+import { ArrProto, FuncCall } from "../internal/constants";
 
 /**
  * The `reducer` function called for {@link arrReduce}, by the signature of earlier versions (its last signature), whose
@@ -83,4 +83,11 @@ export const arrReduce: {
     <T>(theArray: ArrayLike<T>, callbackfn: (previousValue: T, currentValue: T, currentIndex: number, array: T[]) => T, initialValue: T): T;
     <T, U>(theArray: ArrayLike<T>, callbackfn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U, initialValue: U): U;
     <T, R = T>(theArray: ArrayLike<T>, callbackfn: ArrReduceCallbackFn<T, R>, initialValue?: T | R): R;
-} = (/*#__PURE__*/_unwrapFunction("reduce", ArrProto) as any);
+} = function (): any {
+    // Like arrMap(), the value's own reduce() or Array.prototype.reduce, and like arrConcat() it is passed the arguments
+    // which were given, as without an initialValue the first element is used (and an empty array throws a TypeError),
+    // while undefined is a value like any other
+    let theArray = arguments[0];
+
+    return fnApply(FuncCall as any, (theArray && theArray["reduce"] ? theArray : ArrProto)["reduce"], arguments);
+};

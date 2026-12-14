@@ -6,9 +6,9 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto, UNDEF_VALUE } from "../internal/constants";
 import { _toObject } from "../internal/throwIf";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { _toLength, _toRelIndex } from "../helpers/length";
 import { WritableArrayLike } from "../helpers/arrayLike";
 
@@ -16,7 +16,6 @@ import { WritableArrayLike } from "../helpers/arrayLike";
  * The arrFill() method changes all elements in an array to a static value, from a start index
  * (default 0) to an end index (default array.length). It returns the modified array.
  * This method mutates the array.
- * @function
  * @since 0.14.0
  * @group Array
  * @typeParam T - Identifies the type of array elements
@@ -36,11 +35,19 @@ import { WritableArrayLike } from "../helpers/arrayLike";
  * arrFill([], 1);                     // []
  * ```
  */
-export const arrFill = (/*#__PURE__*/_unwrapFunctionWithPoly("fill", ArrProto
+export function arrFill<T>(theArray: WritableArrayLike<T>, value: T, start?: number, end?: number): WritableArrayLike<T> {
+    // Like arrMap(), the value's own fill() or Array.prototype.fill
+    let fn = (theArray && (theArray as any)["fill"] ? theArray as any : ArrProto)["fill"];
+
     //#if ES_VERSION < 2015
-    , polyArrFill
+    // The polyfill on a runtime without Array.prototype.fill (ES2015)
+    if (!fn) {
+        return polyArrFill(theArray, value, start, end);
+    }
     //#endif
-) as <T>(theArray: WritableArrayLike<T>, value: T, start?: number, end?: number) => WritableArrayLike<T>);
+
+    return fnCall(fn, theArray, value, start, end);
+}
 
 /**
  * Polyfill implementation of Array.fill() for environments that don't support it.

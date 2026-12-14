@@ -6,11 +6,11 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { isStrictNullOrUndefined } from "../helpers/base";
 import { safe } from "../helpers/safe";
 import { FuncCall, NULL_VALUE, ObjClass, ObjProto } from "../internal/constants";
 import { _pureRef } from "../internal/treeshake_helpers";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { objHasOwnProperty } from "./has_own_prop";
 
 function _objPropertyIsEnum(obj: any, propKey: PropertyKey): boolean {
@@ -46,7 +46,6 @@ function _objPropertyIsEnum(obj: any, propKey: PropertyKey): boolean {
  * instance provided, if that instance has a `propertyIsEnumerable` method it will be called, otherwise it
  * will check whether the property is available on the instance and if it is enumerable.
  *
- * @function
  * @since 0.12.0
  * @group Object
  * @param obj - The object on which to check if the property is enumerable
@@ -68,7 +67,12 @@ function _objPropertyIsEnum(obj: any, propKey: PropertyKey): boolean {
  * console.log(objPropertyIsEnumerable(obj, "nonExistent")); // false
  * ```
  */
-export const objPropertyIsEnumerable: (obj: any, prop: PropertyKey) => boolean = (/*#__PURE__*/_unwrapFunctionWithPoly("propertyIsEnumerable", NULL_VALUE as any, _objPropertyIsEnum));
+export function objPropertyIsEnumerable(obj: any, prop: PropertyKey): boolean {
+    // The value's own propertyIsEnumerable(), or the helper for a value without one (eg. an object without a prototype)
+    let fn = obj && obj["propertyIsEnumerable"];
+
+    return fn ? fnCall(fn, obj, prop) : _objPropertyIsEnum(obj, prop);
+}
 
 /**
  * @internal

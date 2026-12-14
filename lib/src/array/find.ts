@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunctionWithPoly } from "../internal/unwrapFunction";
 import { polyArrFind, polyArrFindIndex, polyArrFindLast, polyArrFindLastIndex } from "../polyfills/array";
 import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
 
@@ -95,11 +95,19 @@ export const arrFind: {
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
-} = (/*#__PURE__*/_unwrapFunctionWithPoly("find", ArrProto
+} = function (theArray: any, callbackFn: any, thisArg?: any): any {
+    // Like arrMap(), the value's own find() or Array.prototype.find
+    let fn = (theArray && theArray["find"] ? theArray : ArrProto)["find"];
+
     //#if ES_VERSION < 2015
-    , polyArrFind
+    // The polyfill on a runtime without Array.prototype.find (ES2015)
+    if (!fn) {
+        return polyArrFind(theArray, callbackFn, thisArg);
+    }
     //#endif
-) as any);
+
+    return fnCall(fn, theArray, callbackFn, thisArg);
+};
 
 /**
  * The arrFindIndex() method returns the index of the first element in an array that satisfies the provided testing
@@ -119,7 +127,6 @@ export const arrFind: {
  * - Changes to already-visited indexes do not cause `callbackFn` to be invoked on them again.
  * If an existing, yet-unvisited element of the array is changed by `callbackFn`, its value passed to the `callbackFn`
  * will be the value at the time that element gets visited. Deleted elements are visited as if they were undefined.
- * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
@@ -167,11 +174,19 @@ export const arrFind: {
  * arrFindIndex({ length: 5, 0: 4, 1: 6, 2: 7, 3: 9, 4: 12 }, isPrime) // 2
  * ```
  */
-export const arrFindIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findIndex", ArrProto
+export function arrFindIndex<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): number {
+    // Like arrMap(), the value's own findIndex() or Array.prototype.findIndex
+    let fn = (theArray && (theArray as any)["findIndex"] ? theArray as any : ArrProto)["findIndex"];
+
     //#if ES_VERSION < 2015
-    , polyArrFindIndex
+    // The polyfill on a runtime without Array.prototype.findIndex (ES2015)
+    if (!fn) {
+        return polyArrFindIndex(theArray, callbackFn, thisArg);
+    }
     //#endif
-) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);
+
+    return fnCall(fn, theArray, callbackFn, thisArg);
+}
 
 /**
  * The arrFindLast() method iterates the array in reverse order and returns the value of the first element that
@@ -255,11 +270,19 @@ export const arrFindLast: {
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): E | undefined;
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
-} = (/*#__PURE__*/_unwrapFunctionWithPoly("findLast", ArrProto as any
+} = function (theArray: any, callbackFn: any, thisArg?: any): any {
+    // Like arrMap(), the value's own findLast() or Array.prototype.findLast
+    let fn = (theArray && theArray["findLast"] ? theArray : ArrProto)["findLast"];
+
     //#if ES_VERSION < 2023
-    , polyArrFindLast
+    // The polyfill on a runtime without Array.prototype.findLast (ES2023)
+    if (!fn) {
+        return polyArrFindLast(theArray, callbackFn, thisArg);
+    }
     //#endif
-) as any);
+
+    return fnCall(fn, theArray, callbackFn, thisArg);
+};
 
 /**
  * The arrFindLastIndex() method iterates the array in reverse order and returns the index of the first element that
@@ -278,7 +301,6 @@ export const arrFindLast: {
  * - Changes to already-visited indexes do not cause callbackFn to be invoked on them again.
  * - If an existing, yet-unvisited element of the array is changed by `callbackFn`, its value passed to the callbackFn
  * will be the value at the time that element gets visited. Deleted elements are visited as if they were undefined.
- * @function
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
@@ -341,8 +363,16 @@ export const arrFindLast: {
 
  * ```
  */
-export const arrFindLastIndex = (/*#__PURE__*/_unwrapFunctionWithPoly("findLastIndex", ArrProto as any
+export function arrFindLastIndex<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): number {
+    // Like arrMap(), the value's own findLastIndex() or Array.prototype.findLastIndex
+    let fn = (theArray && (theArray as any)["findLastIndex"] ? theArray as any : ArrProto)["findLastIndex"];
+
     //#if ES_VERSION < 2023
-    , polyArrFindLastIndex
+    // The polyfill on a runtime without Array.prototype.findLastIndex (ES2023)
+    if (!fn) {
+        return polyArrFindLastIndex(theArray, callbackFn, thisArg);
+    }
     //#endif
-) as <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any) => number);
+
+    return fnCall(fn, theArray, callbackFn, thisArg);
+}

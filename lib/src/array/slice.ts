@@ -7,7 +7,6 @@
  */
 
 import { ArrProto, ArrSlice, FuncCall } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 import { fnApply } from "../funcs/funcs";
 
 /**
@@ -71,7 +70,13 @@ export const arrSlice: {
     // A string uses its own slice(), which returns a string
     (theArray: string, start?: number, end?: number): string;
     <T>(theArray: ArrayLike<T>, start?: number, end?: number): T[];
-} = (/*#__PURE__*/_unwrapFunction<any, typeof ArrProto>("slice", ArrProto));
+} = function (): any {
+    // Like arrMap(), the value's own slice() or Array.prototype.slice, and like arrConcat() it is passed the arguments which
+    // were given, as an own slice() may treat an undefined start or end differently from a missing one
+    let theArray = arguments[0];
+
+    return fnApply(FuncCall as any, (theArray && theArray["slice"] ? theArray : ArrProto)["slice"], arguments);
+};
 
 /**
  * @internal

@@ -6,8 +6,8 @@
  * Licensed under the MIT license.
  */
 
+import { fnCall } from "../funcs/funcs";
 import { ArrProto } from "../internal/constants";
-import { _unwrapFunction } from "../internal/unwrapFunction";
 import { ArrMapCallbackFn } from "./callbacks";
 
 /**
@@ -22,7 +22,6 @@ import { ArrMapCallbackFn } from "./callbacks";
  * - indexes that have never been set;
  * - indexes which have been deleted.
  *
- * @function
  * @since 0.3.3
  * @group Array
  * @group ArrayLike
@@ -61,4 +60,12 @@ import { ArrMapCallbackFn } from "./callbacks";
  * };
  * ```
  */
-export const arrMap: <T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrMapCallbackFn<T, R>, thisArg?: any) => R[] = (/*#__PURE__*/_unwrapFunction("map", ArrProto));
+export function arrMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrMapCallbackFn<T, R>, thisArg?: any): R[] {
+    // The value's own map() (eg. an array's, or that of a proxy for one) or, for a value without one (eg. an array-like,
+    // a string or null), Array.prototype.map (which throws a TypeError for null or undefined), is called with fnCall,
+    // which keeps each helper small. As each helper has its own read and call (unlike a wrapper shared by every helper,
+    // whose read sees every function's name) the runtime can optimize them. The function is read with brackets, as the
+    // ES5 checks of some projects reject a use of a newer function (eg. value.includes()), and the minifiers turn it back
+    // into a dot
+    return fnCall((theArray && (theArray as any)["map"] ? theArray as any : ArrProto)["map"], theArray, callbackFn, thisArg);
+}
