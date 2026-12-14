@@ -222,7 +222,9 @@
         "./bundle/es2020/ts-polyfills-utils-es2020.js",
         "./bundle/es2020/ts-polyfills-utils-es2020.min.js",
         "./bundle/es2022/ts-polyfills-utils-es2022.js",
-        "./bundle/es2022/ts-polyfills-utils-es2022.min.js"
+        "./bundle/es2022/ts-polyfills-utils-es2022.min.js",
+        "./bundle/es5/ts-polyfills-utils-loader.js",
+        "./bundle/es5/ts-polyfills-utils-loader.min.js"
     ],
     "repository": {
         "type": "git",

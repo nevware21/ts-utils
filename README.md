@@ -99,7 +99,7 @@ Visit our [documentation site](https://nevware21.github.io/ts-utils/) for compre
 - Full API documentation is available [in the TypeDoc documentation](https://nevware21.github.io/ts-utils/typedoc/index.html).
 - For practical examples and usage patterns, check out our [Usage Guide](https://nevware21.github.io/ts-utils/usage-guide.html).
 - For how a bundler or Node selects the ES5 build or a later one from the package's `exports` and main fields, see [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html).
-- For how to load the polyfills bundles from your own site or a CDN (unpkg or jsDelivr) with the latest release or a specific version, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).
+- For how to load the polyfills bundles, with or without the polyfills loader, from your own site or a CDN (unpkg or jsDelivr) with the latest release or a specific version, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).
 - For detailed documentation on creating and using custom deep copy handlers, see the [Advanced Deep Copy Handlers](https://nevware21.github.io/ts-utils/advanced-deep-copy.html) guide.
 
 ### Documentation Quick Links
@@ -381,6 +381,7 @@ The main entry points use the ES5 builds, which run in the latest browsers and i
 | `bundle/es5/umd/ts-utils.js` | UMD (CommonJS, AMD or a global) | A script tag, an AMD loader or `require()` | ES5 | Latest ✔ | 9+ ✔ |
 | `bundle/es5/iife/ts-utils.js` | IIFE (sets the `nevware21["ts-utils"]` global) | A script tag | ES5 | Latest ✔ | 9+ ✔ |
 | `bundle/es5/ts-polyfills-utils.js` | UMD (CommonJS or a global) | A script tag, or an import for its side effects (see [Polyfills](#polyfills)) | ES5 | Latest ✔ | 9+ ✔ |
+| `bundle/es5/ts-polyfills-utils-loader.js` | IIFE (no exports) | A script tag, which loads the polyfills bundle that the browser needs (see [Polyfills](#polyfills)) | ES5 | Latest ✔ | 9+ ✔ |
 | `dist/es6/main/ts-utils.js` | UMD (CommonJS, AMD or a global) | The `esnext:main` field, Node with `--conditions=es2015`, and a `require()` in a bundler with the `es2015` condition which doesn't set `module` | ES2015 | Latest ✔ | ❌ |
 | `dist/es6/mod/ts-utils.js` | ES module | The `esnext` and `esnext:module` fields, and bundlers with the `es2015` condition | ES2015 | Latest ✔ | ❌ |
 | `bundle/es6/umd/ts-utils.js` | UMD (CommonJS, AMD or a global) | A script tag, an AMD loader or `require()` | ES2015 | Latest ✔ | ❌ |
@@ -416,6 +417,19 @@ The full bundle is for an ES5 runtime, and the bundle of a later ES version (bui
 | `bundle/es2022/ts-polyfills-utils-es2022.js` | ES2022 | ES2023 and later |
 
 Load the bundle for your oldest target runtime first (eg. with a script tag before your app's bundle, or as the first import of your entry module, as a later build reads some functions, eg. `Object.hasOwn`, when it is loaded), and a later build works on that runtime, as the bundle installs the functions whose polyfills the build leaves out (see [Leaving Out the Polyfills](#leaving-out-the-polyfills)). Eg. the ESNext build with the ES2020 bundle on an ES2020 runtime, or the ES2015 build transpiled to ES5 with the full bundle (see [Browser Support](#browser-support)). On a runtime without `Symbol` the full bundle registers its `Symbol` polyfill for the ES2015 and later builds rather than installing a global `Symbol`, and it only installs `Object.setPrototypeOf` where an object's prototype can be changed (not IE 9 or 10, while IE 11 has the native function). There is no ESNext bundle, as the current runtimes have every function which this library polyfills.
+
+Or let the polyfills loader (`bundle/es5/ts-polyfills-utils-loader.min.js`, ~2 KB) select the bundle: add it with a script tag (without `async`, `defer` or `type="module"`) before your page's other scripts, and it loads the bundle which the browser needs (or none) from its own location, so host the package's `bundle` folder as it is (the loader in `bundle/es5` loads eg. `bundle/es2020/ts-polyfills-utils-es2020.min.js`, or the non-minified bundle for the non-minified loader):
+
+```html
+<script src="/lib/ts-utils/bundle/es5/ts-polyfills-utils-loader.min.js"></script>
+<script src="/js/app.js"></script>
+```
+
+The loader can also be loaded from a CDN (unpkg or jsDelivr, from which it loads the bundle), load the bundles from another folder (set with a `data-base-path` attribute of its script tag), or be inline in the page's script tag, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html#with-the-loader).
+
+- It checks for each function which the bundles install (and `Symbol`), and loads the latest bundle which installs those that are missing. As the later bundles use ES2015 syntax (which eg. Safari 9 and Edge 13 don't fully support, although they have the ES2015 functions), it only loads the ES2015 bundle when the ES2016 and ES2017 functions exist, otherwise the full bundle.
+- While the page is parsed it writes the bundle's script tag after its own (`document.write`), so the bundle runs before the page's next script (browsers may block a script which is written this way from another site, eg. Chrome on a slow connection, see [How the Loader Adds the Bundle](https://nevware21.github.io/ts-utils/polyfills.html#how-the-loader-adds-the-bundle)). Otherwise (eg. its script tag is `async`, `defer` or `type="module"`, it is added after the page is parsed, or the browser ignores the write) it adds the bundle to the page's head, where it runs when it has loaded, so the page's scripts which need the polyfills must wait for it.
+- A `nonce` of its script tag is added to the bundle's (for a Content Security Policy), and it does nothing in a worker or Node (where there is no document), so in a worker load the bundle with `importScripts()` (or, in a module worker, import it), see [In a Worker](https://nevware21.github.io/ts-utils/polyfills.html#in-a-worker).
 
 Each polyfills bundle installs the missing functions (without replacing an existing native function). The full bundle also adds `polyArrAt`, `polyArrFill`, `polyArrFlatMap`, `polyArrWith` and `polyStrReplaceAll` (which the main package also exports) to the `nevware21["ts-utils"]` namespace (alongside the main bundle's functions when the main bundle is loaded first, loading it afterwards replaces the namespace), or returns them when it is loaded with `require()`, while the bundles of the later versions have no exports. Some of the polyfill implementations are also exported by the main package (eg. `polyArrFrom`, `polyArrIncludes`, `polyObjEntries`, `polyStrIncludes` and `polyStrTrim`), but several of those installed by the bundle are not (eg. for `Object.values`, `Object.fromEntries`, and `String.prototype.padStart`, `padEnd`, `startsWith` and `endsWith`), see the [polyfill initializer](https://github.com/nevware21/ts-utils/blob/main/lib/src/internal/poly_install.ts) for the full list.
 

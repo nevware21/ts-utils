@@ -10,7 +10,8 @@
     "include": [ "lib/src/**/*.ts" ],
     "exclude": [ 
         "**/src/index.ts", 
-        "**/src/polyfills.ts", 
+        "**/src/polyfills.ts",
+        "**/src/polyfills_loader.ts",
         "**/karma*.conf.js" 
     ],
     "report-dir": "./coverage/nyc",
