@@ -6,7 +6,15 @@
 
 ### Bug Fixes
 
+# v0.21.1 Dec 16th, 2026
+
+## Changelog
+
+### Bug Fixes
+
 - [#711](https://github.com/nevware21/ts-utils/issues/711) `arrEvery` narrows the array only for a type guard `callbackFn` (to its type, like the native `every`) and returns `boolean` for any other, so an array is no longer `never` where it returns `false`, and an array like object or a `readonly` array is no longer typed as a writable array where it returns `true`
+
+[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.21.0...0.21.1)
 
 # v0.21.0 Dec 15th, 2026
 
