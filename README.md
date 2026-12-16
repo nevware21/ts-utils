@@ -290,7 +290,7 @@ The library supports multiple module formats to accommodate different project se
 - CommonJS (CJS)
 - Universal Module Definition (UMD)
 
-A file of the package can also be imported by its path, eg. `@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js`. Always give the extension, as a path without it (eg. `@nevware21/ts-utils/bundle/es5/ts-polyfills-utils`) fails in Node, esbuild and Rollup, and in TypeScript with the `node16`, `nodenext` or `bundler` module resolution.
+> Note: Always import the package by its name (`@nevware21/ts-utils`). Importing one of its files by its path (eg. from `dist`) is not supported. It may work today, but it can stop working in any future release. The only exceptions are the polyfills bundles, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).
 
 ### Using the ES2015 and Later Builds
 
@@ -298,7 +298,7 @@ The package includes an ES5 build, which bundlers and Node use by default, and E
 
 | Build | Condition | Leaves out the polyfills of the functions added by | Needs at least | Files |
 |-------|-----------|----------------------------------------------------|----------------|-------|
-| ES2015 | `es2015` | ES2015 | Chrome 49, Edge 14, Firefox 44, Safari 10, Node 6 | `dist/es6` and `bundle/es6` |
+| ES2015 | `es2015` | ES2015 | Chrome 49, Edge 14, Firefox 51, Safari 10, Node 6 | `dist/es6` and `bundle/es6` |
 | ES2020 | `es2020` | ES2015 to ES2020 | Chrome 73, Edge 79, Firefox 67, Safari 13, Node 12 | `dist/es2020` and `bundle/es2020` |
 | ES2022 | `es2022` | ES2015 to ES2022 | Chrome 93, Edge 93, Firefox 92, Safari 15.4, Node 16.9 | `dist/es2022` and `bundle/es2022` |
 | ESNext | `esnext` | Every version, as it is the latest version which this library supports | The current versions of the browsers and Node | `dist/esnext` |
@@ -307,10 +307,11 @@ For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the ot
 
 | Bundler | Option |
 |---------|--------|
-| Vite | `resolve: { conditions: ["es2015", ...defaultClientConditions] }` (with `import { defaultClientConditions } from "vite"`, as the option replaces the default conditions) |
+| Vite | `resolve: { conditions: ["es2015", ...defaultClientConditions] }` (with `import { defaultClientConditions } from "vite"`, as the option replaces the default conditions). Before Vite 6 use `conditions: ["es2015"]`, which adds to the default conditions |
 | webpack | `resolve: { conditionNames: ["es2015", "..."] }` (`"..."` keeps the default conditions) |
-| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition when no conditions are set, and not with the `neutral` platform, so a config which sets its own conditions or uses the `neutral` platform should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)) |
+| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition from v0.16, when no conditions are set, and not with the `neutral` platform, so a config which sets its own conditions or uses the `neutral` platform should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)) |
 | Rollup | `nodeResolve({ exportConditions: ["es2015"] })` (with `@rollup/plugin-node-resolve`) |
+| Metro | `resolver: { unstable_conditionNames: ["react-native", "es2015"] }` (for the web also add `module`, otherwise a bundle can include two copies of the package, see [Two Copies in One Metro Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-metro-bundle)) |
 
 > Notes:
 > - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build. The "Needs at least" column gives the earliest versions which have all of the functions whose polyfills the build leaves out, and which support ES2015 syntax (from MDN's browser compatibility data), except for the ESNext build (see the next note). Every browser on iOS needs the Safari version given, unless it uses its own engine (allowed in some regions).
@@ -318,9 +319,9 @@ For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the ot
 > - When more than one of these conditions is set, the latest build is used, eg. the Angular CLI's esbuild builder adds the `es2020` and `es2015` conditions, so Angular builds use the ES2020 build without a change.
 > - A condition also selects the entry of every other package in your bundle that has it, so check that your target runtimes support the result.
 > - For Vite this only changes the browser build, a server (SSR) build still uses the ES5 build.
-> - These options are for browser bundles. They were checked with Vite 8.4, webpack 5.113, esbuild 0.28 and Rollup 4 (with `@rollup/plugin-node-resolve` 16).
+> - These options are for browser bundles. They were checked with Vite 8.4, webpack 5.113, esbuild 0.28, Rollup 4 (with `@rollup/plugin-node-resolve` 16) and Metro 0.88.
 > - A bundler which doesn't read the package's `exports` (eg. webpack 4) uses the `esnext` main field instead, which is the ES2015 build (the later builds are only selected by their condition), eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, which changes every package in your bundle that has an `esnext` field. Bundlers which read `exports` ignore the main fields for this package (the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015), see [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html).
-> - Node uses the ES5 CommonJS build for both `require()` and `import`, or a later one with its condition, eg. `node --conditions=es2022` (or `NODE_OPTIONS=--conditions=es2022`, eg. for a tool which an npm script starts), which also selects the entry of every other package that has the condition. The option needs Node 14.9 or later, or 12.19 or a later 12.x. On an earlier Node, load the build's file by its relative path, eg. `require("./node_modules/@nevware21/ts-utils/dist/es2020/main/ts-utils.js")` from a file in your project's root folder.
+> - Node uses the ES5 CommonJS build for both `require()` and `import`, or a later one with its condition, eg. `node --conditions=es2022` (or `NODE_OPTIONS=--conditions=es2022`, eg. for a tool which an npm script starts), which also selects the entry of every other package that has the condition. The option needs Node 14.9 or later, or 12.19 or a later 12.x. An earlier Node always uses the ES5 build.
 > - Every build has the same types (`dist/types/ts-utils.d.ts`), so selecting a build doesn't change type checking.
 
 ### Leaving Out the Polyfills

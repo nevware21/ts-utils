@@ -21,26 +21,32 @@ The handler function receives a `details` object with the following properties:
 
 ```typescript
 interface IObjDeepCopyHandlerDetails {
+    // The type of the value, as returned by typeof
+    type: string;
+    
+    // Whether the value is a primitive value
+    isPrim: boolean;
+    
+    // Whether the value is a plain object
+    isPlain: boolean;
+    
     // The source value being copied
-    value: any;
-    
-    // The path to the current value in the object graph (array of keys/indices)
-    path: (string | number)[];
-    
-    // Reference to the parent object containing the value
-    parent: any;
-    
-    // The key/index of the current value in its parent
-    key: string | number | symbol;
+    readonly value: any;
     
     // You should set this to your copied result if handling the value
     result: any;
     
-    // A helper function to copy child values (handles recursion automatically)
-    copy: <T>(value: T) => T;
+    // The path to the current value in the object graph (the keys from the original source)
+    path: Array<string | number | symbol>;
     
-    // Optional state object you can use to store information across handler calls
-    state?: Record<string, any>;
+    // The original source object passed to objDeepCopy() or objCopyProps()
+    origin?: any;
+    
+    // Copies a child value (handles recursion and circular references), the key is added to its path
+    copy<T>(source: T, key?: string | number | symbol): T;
+    
+    // Copies all of the properties of the source to the target, like copy()
+    copyTo<T>(target: T, source: T): T;
 }
 ```
 
@@ -101,7 +107,7 @@ console.log(copy.person.greet()); // "Hello, I'm Alice"
 
 ## Handling Complex Structures
 
-For more complex scenarios like Maps, Sets, and circular references:
+For more complex scenarios like Maps and Sets. Circular references are tracked for you, set `details.result` before you call `copy()` so that a reference back to the value gets your copy:
 
 ```typescript
 import { 
@@ -112,27 +118,13 @@ import {
 } from "@nevware21/ts-utils";
 
 function complexHandler(details: IObjDeepCopyHandlerDetails): boolean {
-  const { value, copy, state } = details;
-  
-  // Initialize an object map for tracking already copied objects
-  if (!state.objectMap) {
-    state.objectMap = new WeakMap();
-  }
-  
-  // Handle circular references
-  if (value && typeof value === "object") {
-    if (state.objectMap.has(value)) {
-      details.result = state.objectMap.get(value);
-      return true;
-    }
-  }
+  const { value, copy } = details;
   
   // Handle Map objects
   if (isMap(value)) {
     const newMap = new Map();
     
-    // Store reference immediately to handle circular references
-    state.objectMap.set(value, newMap);
+    // Set the result before copying the entries to handle circular references
     details.result = newMap;
     
     // Copy all entries
@@ -147,8 +139,7 @@ function complexHandler(details: IObjDeepCopyHandlerDetails): boolean {
   if (isSet(value)) {
     const newSet = new Set();
     
-    // Store reference immediately to handle circular references
-    state.objectMap.set(value, newSet);
+    // Set the result before copying the values to handle circular references
     details.result = newSet;
     
     value.forEach(val => {
@@ -162,12 +153,12 @@ function complexHandler(details: IObjDeepCopyHandlerDetails): boolean {
 }
 
 // Example with circular references
-const circular = { name: "Test" };
+const circular: any = { name: "Test" };
 circular.self = circular;
 circular.map = new Map([["key", circular]]);
 circular.set = new Set([circular]);
 
-const copied = objDeepCopy(circular, complexHandler, { objectMap: new WeakMap() });
+const copied = objDeepCopy(circular, complexHandler);
 
 console.log(copied.self === copied); // true - circular reference preserved
 console.log(copied.map.get("key") === copied); // true
@@ -213,7 +204,7 @@ Custom handlers add some overhead, so consider these best practices:
 1. Only handle specific types you need special behavior for
 2. Return `false` quickly for types you don't handle
 3. Use the path information to limit processing for large objects
-4. Consider using a WeakMap for handling circular references
+4. Set `details.result` before calling `copy()` when the value can be part of a circular reference
 5. Avoid unnecessary deep copies when shallow copies would suffice
 
 ## Combining Multiple Handlers
@@ -259,8 +250,9 @@ Custom handlers can also be used to filter properties during copying:
 import { objDeepCopy, IObjDeepCopyHandlerDetails } from "@nevware21/ts-utils";
 
 function filteringHandler(details: IObjDeepCopyHandlerDetails): boolean {
-  // Skip copying properties that start with underscore
-  if (typeof details.key === 'string' && details.key.startsWith('_')) {
+  // Clear the properties that start with an underscore (the last key of the path is the property's name)
+  const key = details.path[details.path.length - 1];
+  if (typeof key === "string" && key.startsWith("_")) {
     details.result = undefined;
     return true;
   }
@@ -277,7 +269,7 @@ const obj = {
 };
 
 const filtered = objDeepCopy(obj, filteringHandler);
-// filtered = { name: "visible", nested: { public: "ok" } }
+// filtered = { name: "visible", _hidden: undefined, nested: { public: "ok", _private: undefined } }
 ```
 
 ## Best Practices
@@ -285,7 +277,7 @@ const filtered = objDeepCopy(obj, filteringHandler);
 1. **Handle specific types**: Return `false` for anything your handler doesn't specifically support
 2. **Use the copy() helper**: Always use the provided copy function for nested objects to maintain proper handling of circular references
 3. **Check for performance**: Measure impact on large objects and optimize as needed
-4. **Preserve object identity**: Use a WeakMap to track already copied objects for circular references
+4. **Preserve object identity**: Set `details.result` before calling `copy()`, so a circular reference gets your copy
 5. **Keep handlers focused**: Create separate handlers for different concerns and combine them as needed
 
 ## Complete Example
@@ -305,20 +297,7 @@ import {
 
 // Complete handler that handles multiple types
 function completeHandler(details: IObjDeepCopyHandlerDetails): boolean {
-  const { value, copy, state } = details;
-  
-  // Initialize an object map for tracking circular references
-  if (!state.seen) {
-    state.seen = new WeakMap();
-  }
-  
-  // Handle circular references
-  if (value && typeof value === "object") {
-    if (state.seen.has(value)) {
-      details.result = state.seen.get(value);
-      return true;
-    }
-  }
+  const { value, copy } = details;
   
   // Handle dates
   if (isDate(value)) {
@@ -334,25 +313,24 @@ function completeHandler(details: IObjDeepCopyHandlerDetails): boolean {
   
   // Handle Error objects
   if (isError(value)) {
-    const errorCopy = new Error(value.message);
+    const errorCopy: any = new Error(value.message);
     errorCopy.name = value.name;
     errorCopy.stack = value.stack;
+    details.result = errorCopy;
     
     // Copy custom properties
     for (const key in value) {
       if (Object.prototype.hasOwnProperty.call(value, key)) {
-        errorCopy[key] = copy(value[key]);
+        errorCopy[key] = copy((value as any)[key]);
       }
     }
     
-    details.result = errorCopy;
     return true;
   }
   
   // Handle Map objects
   if (isMap(value)) {
     const newMap = new Map();
-    state.seen.set(value, newMap);
     details.result = newMap;
     
     value.forEach((val, key) => {
@@ -364,7 +342,6 @@ function completeHandler(details: IObjDeepCopyHandlerDetails): boolean {
   // Handle Set objects
   if (isSet(value)) {
     const newSet = new Set();
-    state.seen.set(value, newSet);
     details.result = newSet;
     
     value.forEach(val => {
@@ -373,26 +350,16 @@ function completeHandler(details: IObjDeepCopyHandlerDetails): boolean {
     return true;
   }
   
-  // For plain objects and arrays, register them first to handle circular references,
-  // but let the default handler do the actual copying
-  if (value && typeof value === "object" && (Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype)) {
-    const newObj = Array.isArray(value) ? [] : {};
-    state.seen.set(value, newObj);
-    details.result = newObj;
-    
-    // Let the default handler populate the object/array
-    return false;
-  }
-  
+  // Let the default handlers copy everything else (eg. plain objects and arrays)
   return false;
 }
 
 // Usage
-const complex = {
+const complex: any = {
   date: new Date(),
   regexp: /test/gi,
   error: new Error("Test error"),
-  map: new Map([["key1", "value1"]]),
+  map: new Map<string, any>([["key1", "value1"]]),
   set: new Set([1, 2, 3])
 };
 
@@ -400,7 +367,7 @@ const complex = {
 complex.self = complex;
 complex.map.set("circular", complex);
 
-const copied = objDeepCopy(complex, completeHandler, { seen: new WeakMap() });
+const copied = objDeepCopy(complex, completeHandler);
 
 // Verify circular references are maintained
 console.log(copied.self === copied); // true

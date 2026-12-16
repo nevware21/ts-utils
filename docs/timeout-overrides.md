@@ -159,7 +159,8 @@ setTimeoutOverrides([
   (callback, ms, ...args) => {
     console.log("Library A timeout");
     return setTimeout(callback, ms, ...args);
-  }
+  },
+  null  // Use the native clearTimeout
 ]);
 
 export function delayedOperation() {

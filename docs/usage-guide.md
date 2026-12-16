@@ -228,7 +228,7 @@ Perform operations safely without worrying about null/undefined errors:
 ```typescript
 import { safe, safeGet, safeGetLazy } from "@nevware21/ts-utils";
 
-const obj = {
+const obj: any = {
   user: {
     profile: {
       name: "Alice"
@@ -236,21 +236,21 @@ const obj = {
   }
 };
 
-// Safe function execution
+// Safe function execution, the result has the returned value (v) or the thrown error (e)
 const result = safe(() => {
   // This code won't throw even if something is undefined
   return obj.user.profile.address.street;
-}, "Default value");
+});
 
 // Safe property access (nested)
-const name = safeGet(obj, (o) => o.user.profile.name); // "Alice"
-const address = safeGet(obj, (o) => o.user.profile.address, "Unknown"); // "Unknown"
+const name = safeGet(() => obj.user.profile.name, "Unknown"); // "Alice"
+const street = safeGet(() => obj.user.profile.address.street, "Unknown"); // "Unknown"
 
 // Lazy evaluation (only computed when needed)
-const lazyValue = safeGetLazy(obj, () => {
-  // Complex calculation only performed when value is accessed
+const lazyValue = safeGetLazy(() => {
+  // Complex calculation only performed when lazyValue.v is first read
   return calculateSomething(obj);
-});
+}, "Default value");
 ```
 
 ## Runtime Environment Helpers
@@ -356,21 +356,23 @@ import {
 } from "@nevware21/ts-utils";
 
 // Create a custom iterator
-const rangeIterator = createIterator({
-  index: 0,
-  max: 5
-}, (ctx) => {
-  if (ctx.index < ctx.max) {
-    return { value: ctx.index++, done: false };
+let index = 0;
+const rangeIterator = createIterator<number>({
+  n: function () {
+    // Set the next value and return true when there are no more values
+    this.v = index++;
+    return this.v >= 5;
   }
-  return { done: true };
 });
 
 // Make an object iterable
-const iterableObject = makeIterable({
-  items: [1, 2, 3, 4, 5]
-}, function(this) {
-  return createArrayIterator(this.items);
+let pos = 0;
+const items = [1, 2, 3, 4, 5];
+const iterableObject = makeIterable({ items }, {
+  n: function () {
+    this.v = items[pos++];
+    return pos > items.length;
+  }
 });
 
 // Loop using iterForOf (works with any iterable)
@@ -437,7 +439,7 @@ function customDeepCopyHandler(details: IObjDeepCopyHandlerDetails): boolean {
 
 const original = {
   user: new User("123", "Alice"),
-  settings: new Map([
+  settings: new Map<string, string | number>([
     ["theme", "dark"],
     ["fontSize", 16]
   ])

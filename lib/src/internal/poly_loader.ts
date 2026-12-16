@@ -98,7 +98,18 @@ export function _loadPolyfills(): string {
         // of those or have a data-base-path), the page's scripts (a live list) are also used to find a written bundle
         let scripts = doc.getElementsByTagName("script");
         let script = doc.currentScript as HTMLScriptElement;
+        let root: any = doc.documentElement;
         let isLoading = doc.readyState === "loading";
+
+        // IE 9 and 10 are already "interactive" while the page is parsed, where doScroll() (which IE 11 doesn't have)
+        // throws until it has been parsed
+        if (!isLoading && doc.readyState === "interactive" && root && root.doScroll) {
+            try {
+                root.doScroll("left");
+            } catch (e) {
+                isLoading = true;
+            }
+        }
 
         // An element named currentScript (eg. an <img> in HTML from another user which the page shows) replaces the
         // document's property, so it isn't used as the loader's script tag, which says where the bundle is loaded from
