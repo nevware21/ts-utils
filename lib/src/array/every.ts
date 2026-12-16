@@ -15,11 +15,20 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * each element in an array, until the callbackFn returns a falsy value. If such an element is found,
  * arrEvery() immediately returns false and stops iterating through the array. Otherwise, if callbackFn
  * returns a truthy value for all elements, every() returns true.
+ *
+ * Like the native function, a type guard `callbackFn` narrows the type of the array. There are four signatures:
+ * - An array with a type guard `callbackFn`, eg. `(value): value is string => value !== null` (or one whose type guard
+ * TypeScript v5.5+ infers, eg. `(value) => value !== null`), is narrowed to an array of the type `E` where it returns
+ * `true`.
+ * - A `readonly` array with a type guard `callbackFn` is narrowed to a `readonly` array of the type `E`.
+ * - Any other `callbackFn`, or an array like object, returns a `boolean`.
+ * - The signature of earlier versions, so code which passes both type arguments, eg. `arrEvery<string, string>(...)`,
+ * still compiles.
  * @since 0.8.0
  * @group Array
  * @group ArrayLike
  * @typeParam T - Identifies the base type of array elements
- * @typeParam E - Identifies a more specific instance of the base array type
+ * @typeParam E - The type which a type guard `callbackFn` narrows the elements to.
  * @param theArray - The array or array like object of elements to be searched.
  * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn} or
  * {@link ArrPredicateCallbackFn2}. The predicate function is called for each element in theArray until
@@ -52,11 +61,58 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  *
  * isSubset({ length: 7, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7 }, { length: 3, 0: 5, 1: 7, 2: 6}); // true
  * isSubset({ length: 7, 0: 1, 1: 2, 2: 3, 3: 4, 4: 5, 5: 6, 6: 7 }, { length: 3, 0: 5, 1: 8, 2: 7}); // false
+ *
+ * // A type guard callbackFn narrows the array, like the native every()
+ * function getNames(values: Array<string | null>): string[] {
+ *     return arrEvery(values, (value): value is string => value !== null) ? values : [];
+ * }
  * ```
  */
-export function arrEvery<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): theArray is T[] {
+export function arrEvery<T, E extends T>(theArray: T[], callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): theArray is E[];
+
+/**
+ * The arrEvery() method tests whether every element of a `readonly` array passes the test implemented by the type
+ * guard `callbackFn`, and where it returns `true` narrows the array to a `readonly` array of the type `E`.
+ * @group Array
+ * @typeParam T - Identifies the base type of array elements
+ * @typeParam E - The type which the type guard `callbackFn` narrows the elements to.
+ * @param theArray - The `readonly` array of elements to be searched.
+ * @param callbackFn - A type guard function that accepts up to three arguments of type {@link ArrPredicateCallbackFn}.
+ * @param thisArg - A value to use as this when executing callbackFn, like the native function it is `undefined` when not provided.
+ * @return `true` if the callbackFn returns `true` for every array elements. Otherwise `false`.
+ */
+export function arrEvery<T, E extends T>(theArray: readonly T[], callbackFn: ArrPredicateCallbackFn<T, E>, thisArg?: any): theArray is readonly E[];
+
+/**
+ * The arrEvery() method tests whether every element of an array or array like object passes the test implemented by
+ * the `callbackFn`, this signature is used for any `callbackFn` which isn't a type guard and for an array like object.
+ * @group Array
+ * @group ArrayLike
+ * @typeParam T - Identifies the base type of array elements
+ * @param theArray - The array or array like object of elements to be searched.
+ * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn2}.
+ * @param thisArg - A value to use as this when executing callbackFn, like the native function it is `undefined` when not provided.
+ * @return `true` if the callbackFn returns a `truthy` value for every array elements. Otherwise `false`.
+ */
+export function arrEvery<T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): boolean;
+
+/**
+ * The signature of earlier versions of arrEvery(), so code which passes both type arguments, eg.
+ * `arrEvery<string, string>(...)`, still compiles.
+ * @group Array
+ * @group ArrayLike
+ * @typeParam T - Identifies the base type of array elements
+ * @typeParam E - The type which a type guard `callbackFn` narrows the elements to.
+ * @param theArray - The array or array like object of elements to be searched.
+ * @param callbackFn - A function that accepts up to three arguments of type {@link ArrPredicateCallbackFn} or
+ * {@link ArrPredicateCallbackFn2}.
+ * @param thisArg - A value to use as this when executing callbackFn, like the native function it is `undefined` when not provided.
+ * @return `true` if the callbackFn returns a `truthy` value for every array elements. Otherwise `false`.
+ */
+export function arrEvery<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): boolean;
+export function arrEvery(theArray: any, callbackFn: any, thisArg?: any): boolean {
     // Like arrMap(), the value's own every() or Array.prototype.every
-    return fnCall((theArray && (theArray as any)["every"] ? theArray as any : ArrProto)["every"], theArray, callbackFn, thisArg);
+    return fnCall((theArray && theArray["every"] ? theArray : ArrProto)["every"], theArray, callbackFn, thisArg);
 }
 
 /**

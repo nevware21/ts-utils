@@ -12,7 +12,7 @@
 // literal types), and should use the exported types which depend on newer TypeScript features.
 
 import {
-    arrAt, arrFilter, arrFind, arrFindLast, ArrFlatten, arrFlatten, ArrReduceCallbackFn, arrReverse, arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
+    arrAt, arrEvery, arrFilter, arrFind, arrFindLast, ArrFlatten, arrFlatten, ArrReduceCallbackFn, arrReverse, arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
     arrLastIndexOfSubset, arrMap, ArrMapCallbackFn, arrReduce, arrSlice, BoundFunction, createCachedValue,
     createCustomError, createEnum, createIterable, createTimeout, createTimeoutWith, DeepPartial, DeepReadonly,
     DeepRequired, deepExtend, fnApply, fnBind, fnCall, getLazy, IAsyncIterable, IIdleDeadline, isAsyncIterable, isDefined,
@@ -204,6 +204,18 @@ const lastName: string | undefined = arrFindLast(maybeNames, (value): value is s
 const otherNames: Array<string | null> = arrFilter(maybeNames, (value) => value !== "b");
 const explicitNames: string[] = arrFilter<string, string>(names, (value) => !!value);
 const explicitName: string | undefined = arrFind<string, string>(names, (value) => !!value);
+
+// arrEvery narrows the array only with a type guard callback (like the native every), and any other callback or an
+// array like object returns a boolean, so where it returns false the array keeps its type (reading length fails for never)
+const everyName: string[] = arrEvery(maybeNames, (value): value is string => value !== null) ? maybeNames : [];
+const notEveryName: number = !arrEvery(maybeNames, (value): value is string => value !== null) ? maybeNames.length : 0;
+const readonlyNames: ReadonlyArray<string | null> = maybeNames;
+const everyReadonlyName: ReadonlyArray<string> = arrEvery(readonlyNames, (value): value is string => value !== null) ? readonlyNames : [];
+const notEveryValue: number = !arrEvery(names, (value) => value !== "b") ? names.length : 0;
+const everyValue = arrEvery(names, (value) => value !== "b");
+const notEveryFiltered: string[] = everyValue ? [] : arrFilter(names, (value) => value !== "b");
+const everyLike: boolean = arrEvery({ length: 1, 0: "a" }, (value): value is string => !!value);
+const everyExplicit: boolean = arrEvery<string, string>(names, (value) => !!value);
 
 // arrReduce returns the type of the initial value (or of the elements), like the native reduce(), and the signature of
 // earlier versions is still accepted
