@@ -32,29 +32,34 @@ These are the entry points of the package's `package.json`:
             "types": "./dist/types/ts-utils.d.ts",
             "esnext": {
                 "module": "./dist/esnext/mod/ts-utils.js",
+                "react-native": "./dist/esnext/main/ts-utils.js",
                 "node": "./dist/esnext/main/ts-utils.js",
                 "import": "./dist/esnext/mod/ts-utils.js",
                 "default": "./dist/esnext/main/ts-utils.js"
             },
             "es2022": {
                 "module": "./dist/es2022/mod/ts-utils.js",
+                "react-native": "./dist/es2022/main/ts-utils.js",
                 "node": "./dist/es2022/main/ts-utils.js",
                 "import": "./dist/es2022/mod/ts-utils.js",
                 "default": "./dist/es2022/main/ts-utils.js"
             },
             "es2020": {
                 "module": "./dist/es2020/mod/ts-utils.js",
+                "react-native": "./dist/es2020/main/ts-utils.js",
                 "node": "./dist/es2020/main/ts-utils.js",
                 "import": "./dist/es2020/mod/ts-utils.js",
                 "default": "./dist/es2020/main/ts-utils.js"
             },
             "es2015": {
                 "module": "./dist/es6/mod/ts-utils.js",
+                "react-native": "./dist/es6/main/ts-utils.js",
                 "node": "./dist/es6/main/ts-utils.js",
                 "import": "./dist/es6/mod/ts-utils.js",
                 "default": "./dist/es6/main/ts-utils.js"
             },
             "module": "./dist/es5/mod/ts-utils.js",
+            "react-native": "./dist/es5/main/ts-utils.js",
             "node": "./dist/es5/main/ts-utils.js",
             "import": "./dist/es5/mod/ts-utils.js",
             "default": "./dist/es5/main/ts-utils.js"
@@ -79,7 +84,7 @@ With the default conditions, which include `module` for Vite, webpack 5, esbuild
 3. `es2022`, `es2020` and `es2015` are skipped for the same reason
 4. `module` matches, so the bundler uses `./dist/es5/mod/ts-utils.js`, the ES5 module build
 
-The `module`, `node`, `import` and `default` keys at the end are the entry when none of the build conditions is set, and each of them is the ES5 build, so a config which sets none of them always gets the ES5 build.
+The `module`, `react-native`, `node`, `import` and `default` keys at the end are the entry when none of the build conditions is set, and each of them is the ES5 build, so a config which sets none of them always gets the ES5 build.
 
 With the `es2015` condition added, eg. `nodeResolve({ exportConditions: ["es2015"] })`:
 

@@ -32,7 +32,7 @@ It is recommended to use the following definition in your `package.json` to main
 ```json
 {
   "dependencies": {
-    "@nevware21/ts-utils": ">= 0.20.1 < 2.x"
+    "@nevware21/ts-utils": ">= 0.21.0 < 2.x"
   }
 }
 ```
