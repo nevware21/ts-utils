@@ -1,5 +1,13 @@
 # Unreleased
 
+## Changelog
+
+### Features
+
+### Bug Fixes
+
+# v0.21.0 Dec 15th, 2026
+
 ## Upgrading from v0.20.1
 
 ### Breaking and behaviour changes
@@ -79,13 +87,15 @@ The ES2015 Rollup bundles of these projects list `esnext` first in their main fi
 
 - New guides for [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html) and [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html). The README describes the builds, the runtimes which each needs and the polyfills which each leaves out, and compares the four `undefined` and `null` helpers
 - The `isUndefined` and `isNullOrUndefined` documentation states that the string `"undefined"` counts as undefined and that they don't narrow the type
-- The usage guide recommends `>= 0.20.1 < 2.x`, and its example no longer imports `isNull`, which doesn't exist
+- The usage guide recommends `>= 0.21.0 < 2.x`, and its example no longer imports `isNull`, which doesn't exist
 - The build processes the source with `@nevware21/ts-preproc` for each build (`preproc.json` defines its `ES_VERSION`), so a polyfill inside `//#if ES_VERSION < yyyy` is left out of a build for that version or a later one. If a build is stopped (eg. with Ctrl+C), `npm run preproc-restore` restores the source
 - The Node tests which import the package by its name use the repo's build (was the version in `node_modules`), so run `npm run build` before them
 - The root `package.json` no longer has the entry points, as only `lib/package.json` is published
 - The tree-shaking check also checks which polyfills each build leaves out, and the TypeScript version check the new types
 - The bundle runtime check also runs each build, polyfills bundle and loader on a runtime of its ES version (and without `Symbol`), and checks the `package.json` fields, how Node, Rollup, esbuild and TypeScript resolve the `exports` map, and the source maps
 - The size limits are raised: `es5-full` 46 kb (was 43.5 kb), `es6-full` 43.75 kb (was 42 kb), `es5-full-brotli` 16.5 kb (was 16 kb), `es6-full-brotli` 16 kb (was 15.75 kb), `es5-zip` 18 kb (was 17.5 kb), `es6-zip` 17.5 kb (was 17.25 kb), `es5-poly` 15.25 kb (was 13.75 kb), `es5-min-full` 49 KiB (was 47 KiB), `es6-min-full` 47.25 KiB (was 46 KiB), `es5-min-zip` 19.25 KiB (was 18.75 KiB), `es6-min-zip` 19 KiB (was 18.75 KiB) and `es5-min-poly` 14 KiB (was 12.5 KiB). The new builds, polyfills bundles and loader have their own limits
+
+[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.20.1...0.21.0)
 
 # v0.20.1 Dec 2nd, 2026
 
