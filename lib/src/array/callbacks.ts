@@ -7,7 +7,7 @@
  */
 
 /**
- * The `ArrPredicateCallbackFn` function is used for {@link arrEvery} and {@link arrFilter},
+ * The `ArrPredicateCallbackFn` function is used for `arrEvery` and {@link arrFilter},
  * it should return a `truthy` value to indicate a matching element has been found.
  * @since 0.8.0
  * @group Array
@@ -22,7 +22,7 @@
 export type ArrPredicateCallbackFn<T, E extends T> = (value: T, index: number, array: T[]) => value is E;
 
 /**
- * The `ArrPredicateCallbackFn2` function is used for {@link arrEvery} and {@link arrFilter},
+ * The `ArrPredicateCallbackFn2` function is used for `arrEvery` and {@link arrFilter},
  * it should return a `truthy` value to indicate a matching element has been found.
  * @since 0.8.0
  * @group Array
