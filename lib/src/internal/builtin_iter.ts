@@ -64,7 +64,7 @@ function _defineValue(target: any, key: any, value: any, writable?: boolean) {
 /*#__NO_SIDE_EFFECTS__*/
 export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>): IterableIterator<T> {
     let isTest = _globalLazyTestHooks.v.lzy;
-    !_iterKinds && (_iterKinds = {});
+    !_iterKinds && (_iterKinds = _objCreateNull());
     let kind = !isTest && _iterKinds[tag];
     let isDone: boolean;
 
@@ -75,10 +75,11 @@ export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>
         let stateKey = "_$nw21" + tag;
 
         // The native %IteratorPrototype%, the prototype of the prototype of the native array iterators. On an engine
-        // without it that is Object.prototype, as the prototype of the array iterators has its own [Symbol.iterator]()
+        // without it that is Object.prototype, as the prototype of the array iterators has its own [Symbol.iterator](),
+        // or on Firefox 43 and 44 an older prototype, whose [Symbol.iterator]() returns another object
         let nativeIterSym = _getNativeSymbol("iterator");
         let iterProto = nativeIterSym && (ArrProto as any)[nativeIterSym] ? _objGetPrototypeOf(_objGetPrototypeOf((ArrProto as any)[nativeIterSym]())) : UNDEF_VALUE;
-        if (!iterProto || !iterProto[nativeIterSym]) {
+        if (!iterProto || !iterProto[nativeIterSym] || iterProto[nativeIterSym]() !== iterProto) {
             let iterSym = getKnownSymbol(WellKnownSymbols.iterator);
             iterProto = {};
             iterSym && _defineValue(iterProto, iterSym, function (this: any) {

@@ -136,6 +136,28 @@ describe("_loadPolyfills (the polyfills loader) loads the polyfills bundle which
         assert.equal(result.written.length, 1);
     });
 
+    it("writes the bundle while the page is parsed on IE 9 and 10, which are already interactive then (until it is parsed doScroll() throws)", () => {
+        const doScroll = (isParsed: boolean) => ({ documentElement: { doScroll: () => {
+            if (!isParsed) {
+                throw new Error("Unspecified error.");
+            }
+        } } });
+
+        const parsing = _runLoader([[Array.prototype, "with"]], { src: loaderUrl }, Object.assign({ currentScript: undefined, readyState: "interactive" }, doScroll(false)));
+        assert.equal(parsing.url, bundleUrl + "../es2022/ts-polyfills-utils-es2022.min.js");
+        assert.deepEqual(parsing.written, ["<script src=\"" + parsing.url + "\"></script>"], "Written while the page is parsed");
+        assert.deepEqual(parsing.added, []);
+
+        const parsed = _runLoader([[Array.prototype, "with"]], { src: loaderUrl }, Object.assign({ currentScript: undefined, readyState: "interactive" }, doScroll(true)));
+        assert.deepEqual(parsed.written, [], "Not written once the page is parsed");
+        assert.equal(parsed.added.length, 1);
+        assert.equal(parsed.added[0].src, parsed.url);
+
+        const deferLoader = _runLoader([[Array.prototype, "with"]], { src: loaderUrl, defer: true }, Object.assign({ currentScript: undefined, readyState: "interactive" }, doScroll(false)));
+        assert.deepEqual(deferLoader.written, [], "A defer loader isn't written");
+        assert.equal(deferLoader.added.length, 1);
+    });
+
     it("adds the bundle to the head after the page is parsed, or when the loader is async or defer", () => {
         [
             [{ src: loaderUrl, nonce: "n1" }, { readyState: "interactive" }],

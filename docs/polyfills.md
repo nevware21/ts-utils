@@ -65,6 +65,8 @@ So only use the latest release where this doesn't matter, eg. for a test page or
 
 Add the bundle with a script tag (without `async`, `defer` or `type="module"`) before your page's other scripts, so it runs before them. A `type="module"` script only runs after the page is parsed, and the older browsers without module support (eg. IE) don't run it.
 
+The only script which must run before the bundle is es6-shim on a browser without `Symbol` (eg. IE 9 to 11): after the bundle es6-shim keeps the bundle's `Array.prototype.keys`, whose iterator es6-shim's `Array.from` and `Set` can't iterate. The same applies to the loader.
+
 ### From Your Own Site
 
 Copy the bundle from the package (eg. `node_modules/@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.min.js`) to your site:
@@ -141,7 +143,7 @@ The polyfills loader (`bundle/es5/ts-polyfills-utils-loader.min.js`, ~2 KB minif
 
 Add it with a script tag (without `async`, `defer` or `type="module"`) before your page's other scripts, see [How the Loader Adds the Bundle](#how-the-loader-adds-the-bundle). With `type="module"` it only runs after the page is parsed, so your app (also when it is a module) runs before the bundle, and the older browsers without module support (eg. IE) don't run it. Only use the loader with its own script tag (or [inline](#inline)), not as an import in your app's bundle: there it would load the bundle from the location of your app's script, after your app has run. With a bundler, import the bundle instead (see [From Your Bundler](#from-your-bundler)).
 
-Add it before any other polyfill library (eg. core-js) too, as it selects the bundle by the functions which exist. After a library which added the ES2016 and ES2017 functions to an older browser (eg. Safari 9), it can load a bundle whose syntax the browser doesn't support, so nothing is installed. Only where the library also added `Symbol` (eg. in IE) does it load the full bundle for any function which is still missing. When the library must run first and you support these browsers, load the full bundle yourself (see [Without the Loader](#without-the-loader)).
+Add it before any other polyfill library (eg. core-js) too, except es6-shim (see [Without the Loader](#without-the-loader)), as it selects the bundle by the functions which exist. After a library which added the ES2016 and ES2017 functions to an older browser (eg. Safari 9), it can load a bundle whose syntax the browser doesn't support, so nothing is installed. Only where the library also added `Symbol` (eg. in IE) does it load the full bundle for any function which is still missing. When the library must run first and you support these browsers, load the full bundle yourself (see [Without the Loader](#without-the-loader)).
 
 ### From Your Own Site
 
@@ -204,6 +206,7 @@ With a Content Security Policy, give the inline script a `nonce` attribute, whic
 
 - While the page is parsed, a loader which is inline (where `async` and `defer` don't apply) or whose script tag isn't `async` or `defer`, in both cases without `type="module"`, writes the bundle's script tag after its own (`document.write`), so the bundle runs before the page's next script.
 - Otherwise (eg. its script tag is `async`, `defer` or `type="module"`, the loader is added after the page is parsed, or the browser ignores the write, as it does for a loader which another script added, or doesn't support it, eg. an XHTML page) it adds the bundle to the page's head, where it runs when it has loaded, so the page's scripts which need the polyfills must wait for it: a script which the page adds without `async` after the loader ran (eg. `script.async = false`) runs after the bundle, while other code must wait for the bundle to load (eg. for the page's `load` event).
+- On IE 9 and 10 a page is already `interactive` while it is parsed, and in a frame the loader can't tell that it is still being parsed, so it adds the bundle to the head as above. A page in a frame whose next scripts need the polyfills on these versions loads the bundle itself (see [Without the Loader](#without-the-loader)).
 - A `nonce` of the loader's script tag is added to the bundle's, for a Content Security Policy.
 - A page which enforces Trusted Types (`require-trusted-types-for 'script'` in its Content Security Policy) blocks both ways of adding the bundle, so when one is needed (Chrome and Edge 83 to 109 both enforce Trusted Types and need one) the loader throws a `TypeError` and loads nothing. Create a `default` Trusted Types policy which allows the loader's script tag and the bundle's URL before the loader, or load the bundle yourself (see [Without the Loader](#without-the-loader)).
 - Browsers may block a script which is written with `document.write` from another site on a slow connection (eg. Chrome on 2G), which includes a bundle from a CDN. The current browsers have every function, so only an older browser which needs a bundle is affected, to avoid it host the bundles on your own site, or load the bundle yourself (see [Without the Loader](#without-the-loader)).
