@@ -907,6 +907,55 @@ describe("array helpers", () => {
             // eslint-disable-next-line no-sparse-arrays
             assert.equal(arrEvery({ length: 3, 0: 2, 2: 2}, (x) => x === 2), true);
         });
+
+        it("narrows the array only with a type guard callback, like the native every()", () => {
+            const values: Array<string | null> = ["a", "b"];
+            if (arrEvery(values, (value): value is string => value !== null)) {
+                const names: string[] = values;
+                assert.deepEqual(names, ["a", "b"], "A type guard callback narrows the array");
+            } else {
+                assert.fail("Every value is a string");
+            }
+
+            const readonlyValues: ReadonlyArray<string | null> = ["a", null];
+            if (!arrEvery(readonlyValues, (value): value is string => value !== null)) {
+                const same: ReadonlyArray<string | null> = readonlyValues;
+                assert.equal(same.length, 2, "Where it returns false the array keeps its type");
+            } else {
+                const names: ReadonlyArray<string> = readonlyValues;
+                assert.fail("Not every value is a string: " + names.length);
+            }
+
+            // Any other callback returns a boolean, so where it returns false the array isn't never
+            const numbers: number[] = [1, -1];
+            if (!arrEvery(numbers, (value) => value > 0)) {
+                assert.equal(numbers.length, 2, "Not every value is positive");
+            } else {
+                assert.fail("Not every value is positive");
+            }
+
+            // Also when the result is held in a const
+            const every = arrEvery(numbers, (value) => value > 0);
+            const positive: number[] = every ? [] : arrFilter(numbers, (value) => value > 0);
+            assert.deepEqual(positive, [1], "The array keeps its type where the const is false");
+
+            // An array like object returns a boolean, also with a type guard callback
+            const arrayLike: ArrayLike<string | null> = { length: 2, 0: "a", 1: "b" };
+            const isNames: boolean = arrEvery(arrayLike, (value): value is string => value !== null);
+            assert.equal(isNames, true, "An array like object with a type guard callback");
+            if (arrEvery(arrayLike, (value) => value !== null)) {
+                // @ts-expect-error an array like object isn't an array where arrEvery() returns true
+                assert.equal(arrayLike.map, undefined, "An array like object has no map()");
+            }
+
+            if (arrEvery(readonlyValues, (value) => value !== undefined)) {
+                // @ts-expect-error a readonly array is still readonly where arrEvery() returns true
+                assert.equal(typeof readonlyValues.push, "function", "The readonly array is an array at run time");
+            }
+
+            const explicit: boolean = arrEvery<string, string>(["a", "b"], (value) => !!value);
+            assert.equal(explicit, true, "The signature of earlier versions, with both type arguments");
+        });
     });
 
     describe("arrSome", () => {
