@@ -66,7 +66,7 @@ These are the entry points of the package's `package.json`:
 
 The top-level `esnext`, `esnext:main` and `esnext:module` fields are the ES2015 build (`dist/es6`), while the `esnext` key in `exports` is the ESNext build (`dist/esnext`). They share a name, but the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015.
 
-The `"./*"` entry lets a file of the package be imported by its full path, eg. `@nevware21/ts-utils/bundle/es5/ts-polyfills-utils.js`.
+The `"./*"` entry is for the polyfills bundles, which are imported by their path, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html). Importing any other file by its path is not supported. It may work today, but it can stop working in any future release.
 
 ## How a Bundler Walks `exports`
 
@@ -104,11 +104,12 @@ So only a config which lists `esnext` in its main fields changes when the packag
 
 ## Two Copies in One esbuild Bundle
 
-A bundle which both imports and requires the package (eg. your code imports it and a dependency's CommonJS build requires it) has one copy with esbuild's default conditions, as its `module` condition matches first for both. esbuild only adds `module` when no conditions are set, so with your own conditions without `module`, or with the `neutral` platform (which doesn't set it), an import matches `import` (the build's ES module) and a `require()` matches `default` (the build's UMD module), and the bundle has both:
+A bundle which both imports and requires the package (eg. your code imports it and a dependency's CommonJS build requires it) has one copy with esbuild's default conditions, as its `module` condition matches first for both. esbuild only adds `module` from v0.16 and when no conditions are set, so with an earlier version, with your own conditions without `module`, or with the `neutral` platform (which doesn't set it), an import matches `import` (the build's ES module) and a `require()` matches `default` (the build's UMD module), and the bundle has both:
 
 | esbuild config | A bundle which imports and requires the package |
 |----------------|-------------------------------------------------|
 | The defaults (browser or node platform) | One copy, `dist/es5/mod` |
+| The defaults before v0.16 (browser platform) | Two copies, `dist/es5/mod` and `dist/es5/main` |
 | `conditions: ["es2015"]` | Two copies, `dist/es6/mod` and `dist/es6/main` |
 | `conditions: ["es2015", "module"]` | One copy, `dist/es6/mod` |
 | `platform: "node", conditions: ["es2015"]` | One copy, `dist/es6/main` (the UMD module, as `node` matches before `import`) |
@@ -120,6 +121,22 @@ The second copy is the whole UMD module, as esbuild can't tree-shake it, and eac
 To check a bundle, build it with `metafile: true` (or `--analyze`) and look for both `dist/<build>/mod/ts-utils.js` and `dist/<build>/main/ts-utils.js` of the package in its inputs. To fix it, add `module` to the conditions, eg. `conditions: ["es2015", "module"]`, which also makes the node platform use the ES module, which esbuild can tree-shake.
 
 Without `exports` (eg. v0.20.1) esbuild used the package's `main` field for both an import and a `require()` in the same bundle, so it had one copy, the ES5 CommonJS build, which esbuild can't tree-shake either.
+
+## Two Copies in One Metro Bundle
+
+Metro, the bundler of React Native, reads `exports` from v0.82 and doesn't set `module` either. With React Native's `react-native` condition both an import and a `require()` use the build's `main` module (`dist/es5/main`, or eg. `dist/es2020/main` with the `es2020` condition), so the bundle has one copy. A config without `react-native` (eg. for the web) needs `module`, as without it an import and a `require()` use different files:
+
+| `resolver.unstable_conditionNames` | A bundle which imports and requires the package |
+|-------------------------------------|-------------------------------------------------|
+| `["react-native"]` (React Native's default) | One copy, `dist/es5/main` |
+| `["react-native", "es2020"]` | One copy, `dist/es2020/main` |
+| `["react-native", "es2020", "module"]` | One copy, `dist/es2020/mod` |
+| `[]` or `["browser"]` (eg. for the web, as Expo's default web config) | Two copies, `dist/es5/mod` and `dist/es5/main` |
+| `["browser", "module"]` | One copy, `dist/es5/mod` |
+
+Metro doesn't tree-shake, so each copy is the whole package.
+
+A bundler which does tree-shake (eg. esbuild, Vite or webpack for react-native-web) and is given the `react-native` condition also needs `module`, as `react-native` matches the build's CommonJS `main` module, which it can't tree-shake, so the bundle has the whole package.
 
 ## Source Maps
 

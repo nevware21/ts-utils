@@ -539,6 +539,7 @@ describe("strMatchAll helper", () => {
         const iterSymbol = Symbol.iterator;
         const arrayIterProto = Object.getPrototypeOf(([] as any)[iterSymbol]());
         const iterProto = Object.getPrototypeOf(arrayIterProto);
+        const ownIterDesc = Object.getOwnPropertyDescriptor(arrayIterProto, iterSymbol);
         const result = _withoutMatchAll(false, () => {
             Object.defineProperty(arrayIterProto, iterSymbol, { value: iterProto[iterSymbol], writable: true, configurable: true });
             Object.setPrototypeOf(arrayIterProto, Object.prototype);
@@ -552,11 +553,46 @@ describe("strMatchAll helper", () => {
                 };
             } finally {
                 Object.setPrototypeOf(arrayIterProto, iterProto);
-                delete arrayIterProto[iterSymbol];
+                ownIterDesc ? Object.defineProperty(arrayIterProto, iterSymbol, ownIterDesc) : delete arrayIterProto[iterSymbol];
             }
         });
 
         assert.deepEqual(result, { iterable: true, values: ["1", "2"], done: true });
+    });
+
+    it("emulation creates an iterable on an engine whose array iterators inherit an older iterator prototype", function() {
+        if (typeof Symbol !== "function" || !Symbol.iterator || !Object.setPrototypeOf) {
+            this.skip();
+            return;
+        }
+
+        // Like Firefox 43 and 44, the prototype of the array iterators inherits from an older prototype, whose
+        // [Symbol.iterator]() returns another object
+        const iterSymbol = Symbol.iterator;
+        const arrayIterProto = Object.getPrototypeOf(([] as any)[iterSymbol]());
+        const iterProto = Object.getPrototypeOf(arrayIterProto);
+        const olderProto = Object.create(Object.prototype);
+        Object.defineProperty(olderProto, iterSymbol, { value: function() {
+            return { next: () => ({ value: "older", done: false }) };
+        }, writable: true, configurable: true });
+
+        const result = _withoutMatchAll(false, () => {
+            Object.setPrototypeOf(arrayIterProto, olderProto);
+
+            try {
+                const iter: any = polyStrMatchAll("a1b2", /\d/g);
+                return {
+                    iterable: iter[iterSymbol]() === iter,
+                    olderProto: Object.getPrototypeOf(Object.getPrototypeOf(iter)) === olderProto,
+                    values: [iter.next().value[0], iter.next().value[0]],
+                    done: iter.next().done
+                };
+            } finally {
+                Object.setPrototypeOf(arrayIterProto, iterProto);
+            }
+        });
+
+        assert.deepEqual(result, { iterable: true, olderProto: false, values: ["1", "2"], done: true });
     });
 });
 
