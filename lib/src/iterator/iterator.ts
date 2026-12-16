@@ -27,8 +27,9 @@ let _iterKey: PropertyKey;
 export function _getIterKey(): PropertyKey {
     if (!_iterKey) {
         let sym: any = getKnownSymbol(WellKnownSymbols.iterator);
-        // isSymbol() is also true for a polyfill symbol (an object), so the type is checked
-        _iterKey = typeof sym === SYMBOL_TYPE ? sym : asString(sym);
+        // isSymbol() is also true for a polyfill symbol (an object), so the type is checked. The later builds have no
+        // symbol on a runtime without Symbol until the polyfills bundle is loaded, so it is resolved again by the next call
+        _iterKey = typeof sym === SYMBOL_TYPE ? sym : (sym && asString(sym));
     }
 
     return _iterKey;

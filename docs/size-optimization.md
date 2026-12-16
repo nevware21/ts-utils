@@ -197,7 +197,7 @@ function getNestedValue(obj) {
 5. **Use the ES2015 or a Later Build**: If your app doesn't support ES5 runtimes, select the build of the latest version which all of your target runtimes support (ES2015, ES2020, ES2022 or ESNext) with its condition (see [Using the ES2015 and Later Builds](https://github.com/nevware21/ts-utils#using-the-es2015-and-later-builds) for each bundler's option), which leaves out the polyfills of the functions which its version and the versions before it added (see [Leaving Out the Polyfills](https://github.com/nevware21/ts-utils#leaving-out-the-polyfills) for the helpers)
    ```javascript
    // vite.config.js (or the conditions of webpack, esbuild or @rollup/plugin-node-resolve)
-   import { defaultClientConditions } from "vite";
+   import { defaultClientConditions } from "vite";  // Vite 6 or later
 
    export default {
        // or "es2015", "es2022" or "esnext"
