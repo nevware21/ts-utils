@@ -37,14 +37,14 @@ While the complete library is already small, the real advantage comes from tree-
 
 ### Single Import Sizes
 
-The size of a bundle which only imports one function, including the internal helpers it uses (minified with esbuild as ES2015, v0.21.0). Most of the internal helpers are shared, so importing several functions costs less than the sum of their sizes.
+The size of a bundle which only imports one function, including the internal helpers it uses (minified with esbuild as ES2015). Most of the internal helpers are shared, so importing several functions costs less than the sum of their sizes.
 
 Typical functions, eg. the type checks and the wrappers of the native functions:
 
 | Function | Minified | Gzipped |
 |----------|----------|---------|
 | `isString`, `isArray`, `isFunction`, `objKeys`, `getLength` | ~0.05-0.15 KB | ~0.07-0.13 KB |
-| `arrMap`, `arrIndexOf`, `arrFilter` | ~0.24-0.25 KB | ~0.18-0.19 KB |
+| `arrMap`, `arrIndexOf`, `arrFilter` | ~0.25-0.26 KB | ~0.18-0.19 KB |
 | `strTrim`, `strUpper`, `strSlice`, `arrForEach` | ~0.31-0.45 KB | ~0.21-0.32 KB |
 | `dumpObj`, `objForEachKey`, `getGlobal` | ~0.75-0.9 KB | ~0.43-0.52 KB |
 | `objDefine`, `getLazy`, `getWindow`, `encodeAsBase64`, `arrUnion` | ~0.9-1.2 KB | ~0.46-0.66 KB |

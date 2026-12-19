@@ -47,6 +47,6 @@ import { ArrPredicateCallbackFn, ArrPredicateCallbackFn2 } from "./callbacks";
  * Otherwise, `false`.
  */
 export function arrSome<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): boolean {
-    // Like arrMap(), the value's own some() or Array.prototype.some
-    return fnCall((theArray && (theArray as any)["some"] ? theArray as any : ArrProto)["some"], theArray, callbackFn, thisArg);
+    // Like arrMap(), the value's own some() (called as a method of the value) or Array.prototype.some
+    return theArray && (theArray as any)["some"] ? (theArray as any)["some"](callbackFn, thisArg) : fnCall(ArrProto["some"], theArray, callbackFn, thisArg);
 }

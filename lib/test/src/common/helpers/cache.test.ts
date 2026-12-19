@@ -393,6 +393,93 @@ describe("cache helpers", () => {
             assert.isUndefined(result.e);
             assert.deepEqual(result.v, { greeting: "hello", target: "darkness" });
         });
+
+        it("validate the first read replaces the getter with the value", () => {
+            let called = 0;
+            let deferredValue = getDeferred(() => {
+                called++;
+                return "hello darkness";
+            });
+
+            // Not read yet: a getter, which isn't listed with the keys
+            let before = Object.getOwnPropertyDescriptor(deferredValue, "v");
+            assert.equal(typeof before.get, "function");
+            assert.isFalse(before.enumerable);
+            assert.equal(called, 0);
+
+            assert.equal(deferredValue.v, "hello darkness");
+
+            // Read: the value itself, which can't be assigned
+            let after = Object.getOwnPropertyDescriptor(deferredValue, "v");
+            assert.isUndefined(after.get);
+            assert.equal(after.value, "hello darkness");
+            assert.isFalse(after.writable);
+            assert.isFalse(after.enumerable);
+            assert.equal(called, 1);
+        });
+
+        it("validate the callback is called with a null this", () => {
+            let theThis: any = "not called";
+            let deferredValue = getDeferred(function (this: any, value: string) {
+                theThis = this;
+                return value;
+            }, ["hello darkness"]);
+
+            assert.equal(deferredValue.v, "hello darkness");
+            assert.isNull(theThis);
+        });
+
+        it("validate the callback is released once the value has been read", () => {
+            let called = 0;
+            let deferredValue = getDeferred(() => {
+                called++;
+                return "hello darkness";
+            });
+
+            let getter = Object.getOwnPropertyDescriptor(deferredValue, "v").get;
+            assert.equal(deferredValue.v, "hello darkness");
+            assert.equal(called, 1);
+
+            // The getter which the value replaced no longer holds the callback, so it can't call it again
+            assert.throws(() => getter());
+            assert.equal(called, 1);
+            assert.equal(deferredValue.v, "hello darkness");
+        });
+
+        it("validate a callback which reads the value while it is running", () => {
+            let called = 0;
+            let deferredValue: ICachedValue<string> = getDeferred(() => {
+                let depth = ++called;
+
+                // The value isn't available yet, so reading it runs the callback again
+                let inner = depth < 3 ? deferredValue.v : "";
+
+                return depth + inner;
+            });
+
+            // Each read from inside the callback got the result of the call which it caused, and the result of the
+            // first call is the one which is kept
+            assert.equal(deferredValue.v, "123");
+            assert.equal(called, 3);
+            assert.equal(deferredValue.v, "123");
+            assert.equal(called, 3);
+        });
+
+        it("validate a value which is frozen before it has been read", () => {
+            let called = 0;
+            let deferredValue = getDeferred(() => {
+                called++;
+                return "hello darkness";
+            });
+
+            Object.freeze(deferredValue);
+
+            // The getter can't be replaced with the value, so each read fails and the callback is kept for the next read
+            assert.throws(() => deferredValue.v);
+            assert.equal(called, 1);
+            assert.throws(() => deferredValue.v);
+            assert.equal(called, 2);
+        });
     });
 
     describe("getDeferred inline safe", () => {
@@ -718,6 +805,78 @@ describe("cache helpers", () => {
             let result = deferredValue.v;
             assert.isUndefined(result.e);
             assert.deepEqual(result.v, { greeting: "hello", target: "darkness" });
+        });
+
+        it("validate the first read replaces the getter with a writable value", () => {
+            let called = 0;
+            let deferredValue = getWritableDeferred(() => {
+                called++;
+                return "hello darkness";
+            });
+
+            // Not read yet: a getter and a setter, which aren't listed with the keys
+            let before = Object.getOwnPropertyDescriptor(deferredValue, "v");
+            assert.equal(typeof before.get, "function");
+            assert.equal(typeof before.set, "function");
+            assert.isFalse(before.enumerable);
+            assert.equal(called, 0);
+
+            assert.equal(deferredValue.v, "hello darkness");
+
+            // Read: the value itself, which can be assigned
+            let after = Object.getOwnPropertyDescriptor(deferredValue, "v");
+            assert.isUndefined(after.get);
+            assert.equal(after.value, "hello darkness");
+            assert.isTrue(after.writable);
+            assert.isFalse(after.enumerable);
+            assert.equal(called, 1);
+        });
+
+        it("validate the callback is called with a null this", () => {
+            let theThis: any = "not called";
+            let deferredValue = getWritableDeferred(function (this: any, value: string) {
+                theThis = this;
+                return value;
+            }, ["hello darkness"]);
+
+            assert.equal(deferredValue.v, "hello darkness");
+            assert.isNull(theThis);
+        });
+
+        it("validate the callback is released once the value has been read", () => {
+            let called = 0;
+            let deferredValue = getWritableDeferred(() => {
+                called++;
+                return "hello darkness";
+            });
+
+            let getter = Object.getOwnPropertyDescriptor(deferredValue, "v").get;
+            assert.equal(deferredValue.v, "hello darkness");
+            assert.equal(called, 1);
+
+            // The getter which the value replaced no longer holds the callback, so it can't call it again
+            assert.throws(() => getter());
+            assert.equal(called, 1);
+            assert.equal(deferredValue.v, "hello darkness");
+        });
+
+        it("validate a callback which reads the value while it is running", () => {
+            let called = 0;
+            let deferredValue: ICachedValue<string> = getWritableDeferred(() => {
+                let depth = ++called;
+
+                // The value isn't available yet, so reading it runs the callback again
+                let inner = depth < 3 ? deferredValue.v : "";
+
+                return depth + inner;
+            });
+
+            // Each read from inside the callback got the result of the call which it caused, and the result of the
+            // first call is the one which is kept
+            assert.equal(deferredValue.v, "123");
+            assert.equal(called, 3);
+            assert.equal(deferredValue.v, "123");
+            assert.equal(called, 3);
         });
     });
 });

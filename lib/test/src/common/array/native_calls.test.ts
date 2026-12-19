@@ -253,6 +253,34 @@ describe("array helpers which call the native function", () => {
             assert.equal(helper.fn(value, ...helper.args), helper.args.length, helper.name + " with replaced call and apply properties");
         });
     });
+
+    it("throw a TypeError when the value's own function isn't a function", () => {
+        arrHelpers.forEach((helper) => {
+            // An object, and an array (which would otherwise use Array.prototype's function)
+            [{ length: 4, 0: 1, 1: 2, 2: 3, 3: 2 }, [1, 2, 3, 2]].forEach((value: any) => {
+                value[helper.method] = "not a function";
+                assert.throws(() => helper.fn(value, ...helper.args), TypeError, undefined, helper.name + " with a string as the value's own " + helper.method);
+            });
+        });
+    });
+
+    it("read the value's own function once to check it and once to call it", () => {
+        arrHelpers.forEach((helper) => {
+            let reads = 0;
+            let value: any = {};
+            Object.defineProperty(value, helper.method, {
+                get: function () {
+                    reads++;
+                    return function () {
+                        return "own result";
+                    };
+                }
+            });
+
+            assert.equal(helper.fn(value, ...helper.args), "own result", helper.name + " returns the result of the value's own " + helper.method + "()");
+            assert.equal(reads, 2, helper.name + " reads the value's own " + helper.method);
+        });
+    });
 });
 
 describe("the arguments which the array helpers pass to the native function", () => {
@@ -319,6 +347,21 @@ describe("the arguments which the array helpers pass to the native function", ()
         assert.equal(arrReduce([], _sum, undefined), undefined);
         assert.ok(isNaN(arrReduce([1, 2], _sum, undefined) as any), "undefined + 1 + 2");
         assert.equal(arrReduce([1, 2], _sum), 3);
+    });
+
+    it("arrReduce passes the arguments as they were given without a callbackfn, or with more than an initial value", () => {
+        let calls: any[][] = [];
+        let value = _recorder("reduce", calls);
+
+        (arrReduce as any)(value);
+        (arrReduce as any)(value, _sum, 1, 2);
+        (arrReduce as any)(value, _sum, undefined, undefined);
+        assert.deepEqual(calls, [[], [_sum, 1, 2], [_sum, undefined, undefined]]);
+
+        // Like the native function a call without a callbackfn throws, and the arguments after the initial value are not used
+        assert.throws(() => (arrReduce as any)([1, 2]), TypeError);
+        assert.equal((arrReduce as any)([1, 2], _sum, 10, 20), 13);
+        assert.equal((arrReduce as any)({ length: 2, 0: 1, 1: 2 }, _sum, 10, 20), 13);
     });
 
     it("arrConcat passes every item, including undefined", () => {
