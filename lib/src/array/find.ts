@@ -96,8 +96,12 @@ export const arrFind: {
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
 } = function (theArray: any, callbackFn: any, thisArg?: any): any {
-    // Like arrMap(), the value's own find() or Array.prototype.find
-    let fn = (theArray && theArray["find"] ? theArray : ArrProto)["find"];
+    // Like arrMap(), the value's own find() (called as a method of the value) or Array.prototype.find
+    if (theArray && theArray["find"]) {
+        return theArray["find"](callbackFn, thisArg);
+    }
+
+    let fn = ArrProto["find"];
 
     //#if ES_VERSION < 2015
     // The polyfill on a runtime without Array.prototype.find (ES2015)
@@ -175,8 +179,12 @@ export const arrFind: {
  * ```
  */
 export function arrFindIndex<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): number {
-    // Like arrMap(), the value's own findIndex() or Array.prototype.findIndex
-    let fn = (theArray && (theArray as any)["findIndex"] ? theArray as any : ArrProto)["findIndex"];
+    // Like arrMap(), the value's own findIndex() (called as a method of the value) or Array.prototype.findIndex
+    if (theArray && (theArray as any)["findIndex"]) {
+        return (theArray as any)["findIndex"](callbackFn, thisArg);
+    }
+
+    let fn = ArrProto["findIndex"];
 
     //#if ES_VERSION < 2015
     // The polyfill on a runtime without Array.prototype.findIndex (ES2015)
@@ -271,8 +279,12 @@ export const arrFindLast: {
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T | undefined;
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T | E | undefined;
 } = function (theArray: any, callbackFn: any, thisArg?: any): any {
-    // Like arrMap(), the value's own findLast() or Array.prototype.findLast
-    let fn = (theArray && theArray["findLast"] ? theArray : ArrProto)["findLast"];
+    // Like arrMap(), the value's own findLast() (called as a method of the value) or Array.prototype.findLast
+    if (theArray && theArray["findLast"]) {
+        return theArray["findLast"](callbackFn, thisArg);
+    }
+
+    let fn = (ArrProto as any)["findLast"];
 
     //#if ES_VERSION < 2023
     // The polyfill on a runtime without Array.prototype.findLast (ES2023)
@@ -364,8 +376,12 @@ export const arrFindLast: {
  * ```
  */
 export function arrFindLastIndex<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): number {
-    // Like arrMap(), the value's own findLastIndex() or Array.prototype.findLastIndex
-    let fn = (theArray && (theArray as any)["findLastIndex"] ? theArray as any : ArrProto)["findLastIndex"];
+    // Like arrMap(), the value's own findLastIndex() (called as a method of the value) or Array.prototype.findLastIndex
+    if (theArray && (theArray as any)["findLastIndex"]) {
+        return (theArray as any)["findLastIndex"](callbackFn, thisArg);
+    }
+
+    let fn = (ArrProto as any)["findLastIndex"];
 
     //#if ES_VERSION < 2023
     // The polyfill on a runtime without Array.prototype.findLastIndex (ES2023)
