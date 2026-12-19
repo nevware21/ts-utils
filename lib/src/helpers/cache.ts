@@ -105,11 +105,12 @@ export function getDeferred<R, F extends (...args: any[]) => R = (...args: any[]
 
     return objDefineProp(theValue as ICachedValue<R>, "v", {
         get: () => {
-            // Use apply to call the callback with the provided arguments
-            let result: R = fnApply(cb, null, argArray);
+            // Use apply to call the callback with the provided arguments, and replace this getter with the result
+            objDefineProp(theValue, "v", { value: fnApply(cb, NULL_VALUE, argArray) });
             cb = NULL_VALUE;
-            objDefineProp(theValue, "v", { value: result });
-            return result;
+
+            // The result is read back from the value rather than held in a local, which is smaller
+            return theValue.v;
         },
         configurable: true
     });
@@ -173,11 +174,11 @@ export function getWritableDeferred<R, F extends (...args: any[]) => R = (...arg
 
     return objDefineProp(theValue as ICachedValue<R>, "v", {
         get: () => {
-            let result = fnApply(cb, null, argArray);
-            _setValue(result);
+            // As getDeferred(), the getter is replaced with the result, which is then read back from the value
+            _setValue(fnApply(cb, NULL_VALUE, argArray));
             cb = NULL_VALUE;
-            
-            return result;
+
+            return theValue.v;
         },
         set: _setValue,
         configurable: true

@@ -81,4 +81,6 @@ The build compiles the source once for each ES version (ES5, ES2015, ES2020, ES2
 	//#endif
 	```
 
+The polyfill functions which the package exports (the `poly*` exports at the end of `lib/src/index.ts`) are inside one `//#if ES_VERSION < 2015` block, so only the ES5 build exports them, and the tree-shaking check (`npm run size-check`) fails when a later build exports one.
+
 A build which fails restores the source itself. If a build is stopped before it restores the source (eg. with Ctrl+C), run `npm run preproc-restore`.

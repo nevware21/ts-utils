@@ -7,7 +7,7 @@
  */
 
 import { fnApply } from "../funcs/funcs";
-import { ArrProto, FuncCall } from "../internal/constants";
+import { ArrProto, FuncCall, LENGTH } from "../internal/constants";
 
 /**
  * The `reducer` function called for {@link arrReduce}, by the signature of earlier versions (its last signature), whose
@@ -83,11 +83,23 @@ export const arrReduce: {
     <T>(theArray: ArrayLike<T>, callbackfn: (previousValue: T, currentValue: T, currentIndex: number, array: T[]) => T, initialValue: T): T;
     <T, U>(theArray: ArrayLike<T>, callbackfn: (previousValue: U, currentValue: T, currentIndex: number, array: T[]) => U, initialValue: U): U;
     <T, R = T>(theArray: ArrayLike<T>, callbackfn: ArrReduceCallbackFn<T, R>, initialValue?: T | R): R;
-} = function (): any {
-    // Like arrMap(), the value's own reduce() or Array.prototype.reduce, and like arrConcat() it is passed the arguments
-    // which were given, as without an initialValue the first element is used (and an empty array throws a TypeError),
-    // while undefined is a value like any other
-    let theArray = arguments[0];
+} = function (theArray: any, callbackfn: any, initialValue?: any): any {
+    // Like arrMap(), the value's own reduce() (called as a method of the value) or Array.prototype.reduce, and like
+    // arrConcat() it is passed the arguments which were given, as without an initialValue the first element is used (and
+    // an empty array throws a TypeError), while undefined is a value like any other
+    if (theArray && theArray["reduce"]) {
+        let len = arguments[LENGTH];
+        if (len === 2) {
+            return theArray["reduce"](callbackfn);
+        }
 
-    return fnApply(FuncCall as any, (theArray && theArray["reduce"] ? theArray : ArrProto)["reduce"], arguments);
+        if (len === 3) {
+            return theArray["reduce"](callbackfn, initialValue);
+        }
+
+        // Without a callbackfn, or with more arguments than the signatures have
+        return fnApply(FuncCall as any, theArray["reduce"], arguments);
+    }
+
+    return fnApply(FuncCall as any, ArrProto["reduce"], arguments);
 };

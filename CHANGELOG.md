@@ -1,10 +1,23 @@
 # Unreleased
 
+## Upgrading from v0.21.1
+
+### Breaking and behaviour changes
+
+- **Breaking changes:**
+  - The ES2015 and later builds (the `esnext` main field and the `es2015`, `es2020`, `es2022` and `esnext` conditions, and the script bundles in `bundle/es6`, `bundle/es2020` and `bundle/es2022`) no longer export the polyfill functions (the 27 `poly*` exports, eg. `polyArrFrom`). The types still declare them (every build has the same types), so an import of one compiles, but with one of these builds it fails when it is bundled or loaded. The ES5 build (the main entry points) still exports them, and the polyfills bundles still install them
+
 ## Changelog
 
 ### Features
 
 ### Bug Fixes
+
+### Performance Improvements
+
+- `arrMap`, `arrFilter`, `arrEvery`, `arrSome`, `arrReduce`, `arrFind`, `arrFindIndex`, `arrFindLast`, `arrFindLastIndex` and `arrFlatMap` call the value's own function as a method of the value (a value without one, eg. an array-like, still uses the `Array.prototype` function), which the runtime can optimize together with the callback, so they are as fast as the native call, eg. on Node 22 with 16 values `arrMap` takes ~29 ns (was ~125 ns), `arrFilter` ~30 ns (was ~131 ns), `arrEvery` ~7 ns (was ~103 ns) and `arrReduce` ~11 ns (was ~111 ns). The full ES5 build is ~0.2 kb larger (minified). When the value's own function isn't a function, the message of the `TypeError` is the runtime's message for that call (eg. `theArray.map is not a function`)
+- `getDeferred` and `getWritableDeferred` are a little smaller (9 bytes minified with the ES5 build, 16 with the later builds), and so is a bundle which uses them, eg. one which imports `getGlobal`, `getLazy` or `safeGetDeferred`. A `getDeferred` value which is frozen or sealed before its first read still throws on each read, and now calls the callback again each time, as a `getWritableDeferred` value does
+- The ES2015 and later builds are smaller without the polyfill exports, eg. minified with esbuild the full ES2015 build is 41.71 kb (was 43.55 kb), ES2020 38.15 kb (was 40.91 kb), ES2022 37.35 kb (was 40.84 kb) and ESNext 36.9 kb (was 40.8 kb)
 
 # v0.21.1 Dec 16th, 2026
 
