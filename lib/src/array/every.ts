@@ -111,8 +111,8 @@ export function arrEvery<T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCall
  */
 export function arrEvery<T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): boolean;
 export function arrEvery(theArray: any, callbackFn: any, thisArg?: any): boolean {
-    // Like arrMap(), the value's own every() or Array.prototype.every
-    return fnCall((theArray && theArray["every"] ? theArray : ArrProto)["every"], theArray, callbackFn, thisArg);
+    // Like arrMap(), the value's own every() (called as a method of the value) or Array.prototype.every
+    return theArray && theArray["every"] ? theArray["every"](callbackFn, thisArg) : fnCall(ArrProto["every"], theArray, callbackFn, thisArg);
 }
 
 /**
@@ -188,6 +188,6 @@ export const arrFilter: {
     <T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn2<T>, thisArg?: any): T[];
     <T, E extends T>(theArray: ArrayLike<T>, callbackFn: ArrPredicateCallbackFn<T, E> | ArrPredicateCallbackFn2<T>, thisArg?: any): T[] | E[];
 } = function (theArray: any, callbackFn: any, thisArg?: any): any {
-    // Like arrMap(), the value's own filter() or Array.prototype.filter
-    return fnCall((theArray && theArray["filter"] ? theArray : ArrProto)["filter"], theArray, callbackFn, thisArg);
+    // Like arrMap(), the value's own filter() (called as a method of the value) or Array.prototype.filter
+    return theArray && theArray["filter"] ? theArray["filter"](callbackFn, thisArg) : fnCall(ArrProto["filter"], theArray, callbackFn, thisArg);
 };

@@ -63,8 +63,12 @@ import { _pushOwnValue } from "../object/define";
  * ```
  */
 export function arrFlatMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrFlatMapCallbackFn<T, R>, thisArg?: any): R[] {
-    // Like arrMap(), the value's own flatMap() or Array.prototype.flatMap
-    let fn = (theArray && (theArray as any)["flatMap"] ? theArray as any : ArrProto)["flatMap"];
+    // Like arrMap(), the value's own flatMap() (called as a method of the value) or Array.prototype.flatMap
+    if (theArray && (theArray as any)["flatMap"]) {
+        return (theArray as any)["flatMap"](callbackFn, thisArg);
+    }
+
+    let fn = (ArrProto as any)["flatMap"];
 
     //#if ES_VERSION < 2019
     // The polyfill on a runtime without Array.prototype.flatMap (ES2019)

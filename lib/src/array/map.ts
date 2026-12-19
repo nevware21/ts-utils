@@ -61,11 +61,13 @@ import { ArrMapCallbackFn } from "./callbacks";
  * ```
  */
 export function arrMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: ArrMapCallbackFn<T, R>, thisArg?: any): R[] {
-    // The value's own map() (eg. an array's, or that of a proxy for one) or, for a value without one (eg. an array-like,
-    // a string or null), Array.prototype.map (which throws a TypeError for null or undefined), is called with fnCall,
-    // which keeps each helper small. As each helper has its own read and call (unlike a wrapper shared by every helper,
-    // whose read sees every function's name) the runtime can optimize them. The function is read with brackets, as the
-    // ES5 checks of some projects reject a use of a newer function (eg. value.includes()), and the minifiers turn it back
-    // into a dot
-    return fnCall((theArray && (theArray as any)["map"] ? theArray as any : ArrProto)["map"], theArray, callbackFn, thisArg);
+    // The value's own map() (eg. an array's, or that of a proxy for one) is called as a method of the value, as the
+    // runtime can then optimize the native function together with the callbackFn which it calls (called with fnCall it
+    // is several times slower). For a value without one (eg. an array-like, a string or null) Array.prototype.map (which
+    // throws a TypeError for null or undefined) is called with fnCall. The helpers which don't pass a callback (eg.
+    // arrIndexOf) call the value's own function with fnCall too, which keeps them smaller and is as fast. As each helper
+    // has its own read and call (unlike a wrapper shared by every helper, whose read sees every function's name) the
+    // runtime can optimize them. The function is read with brackets, as the ES5 checks of some projects reject a use of
+    // a newer function (eg. value.includes()), and the minifiers turn it back into a dot
+    return theArray && (theArray as any)["map"] ? (theArray as any)["map"](callbackFn, thisArg) : fnCall(ArrProto["map"], theArray, callbackFn, thisArg);
 }
