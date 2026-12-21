@@ -6,6 +6,12 @@
 
 - **Breaking changes:**
   - The ES2015 and later builds (the `esnext` main field and the `es2015`, `es2020`, `es2022` and `esnext` conditions, and the script bundles in `bundle/es6`, `bundle/es2020` and `bundle/es2022`) no longer export the polyfill functions (the 27 `poly*` exports, eg. `polyArrFrom`). The types still declare them (every build has the same types), so an import of one compiles, but with one of these builds it fails when it is bundled or loaded. The ES5 build (the main entry points) still exports them, and the polyfills bundles still install them
+- **Behaviour changes:**
+  - Each ES module folder (`dist/<build>/mod`) has a `package.json` with `"type": "module"` (the fix for Jest below), so a tool which reads the nearest `package.json` of a file now treats the build's ES module as a file of an ES module package:
+    - webpack and Rspack treat it as `javascript/esm` (was `javascript/auto`). webpack's bundles are the same with its own settings (a build which treats the two types differently, eg. Next.js's webpack build, can differ by a few bytes) and Rspack's a little smaller, and `license-webpack-plugin` then leaves the package out of its license file with webpack's production settings, as it does a package with `"type": "module"`. A rule `{ test: /@nevware21[\\/]ts-utils[\\/]dist[\\/].*\.js$/, type: "javascript/auto" }` lists it again
+    - Vitest 1 and 2 now load it with Node, where they inlined it before, so `vi.spyOn()` on a namespace import of the package throws `Cannot redefine property`. `test: { server: { deps: { inline: ["@nevware21/ts-utils"] } } }` in the Vitest config inlines it again. Vitest 3 and later load the UMD module and are not affected
+    - Nuxt's server build with Nitro's Node presets (eg. `node-server`, the default) now leaves the package external, as it did with v0.20.1, so Node loads the UMD module at run time where the server bundle had the tree-shaken ES module. `nitro: { externals: { inline: ["@nevware21/ts-utils"] } }` in `nuxt.config` bundles it again
+  - Jest 30's ES module mode with a browser environment and Metro for the web now use the UMD module for an import (was the ES module), the one which a `require()` uses
 
 ## Changelog
 
@@ -13,11 +19,17 @@
 
 ### Bug Fixes
 
+- [#720](https://github.com/nevware21/ts-utils/issues/720) An import and a `require()` of the same installed version use one copy of the package by default in the tools which set the `browser` condition and not `module`, as `exports` has a `browser` condition: Jest's ES module mode with a browser environment (eg. `jest-environment-jsdom`), Metro for the web, Wrangler, `deno bundle --platform=browser` and esbuild with its own conditions had two copies. esbuild still tree-shakes an import, with the new `browser` field. Jest 29 can import the package in this mode (it failed with `SyntaxError: Unexpected token 'export'`), as each ES module folder (`dist/<build>/mod`) has a `package.json` with `"type": "module"` (and `"sideEffects": false` and the package's version). See [One Copy for an Import and a `require()`](https://nevware21.github.io/ts-utils/build-selection.html#one-copy-for-an-import-and-a-require)
+
 ### Performance Improvements
 
 - `arrMap`, `arrFilter`, `arrEvery`, `arrSome`, `arrReduce`, `arrFind`, `arrFindIndex`, `arrFindLast`, `arrFindLastIndex` and `arrFlatMap` call the value's own function as a method of the value (a value without one, eg. an array-like, still uses the `Array.prototype` function), which the runtime can optimize together with the callback, so they are as fast as the native call, eg. on Node 22 with 16 values `arrMap` takes ~29 ns (was ~125 ns), `arrFilter` ~30 ns (was ~131 ns), `arrEvery` ~7 ns (was ~103 ns) and `arrReduce` ~11 ns (was ~111 ns). The full ES5 build is ~0.2 kb larger (minified). When the value's own function isn't a function, the message of the `TypeError` is the runtime's message for that call (eg. `theArray.map is not a function`)
 - `getDeferred` and `getWritableDeferred` are a little smaller (9 bytes minified with the ES5 build, 16 with the later builds), and so is a bundle which uses them, eg. one which imports `getGlobal`, `getLazy` or `safeGetDeferred`. A `getDeferred` value which is frozen or sealed before its first read still throws on each read, and now calls the callback again each time, as a `getWritableDeferred` value does
 - The ES2015 and later builds are smaller without the polyfill exports, eg. minified with esbuild the full ES2015 build is 41.71 kb (was 43.55 kb), ES2020 38.15 kb (was 40.91 kb), ES2022 37.35 kb (was 40.84 kb) and ESNext 36.9 kb (was 40.8 kb)
+
+### Repository Improvements
+
+- A new check (`npm run bundlers-treeshake-check`) bundles an import of the packed package with webpack, Rspack, Rollup, Rolldown, Vite, esbuild and Parcel, for each build which the bundler can select, and checks that the bundler selects the build's ES module, that the bundle is tree-shaken, runs, gives the dist module's results and has one copy of the package when it both imports and requires it, and that webpack shares the package with its version as a Module Federation shared module. The new [Bundle Sizes by Bundler](https://nevware21.github.io/ts-utils/bundler-sizes.html) page has the sizes
 
 # v0.21.1 Dec 16th, 2026
 

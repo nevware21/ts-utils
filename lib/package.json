@@ -177,6 +177,13 @@
     "types": "./dist/types/ts-utils.d.ts",
     "main": "./dist/es5/main/ts-utils.js",
     "module": "./dist/es5/mod/ts-utils.js",
+    "browser": {
+        "./dist/es5/main/browser-impl.js": "./dist/es5/mod/ts-utils.js",
+        "./dist/es6/main/browser-impl.js": "./dist/es6/mod/ts-utils.js",
+        "./dist/es2020/main/browser-impl.js": "./dist/es2020/mod/ts-utils.js",
+        "./dist/es2022/main/browser-impl.js": "./dist/es2022/mod/ts-utils.js",
+        "./dist/esnext/main/browser-impl.js": "./dist/esnext/mod/ts-utils.js"
+    },
     "esnext:main": "./dist/es6/main/ts-utils.js",
     "esnext": "./dist/es6/mod/ts-utils.js",
     "esnext:module": "./dist/es6/mod/ts-utils.js",
@@ -187,6 +194,10 @@
                 "module": "./dist/esnext/mod/ts-utils.js",
                 "react-native": "./dist/esnext/main/ts-utils.js",
                 "node": "./dist/esnext/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/esnext/mod/browser.js",
+                    "default": "./dist/esnext/main/browser.js"
+                },
                 "import": "./dist/esnext/mod/ts-utils.js",
                 "default": "./dist/esnext/main/ts-utils.js"
             },
@@ -194,6 +205,10 @@
                 "module": "./dist/es2022/mod/ts-utils.js",
                 "react-native": "./dist/es2022/main/ts-utils.js",
                 "node": "./dist/es2022/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es2022/mod/browser.js",
+                    "default": "./dist/es2022/main/browser.js"
+                },
                 "import": "./dist/es2022/mod/ts-utils.js",
                 "default": "./dist/es2022/main/ts-utils.js"
             },
@@ -201,6 +216,10 @@
                 "module": "./dist/es2020/mod/ts-utils.js",
                 "react-native": "./dist/es2020/main/ts-utils.js",
                 "node": "./dist/es2020/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es2020/mod/browser.js",
+                    "default": "./dist/es2020/main/browser.js"
+                },
                 "import": "./dist/es2020/mod/ts-utils.js",
                 "default": "./dist/es2020/main/ts-utils.js"
             },
@@ -208,12 +227,20 @@
                 "module": "./dist/es6/mod/ts-utils.js",
                 "react-native": "./dist/es6/main/ts-utils.js",
                 "node": "./dist/es6/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es6/mod/browser.js",
+                    "default": "./dist/es6/main/browser.js"
+                },
                 "import": "./dist/es6/mod/ts-utils.js",
                 "default": "./dist/es6/main/ts-utils.js"
             },
             "module": "./dist/es5/mod/ts-utils.js",
             "react-native": "./dist/es5/main/ts-utils.js",
             "node": "./dist/es5/main/ts-utils.js",
+            "browser": {
+                "import": "./dist/es5/mod/browser.js",
+                "default": "./dist/es5/main/browser.js"
+            },
             "import": "./dist/es5/mod/ts-utils.js",
             "default": "./dist/es5/main/ts-utils.js"
         },

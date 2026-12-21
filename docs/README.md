@@ -34,6 +34,7 @@ If you find this library useful, please consider [sponsoring @nevware21](https:/
 - **[Performance and Minification Benefits](./usage-guide.md#performance-and-minification-benefits)** - Understanding how the library optimizes for performance
 - **[Timeout Overrides](./timeout-overrides.md)** - Using Timeout overrides for custom scheduling behavior
 - **[Bundle Size Optimization](./size-optimization.md)** - Detailed byte-level measurements and strategies for reducing bundle size
+- **[Bundle Sizes by Bundler](./bundler-sizes.md)** - The size of a bundle which imports the package with webpack, Rspack, Rollup, Rolldown, Vite, esbuild and Parcel, for each build which the bundler can select
 
 ## Library Features
 

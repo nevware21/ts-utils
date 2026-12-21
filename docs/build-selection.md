@@ -24,6 +24,13 @@ These are the entry points of the package's `package.json`:
     "types": "./dist/types/ts-utils.d.ts",
     "main": "./dist/es5/main/ts-utils.js",
     "module": "./dist/es5/mod/ts-utils.js",
+    "browser": {
+        "./dist/es5/main/browser-impl.js": "./dist/es5/mod/ts-utils.js",
+        "./dist/es6/main/browser-impl.js": "./dist/es6/mod/ts-utils.js",
+        "./dist/es2020/main/browser-impl.js": "./dist/es2020/mod/ts-utils.js",
+        "./dist/es2022/main/browser-impl.js": "./dist/es2022/mod/ts-utils.js",
+        "./dist/esnext/main/browser-impl.js": "./dist/esnext/mod/ts-utils.js"
+    },
     "esnext:main": "./dist/es6/main/ts-utils.js",
     "esnext": "./dist/es6/mod/ts-utils.js",
     "esnext:module": "./dist/es6/mod/ts-utils.js",
@@ -34,6 +41,10 @@ These are the entry points of the package's `package.json`:
                 "module": "./dist/esnext/mod/ts-utils.js",
                 "react-native": "./dist/esnext/main/ts-utils.js",
                 "node": "./dist/esnext/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/esnext/mod/browser.js",
+                    "default": "./dist/esnext/main/browser.js"
+                },
                 "import": "./dist/esnext/mod/ts-utils.js",
                 "default": "./dist/esnext/main/ts-utils.js"
             },
@@ -41,6 +52,10 @@ These are the entry points of the package's `package.json`:
                 "module": "./dist/es2022/mod/ts-utils.js",
                 "react-native": "./dist/es2022/main/ts-utils.js",
                 "node": "./dist/es2022/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es2022/mod/browser.js",
+                    "default": "./dist/es2022/main/browser.js"
+                },
                 "import": "./dist/es2022/mod/ts-utils.js",
                 "default": "./dist/es2022/main/ts-utils.js"
             },
@@ -48,6 +63,10 @@ These are the entry points of the package's `package.json`:
                 "module": "./dist/es2020/mod/ts-utils.js",
                 "react-native": "./dist/es2020/main/ts-utils.js",
                 "node": "./dist/es2020/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es2020/mod/browser.js",
+                    "default": "./dist/es2020/main/browser.js"
+                },
                 "import": "./dist/es2020/mod/ts-utils.js",
                 "default": "./dist/es2020/main/ts-utils.js"
             },
@@ -55,12 +74,20 @@ These are the entry points of the package's `package.json`:
                 "module": "./dist/es6/mod/ts-utils.js",
                 "react-native": "./dist/es6/main/ts-utils.js",
                 "node": "./dist/es6/main/ts-utils.js",
+                "browser": {
+                    "import": "./dist/es6/mod/browser.js",
+                    "default": "./dist/es6/main/browser.js"
+                },
                 "import": "./dist/es6/mod/ts-utils.js",
                 "default": "./dist/es6/main/ts-utils.js"
             },
             "module": "./dist/es5/mod/ts-utils.js",
             "react-native": "./dist/es5/main/ts-utils.js",
             "node": "./dist/es5/main/ts-utils.js",
+            "browser": {
+                "import": "./dist/es5/mod/browser.js",
+                "default": "./dist/es5/main/browser.js"
+            },
             "import": "./dist/es5/mod/ts-utils.js",
             "default": "./dist/es5/main/ts-utils.js"
         },
@@ -72,6 +99,22 @@ These are the entry points of the package's `package.json`:
 The top-level `esnext`, `esnext:main` and `esnext:module` fields are the ES2015 build (`dist/es6`), while the `esnext` key in `exports` is the ESNext build (`dist/esnext`). They share a name, but the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015.
 
 The `"./*"` entry is for the polyfills bundles, which are imported by their path, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html). Importing any other file by its path is not supported. It may work today, but it can stop working in any future release.
+
+Each ES module folder (`dist/<build>/mod`) has its own `package.json` with `"type": "module"`, as the ES modules are `.js` files and the package's `package.json` doesn't set a type (its `main` modules are UMD, which load as CommonJS). So a tool which uses Node's rules to tell whether a `.js` file is an ES module (eg. Jest) loads them as ES modules. It also has `"sideEffects": false`, as esbuild and Parcel read that from the nearest `package.json` of a file, and the package's `version`, as webpack and Rspack read the version of a Module Federation shared module from it.
+
+### One Copy for an Import and a `require()`
+
+An application can import the package while a dependency's CommonJS build requires it. Both should get the same copy, as each copy has its own functions and package-level settings (eg. `setTimeoutOverrides()`) and adds the whole package to a bundle. With one installed version the conditions give one copy:
+
+| The tool sets | An import and a `require()` both use |
+|---------------|--------------------------------------|
+| `module` (eg. webpack, Rspack, Rollup, Rolldown, Vite and esbuild with their defaults) | The build's ES module |
+| `react-native` or `node`, and not `module` (eg. React Native, Node, Jest's node environment, Bun and Deno) | The build's UMD module |
+| `browser`, and none of the above (eg. Jest with jsdom, Metro for the web, Wrangler, and esbuild with its own conditions) | The build's UMD module, or its ES module when the tool reads the `browser` field (eg. esbuild) |
+
+For the last row an import gets `dist/<build>/mod/browser.js` and a `require()` gets `dist/<build>/main/browser.js`, and both only load `dist/<build>/main/browser-impl.js`, which is the UMD module. The top-level `browser` field replaces that file with the ES module, so a bundler which reads the field can still tree-shake an import.
+
+A tool which sets none of these conditions uses the ES module for an import and the UMD module for a `require()`, so it can have two copies (eg. esbuild's `neutral` platform, add `module` to its conditions). Two installed versions of the package are also two copies, with any tool.
 
 ## How a Bundler Walks `exports`
 
@@ -109,13 +152,12 @@ So only a config which lists `esnext` in its main fields changes when the packag
 
 ## Two Copies in One esbuild Bundle
 
-A bundle which both imports and requires the package (eg. your code imports it and a dependency's CommonJS build requires it) has one copy with esbuild's default conditions, as its `module` condition matches first for both. esbuild only adds `module` from v0.16 and when no conditions are set, so with an earlier version, with your own conditions without `module`, or with the `neutral` platform (which doesn't set it), an import matches `import` (the build's ES module) and a `require()` matches `default` (the build's UMD module), and the bundle has both:
+A bundle which both imports and requires the package (eg. your code imports it and a dependency's CommonJS build requires it) has one copy, the build's ES module, with esbuild's defaults and with your own conditions for the browser. Only the `neutral` platform without `module` has two, as it sets neither `module` nor `browser`: an import then matches `import` (the build's ES module) and a `require()` matches `default` (the build's UMD module):
 
 | esbuild config | A bundle which imports and requires the package |
 |----------------|-------------------------------------------------|
-| The defaults (browser or node platform) | One copy, `dist/es5/mod` |
-| The defaults before v0.16 (browser platform) | Two copies, `dist/es5/mod` and `dist/es5/main` |
-| `conditions: ["es2015"]` | Two copies, `dist/es6/mod` and `dist/es6/main` |
+| The defaults (browser or node platform), also before v0.16 | One copy, `dist/es5/mod` (before v0.16 the node platform uses `dist/es5/main`) |
+| `conditions: ["es2015"]` | One copy, `dist/es6/mod` |
 | `conditions: ["es2015", "module"]` | One copy, `dist/es6/mod` |
 | `platform: "node", conditions: ["es2015"]` | One copy, `dist/es6/main` (the UMD module, as `node` matches before `import`) |
 | `platform: "neutral"` | Two copies, `dist/es5/mod` and `dist/es5/main` |
@@ -125,23 +167,43 @@ The second copy is the whole UMD module, as esbuild can't tree-shake it, and eac
 
 To check a bundle, build it with `metafile: true` (or `--analyze`) and look for both `dist/<build>/mod/ts-utils.js` and `dist/<build>/main/ts-utils.js` of the package in its inputs. To fix it, add `module` to the conditions, eg. `conditions: ["es2015", "module"]`, which also makes the node platform use the ES module, which esbuild can tree-shake.
 
-Without `exports` (eg. v0.20.1) esbuild used the package's `main` field for both an import and a `require()` in the same bundle, so it had one copy, the ES5 CommonJS build, which esbuild can't tree-shake either.
+In v0.21.0 and v0.21.1 the `exports` had no `browser` condition, so your own conditions without `module`, and the defaults before v0.16, also had two copies. Without `exports` (eg. v0.20.1) esbuild used the package's `main` field for both an import and a `require()` in the same bundle, so it had one copy, the ES5 CommonJS build, which esbuild can't tree-shake either.
 
 ## Two Copies in One Metro Bundle
 
-Metro, the bundler of React Native, reads `exports` from v0.82 and doesn't set `module` either. With React Native's `react-native` condition both an import and a `require()` use the build's `main` module (`dist/es5/main`, or eg. `dist/es2020/main` with the `es2020` condition), so the bundle has one copy. A config without `react-native` (eg. for the web) needs `module`, as without it an import and a `require()` use different files:
+Metro, the bundler of React Native, reads `exports` from v0.82 and doesn't set `module` either. With React Native's `react-native` condition both an import and a `require()` use the build's `main` module (`dist/es5/main`, or eg. `dist/es2020/main` with the `es2020` condition), and with the `browser` condition (eg. for the web) both use the same module as well, so the bundle has one copy:
 
 | `resolver.unstable_conditionNames` | A bundle which imports and requires the package |
 |-------------------------------------|-------------------------------------------------|
 | `["react-native"]` (React Native's default) | One copy, `dist/es5/main` |
 | `["react-native", "es2020"]` | One copy, `dist/es2020/main` |
 | `["react-native", "es2020", "module"]` | One copy, `dist/es2020/mod` |
-| `[]` or `["browser"]` (eg. for the web, as Expo's default web config) | Two copies, `dist/es5/mod` and `dist/es5/main` |
+| `["browser"]` (eg. for the web, as Expo's default web config) | One copy (in v0.21.0 and v0.21.1 two copies, `dist/es5/mod` and `dist/es5/main`) |
 | `["browser", "module"]` | One copy, `dist/es5/mod` |
+| `[]` | Two copies, `dist/es5/mod` and `dist/es5/main` |
 
 Metro doesn't tree-shake, so each copy is the whole package.
 
-A bundler which does tree-shake (eg. esbuild, Vite or webpack for react-native-web) and is given the `react-native` condition also needs `module`, as `react-native` matches the build's CommonJS `main` module, which it can't tree-shake, so the bundle has the whole package.
+A bundler which does tree-shake (eg. esbuild, Vite or webpack for react-native-web) and is given the `react-native` condition also needs `module`, as `react-native` matches the build's UMD `main` module, which it can't tree-shake, so the bundle has the whole package.
+
+## Two Copies in One Jest Test
+
+Jest's ES module mode (`node --experimental-vm-modules`) with a browser environment (eg. `jest-environment-jsdom`, which only sets the `browser` condition) uses the build's UMD module for both an import and a `require()`, as it does with Jest's node environment and in its CommonJS mode (the default). So a test which imports the package and uses a dependency whose CommonJS build requires it has one copy.
+
+In v0.21.0 and v0.21.1 an import used the ES module in this mode. Its folder had no `package.json`, so Jest 29 ran it as CommonJS and failed with `SyntaxError: Unexpected token 'export'`, and Jest 30 (which loads it as an ES module either way) had two copies.
+
+## Two Copies in One Vitest Test
+
+Vitest 3 and later use the UMD module for both an import and a `require()`, so a test has one copy. Vitest 1 and 2 load the ES module for an import in a test, as Vite 5 sets `module`, while Node loads the UMD module for the dependencies which Vitest leaves to it, so a test which uses both has two copies. An alias to the file which Node uses gives one copy:
+
+```js
+import { createRequire } from "module";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+    test: { alias: { "@nevware21/ts-utils": createRequire(import.meta.url).resolve("@nevware21/ts-utils") } }
+});
+```
 
 ## Source Maps
 
@@ -159,4 +221,21 @@ When a bundler does read one of these, webpack's `source-map-loader` warns for e
 
 A bundler which doesn't read `exports` (eg. webpack 4) still uses the main fields, so with `esnext` first in its main fields, eg. `resolve: { mainFields: ["esnext", "browser", "module", "main"] }`, it uses the ES2015 build, and otherwise the ES5 build from the `module` or `main` field. The `esnext` main field changes every package in the bundle that has one, and the ES2020, ES2022 and ESNext builds are only selected by their condition, so such a bundler can't select them.
 
+Parcel 2 doesn't read `exports` either unless the project's `package.json` sets `"@parcel/resolver-default": { "packageExports": true }`, so by default it uses the `module` field, the ES5 build's ES module.
+
 The ES2015 build doesn't support ES5 runtimes (eg. IE) on its own, also when it is transpiled to ES5, so for an ES5 runtime leave `esnext` out of the main fields, or load the full polyfills bundle before it (it can't install `Object.setPrototypeOf` on IE 9 and 10, so `objSetPrototypeOf` and `createCustomError` still throw a `TypeError` there), see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).
+
+## Other Tools
+
+With their defaults these tools read the ES module, so their bundle is tree-shaken with nothing to set: Next.js (Turbopack and webpack), Astro, SvelteKit, React Router and Nuxt for the browser, Rsbuild for the web, Wrangler, the Angular CLI, Farm, `bun build` (its default target is the browser) and `deno bundle --platform=browser`. tsup, tsdown, Rslib and unbuild do too when they bundle the package (they leave it external when it is one of your `dependencies`).
+
+A tool which sets the `node` condition and not `module` gets the build's UMD `main` module, as `node` matches before `import`, so its bundle has the whole package:
+
+| Tool | What to set |
+|------|-------------|
+| `bun build --target=bun` or `--target=node` | `--conditions=module` |
+| `deno bundle` (its default platform) | `DENO_CONDITIONS=module` in the environment, or `--platform=browser` for a browser bundle |
+| esbuild's node platform with your own conditions | Add `module`, eg. `conditions: ["es2015", "module"]`, see [Two Copies in One esbuild Bundle](#two-copies-in-one-esbuild-bundle) |
+| `@vercel/ncc` | Nothing, it has no option for the conditions |
+
+A framework's server build which leaves the package external (eg. the Next.js Pages Router, SvelteKit's adapter-node with the package in `dependencies`, React Router, Astro's node adapter, and Nuxt with Nitro's Node presets) doesn't bundle it, so Node loads the UMD module when the server runs. For Nuxt, `nitro: { externals: { inline: ["@nevware21/ts-utils"] } }` in `nuxt.config` bundles it.

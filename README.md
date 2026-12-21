@@ -108,7 +108,7 @@ Visit our [documentation site](https://nevware21.github.io/ts-utils/) for compre
 |----------|---------------|
 | Getting Started | [Usage Guide](https://nevware21.github.io/ts-utils/usage-guide.html), [How a Bundler Selects a Build](https://nevware21.github.io/ts-utils/build-selection.html), [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html) |
 | Advanced Features | [Timeout Overrides](https://nevware21.github.io/ts-utils/timeout-overrides.html), [Deep Copy](https://nevware21.github.io/ts-utils/advanced-deep-copy.html), [Security Helpers](https://nevware21.github.io/ts-utils/security-helpers.html) |
-| Performance | [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html) |
+| Performance | [Bundle Size Optimization](https://nevware21.github.io/ts-utils/size-optimization.html), [Bundle Sizes by Bundler](https://nevware21.github.io/ts-utils/bundler-sizes.html) |
 | API Reference | [TypeDoc Documentation](https://nevware21.github.io/ts-utils/typedoc/index.html) |
 
 ### Available Utilities
@@ -309,9 +309,9 @@ For example, for the ES2015 build (use `es2020`, `es2022` or `esnext` for the ot
 |---------|--------|
 | Vite | `resolve: { conditions: ["es2015", ...defaultClientConditions] }` (with `import { defaultClientConditions } from "vite"`, as the option replaces the default conditions). Before Vite 6 use `conditions: ["es2015"]`, which adds to the default conditions |
 | webpack | `resolve: { conditionNames: ["es2015", "..."] }` (`"..."` keeps the default conditions) |
-| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition from v0.16, when no conditions are set, and not with the `neutral` platform, so a config which sets its own conditions or uses the `neutral` platform should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)) |
+| esbuild | `conditions: ["es2015", "module"]` (esbuild only adds its `module` condition from v0.16, when no conditions are set, and not with the `neutral` platform, so a config which uses the `neutral` platform should include `module`, otherwise a bundle which both imports and requires the package includes two copies of it, and one for the `node` platform, otherwise it isn't tree-shaken, see [Two Copies in One esbuild Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-esbuild-bundle)) |
 | Rollup | `nodeResolve({ exportConditions: ["es2015"] })` (with `@rollup/plugin-node-resolve`) |
-| Metro | `resolver: { unstable_conditionNames: ["react-native", "es2015"] }` (for the web also add `module`, otherwise a bundle can include two copies of the package, see [Two Copies in One Metro Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-metro-bundle)) |
+| Metro | `resolver: { unstable_conditionNames: ["react-native", "es2015"] }` (for the web use `browser` instead of `react-native`, without either a bundle can include two copies of the package, see [Two Copies in One Metro Bundle](https://nevware21.github.io/ts-utils/build-selection.html#two-copies-in-one-metro-bundle)) |
 
 > Notes:
 > - Select a build only when all of your target runtimes have the functions of its version, eg. `Object.hasOwn` and `Array.prototype.at` for the ES2022 build. The "Needs at least" column gives the earliest versions which have all of the functions whose polyfills the build leaves out, and which support ES2015 syntax (from MDN's browser compatibility data), except for the ESNext build (see the next note). Every browser on iOS needs the Safari version given, unless it uses its own engine (allowed in some regions).
