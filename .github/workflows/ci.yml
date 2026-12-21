@@ -56,6 +56,11 @@ jobs:
     - name: Bundle Runtime Checks
       run: npm run bundle-check
 
+    - name: Bundler tree-shaking checks
+      if: matrix.node == 22
+      run: npm run bundlers-treeshake-check
+      timeout-minutes: 15
+
     - name: TypeScript version checks
       if: matrix.node == 22
       run: npm run ts-versions-check

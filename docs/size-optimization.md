@@ -91,9 +91,18 @@ These measurements are for minified code and demonstrate the cumulative effect w
 // Good: Import individual functions
 import { isArray, arrForEach } from "@nevware21/ts-utils";
 
-// Bad: Imports everything, prevents effective tree-shaking
+// Also good: a namespace import whose functions are called directly, eg. tsUtils.isArray(value)
 import * as tsUtils from "@nevware21/ts-utils";
+
+// Bad: passing the namespace object on, eg. fn(tsUtils), Object.keys(tsUtils) or tsUtils[name], keeps every function
 ```
+
+A `require()` or a dynamic `import()` of the package can keep every function, depending on the bundler, so prefer a static import:
+
+- `require()`: Rollup, Rolldown, Vite and esbuild keep every function, and webpack and Rspack only tree-shake a destructured `const { isArray } = require("@nevware21/ts-utils")`
+- `import()`: esbuild keeps every function, and Rollup, Rolldown and Vite only tree-shake a destructured `const { isArray } = await import("@nevware21/ts-utils")`
+
+For the size of a bundle with each bundler (webpack, Rspack, Rollup, Rolldown, Vite, esbuild and Parcel) and each build which it can select, see [Bundle Sizes by Bundler](./bundler-sizes.md).
 
 ### Module Size Breakdown
 
