@@ -48,12 +48,11 @@ import { asString } from "./as_string";
 export function strTruncate(value: string, maxLength: number, suffix?: string): string {
     _throwIfNullOrUndefined(value);
 
-    let result: string;
     // Converted to an integer (NaN is 0)
     let length = _toInt(maxLength);
 
     if (length > 0) {
-        result = asString(value);
+        let result = asString(value);
 
         if (result[LENGTH] > length) {
             let theSuffix = (!suffix && isNullOrUndefined(suffix)) ? EMPTY : asString(suffix);
@@ -64,7 +63,9 @@ export function strTruncate(value: string, maxLength: number, suffix?: string): 
                 result = result[SUBSTRING](0, _cutLength(result, length - theSuffix[LENGTH])) + theSuffix;
             }
         }
+
+        return result;
     }
 
-    return result || EMPTY;
+    return EMPTY;
 }

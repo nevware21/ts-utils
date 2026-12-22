@@ -8,7 +8,7 @@
 
 import { safe } from "../helpers/safe";
 import { TimeoutOverrideFuncs } from "../helpers/types";
-import { UNDEFINED } from "./constants";
+import { UNDEF_VALUE, UNDEFINED } from "./constants";
 
 const GLOBAL_CONFIG_KEY = "__tsUtils$gblCfg";
 
@@ -71,25 +71,19 @@ let _globalCfg: { [key: string ]: any };
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _getGlobalValue(): Window {
-    var result: Window;
-
-    if (typeof globalThis !== UNDEFINED) {
-        result = globalThis;
+    if (typeof globalThis !== UNDEFINED && globalThis) {
+        return globalThis;
     }
 
-    if (!result && typeof self !== UNDEFINED) {
-        result = self;
+    if (typeof self !== UNDEFINED && self) {
+        return self;
     }
 
-    if (!result && typeof window !== UNDEFINED) {
-        result = window;
+    if (typeof window !== UNDEFINED && window) {
+        return window;
     }
 
-    if (!result && typeof global !== UNDEFINED) {
-        result = global;
-    }
-
-    return result;
+    return typeof global !== UNDEFINED ? global : UNDEF_VALUE;
 }
 
 /**
@@ -101,10 +95,10 @@ export function _getGlobalValue(): Window {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _getGlobalConfig(): TsUtilsGlobalConfig {
-    if (!_globalCfg) {
-        let gbl: any = safe(_getGlobalValue).v || {};
-        _globalCfg = gbl[GLOBAL_CONFIG_KEY] = gbl[GLOBAL_CONFIG_KEY] || {};
+    if (_globalCfg) {
+        return _globalCfg;
     }
 
-    return _globalCfg;
+    let gbl: any = safe(_getGlobalValue).v || {};
+    return (_globalCfg = gbl[GLOBAL_CONFIG_KEY] = gbl[GLOBAL_CONFIG_KEY] || {});
 }

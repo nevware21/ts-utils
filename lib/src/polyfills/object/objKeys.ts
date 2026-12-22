@@ -32,13 +32,16 @@ const _objPropIsEnum: (this: any, key: PropertyKey) => boolean = (/*#__PURE__*/_
  * one defined when it is called), unless getNames is passed (by polyObjKeys)
  */
 function _objIterateEntries<R>(obj: any, mapper: (theObj: any, key: string) => R, getNames?: (obj: any) => string[]): R[] {
-    const result: R[] = [];
-
     const theObj = _toObject(obj);
     // Without a native Object.getOwnPropertyNames when the module was loaded (eg. ES3) the one defined when it is called
     // is used, eg. the polyfill which the polyfills bundle installs (after this module was loaded) for polyObjEntries and
     // polyObjValues, while an ES3 polyfill isn't included here (with none it throws a TypeError)
     const keys = (getNames || _objGetOwnPropertyNames || (ObjClass as any)[GET_OWN_PROPERTY_NAMES])(theObj);
+    if (!keys[LENGTH]) {
+        return [];
+    }
+
+    const result: R[] = [];
     for (let idx = 0; idx < keys[LENGTH]; idx++) {
         let key = keys[idx];
         if (fnCall(_objPropIsEnum, theObj, key)) {

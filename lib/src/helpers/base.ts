@@ -241,7 +241,14 @@ export function isNullOrUndefined(value:  any): boolean {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function isStrictNullOrUndefined(value: any): value is null | undefined {
-    return value === NULL_VALUE || value === UNDEF_VALUE;
+    // Two returns, as otherwise Rollup 4.19 and later can take a known null or undefined, which an earlier call of the
+    // bundle passes to this, as the value of every call, eg. isArrayLike() was always false after encodeAsBase64(null)
+    // (#724)
+    if (value === NULL_VALUE) {
+        return true;
+    }
+
+    return value === UNDEF_VALUE;
 }
 
 /**

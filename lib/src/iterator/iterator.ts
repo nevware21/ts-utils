@@ -25,14 +25,14 @@ let _iterKey: PropertyKey;
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _getIterKey(): PropertyKey {
-    if (!_iterKey) {
-        let sym: any = getKnownSymbol(WellKnownSymbols.iterator);
-        // isSymbol() is also true for a polyfill symbol (an object), so the type is checked. The later builds have no
-        // symbol on a runtime without Symbol until the polyfills bundle is loaded, so it is resolved again by the next call
-        _iterKey = typeof sym === SYMBOL_TYPE ? sym : (sym && asString(sym));
+    if (_iterKey) {
+        return _iterKey;
     }
 
-    return _iterKey;
+    let sym: any = getKnownSymbol(WellKnownSymbols.iterator);
+    // isSymbol() is also true for a polyfill symbol (an object), so the type is checked. The later builds have no
+    // symbol on a runtime without Symbol until the polyfills bundle is loaded, so it is resolved again by the next call
+    return (_iterKey = typeof sym === SYMBOL_TYPE ? sym : (sym && asString(sym)));
 }
 
 /**

@@ -6,24 +6,21 @@
  * Licensed under the MIT license.
  */
 
-import { arrForEach } from "../array/forEach";
 import { isArray, isBoolean, isDate, isFunction, isNullOrUndefined, isObject, isTruthy } from "./base";
 import { objKeys } from "../object/object";
-import { LENGTH } from "../internal/constants";
+import { LENGTH, UNDEF_VALUE } from "../internal/constants";
 
 /*#__NO_SIDE_EFFECTS__*/
 function _checkLength(value: any, props: string[]) {
-    let result: any;
-
-    arrForEach(props, (prop) => {
+    for (let lp = 0; lp < props[LENGTH]; lp++) {
+        let prop = props[lp];
         if (prop in value) {
             let propValue = value[prop];
-            result = (isFunction(propValue) ? propValue() : propValue) > 0;
-            return -1;
+            return (isFunction(propValue) ? propValue() : propValue) > 0;
         }
-    });
+    }
 
-    return result;
+    return UNDEF_VALUE;
 }
 
 /*#__NO_SIDE_EFFECTS__*/

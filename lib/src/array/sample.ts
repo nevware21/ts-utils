@@ -10,6 +10,7 @@ import { isArrayLike } from "../helpers/base";
 import { mathFloor } from "../math/floor";
 import { mathRandom } from "../math/random";
 import { _toLength } from "../helpers/length";
+import { UNDEF_VALUE } from "../internal/constants";
 
 /**
  * The arrSample() method returns a random element from the array.
@@ -34,16 +35,14 @@ import { _toLength } from "../helpers/length";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrSample<T>(theArray: ArrayLike<T> | null | undefined): T | undefined {
-    let result: T | undefined;
-
     if (isArrayLike(theArray)) {
         // A fractional length is truncated (like the native functions), so the index is always within the length
         const len = _toLength(theArray);
         if (len !== 0) {
             const index = mathFloor(mathRandom() * len);
-            result = theArray[index];
+            return theArray[index];
         }
     }
 
-    return result;
+    return UNDEF_VALUE;
 }

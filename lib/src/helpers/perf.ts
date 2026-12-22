@@ -39,11 +39,11 @@ export function hasPerformance(): boolean {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function getPerformance(): Performance {
-    if (_globalLazyTestHooks.v.lzy || !_perf) {
-        _perf = createCachedValue(safe(getInst<Performance>, ["performance"]).v);
+    if (!_globalLazyTestHooks.v.lzy && _perf) {
+        return _perf.v;
     }
-    
-    return _perf.v;
+
+    return (_perf = createCachedValue(safe(getInst<Performance>, ["performance"]).v)).v;
 }
 
 /**

@@ -43,10 +43,10 @@ const UNSAFE_CLASSES = "TypeError,RangeError,SyntaxError,ReferenceError,EvalErro
  * @ignore
  * Adds the prototype of each of the named global classes which is defined, and the built-in prototype it inherits from
  * (eg. `%TypedArray%.prototype` for the typed arrays), to the unsafe targets and returns the names of the classes which
- * are not defined. Nothing that adds to the list may be annotated as having no side effects (`#__NO_SIDE_EFFECTS__`): a
- * bundler removes every call to such a function whose result is unused, which removed every prototype added that way
- * from the bundles (and from a consumer's esbuild bundle) from v0.14.0 until v0.20.0. The callers also always use the
- * result (the names of the missing classes), as Rollup removed a call which only updated the module variables.
+ * are not defined. Nothing that adds to the list may be annotated as having no side effects: a bundler removes every
+ * call to such a function whose result is unused, which removed every prototype added that way from the bundles (and
+ * from a consumer's esbuild bundle) from v0.14.0 until v0.20.0. The callers also always use the result (the names of
+ * the missing classes), as Rollup removed a call which only updated the module variables.
  * @param names - The names of the global classes to add
  * @returns The names of the classes which are not defined
  */

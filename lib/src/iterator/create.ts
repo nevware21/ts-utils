@@ -273,15 +273,24 @@ export function createIterator<T>(ctx: CreateIteratorContext<T>): Iterator<T> {
         };
     }
 
+    // Most iterators have neither a return() nor a throw() function
+    let hasReturn = ctx.r;
+    let hasThrow = ctx.t;
+    if (!hasReturn && !hasThrow) {
+        return {
+            next: _next
+        };
+    }
+
     let theIterator: Iterator<T> = {
         next: _next
     };
-    
-    if (ctx.r) {
+
+    if (hasReturn) {
         theIterator.return = _doneFn("r");
     }
 
-    if (ctx.t) {
+    if (hasThrow) {
         theIterator.throw = _doneFn("t");
     }
 

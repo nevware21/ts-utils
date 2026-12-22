@@ -44,8 +44,12 @@ import { _createSeenSet } from "../internal/identity_map";
 export function arrUnion<T>(...arrays: ArrayLike<T>[]): T[];
 /*#__NO_SIDE_EFFECTS__*/
 export function arrUnion<T>(): T[] {
-    let result: T[] = [];
     let theArgs = arguments;
+    if (!theArgs[LENGTH]) {
+        return [];
+    }
+
+    let result: T[] = [];
 
     // The values which have been added (compared like arrIncludes(), SameValueZero), so each is only added once
     let seen = _createSeenSet();

@@ -58,24 +58,22 @@ function _toBinary(value: string): string {
  * Decodes the base64 value, returning undefined when it isn't valid
  */
 function _decodeBase64(value: string): string {
-    let result: string;
-
     try {
         // The native atob() is used when there is one (it is called without a `this`, as it fails in a browser when
         // called as a member of another object), otherwise the polyfill, which follows the same rules as atob() (so it
         // also throws for a value which isn't valid)
-        result = _fromBinary((typeof atob === FUNCTION ? atob : _decodeBase64Polyfill)(value));
+        return _fromBinary((typeof atob === FUNCTION ? atob : _decodeBase64Polyfill)(value));
     } catch (e) {
         // The native atob() threw, eg. a runtime whose atob() is stricter about the padding or whitespace, so the
         // polyfill (which follows the spec) decides, it also throws for a value which isn't valid
         try {
-            result = _fromBinary(_decodeBase64Polyfill(value));
+            return _fromBinary(_decodeBase64Polyfill(value));
         } catch (e) {
             // Not a valid base64 value
         }
     }
 
-    return result;
+    return UNDEF_VALUE;
 }
 
 /**
@@ -196,11 +194,9 @@ export function normalizeJsName(jsName: string, camelCase?: boolean): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function encodeAsJson<T>(value: T, format?: boolean | number): string {
-    let result: string;
-
     if (isString(value)) {
         // encode if a character is not an alpha, numeric, space or some special characters
-        result = DBL_QUOTE + _strReplace(value, /[^\w .,\-!@#$%\^&*\(\)_+={}\[\]:;|<>?]/g, (match) => {
+        return DBL_QUOTE + _strReplace(value, /[^\w .,\-!@#$%\^&*\(\)_+={}\[\]:;|<>?]/g, (match) => {
             if(match === DBL_QUOTE || match === "\\") {
                 return "\\" + match;
             }
@@ -208,17 +204,15 @@ export function encodeAsJson<T>(value: T, format?: boolean | number): string {
             var hex = match.charCodeAt(0)[TO_STRING](16);
             return "\\u" + strPadStart(strUpper(hex), 4, "0");
         }) + DBL_QUOTE;
-    } else {
-        try {
-            result = JSON.stringify(value, NULL_VALUE, format ? (isNumber(format) ? format : 4) : UNDEF_VALUE);
-        } catch (e) {
-            // Unable to convert to JSON, so the exception is returned as a JSON string (escaped, so the result can be
-            // parsed even though the message or stack contains quotes or line breaks)
-            result = JSON.stringify(dumpObj(e));
-        }
     }
 
-    return result;
+    try {
+        return JSON.stringify(value, NULL_VALUE, format ? (isNumber(format) ? format : 4) : UNDEF_VALUE);
+    } catch (e) {
+        // Unable to convert to JSON, so the exception is returned as a JSON string (escaped, so the result can be
+        // parsed even though the message or stack contains quotes or line breaks)
+        return JSON.stringify(dumpObj(e));
+    }
 }
 
 /**
@@ -278,15 +272,13 @@ export function encodeAsHtml(value: string) {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function encodeAsBase64(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
         // The native btoa() is used when there is one (called without a `this`, see _decodeBase64()), otherwise the
         // polyfill
-        result = (typeof btoa === FUNCTION ? btoa : _encodeBase64Polyfill)(_toBinary(asString(value)));
+        return (typeof btoa === FUNCTION ? btoa : _encodeBase64Polyfill)(_toBinary(asString(value))) || EMPTY;
     }
 
-    return result || EMPTY;
+    return EMPTY;
 }
 
 /**
@@ -309,13 +301,11 @@ export function encodeAsBase64(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function decodeBase64(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
-        result = _decodeBase64(asString(value));
+        return _decodeBase64(asString(value)) || value || EMPTY;
     }
 
-    return result || value || EMPTY;
+    return EMPTY;
 }
 
 /**
@@ -362,14 +352,12 @@ export function encodeAsBase64Url(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function decodeBase64Url(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
         // Like atob() the padding is optional, so only the URL-safe characters need to be converted back
-        result = _decodeBase64(_strReplace(_strReplace(asString(value), /-/g, "+"), /_/g, "/"));
+        return _decodeBase64(_strReplace(_strReplace(asString(value), /-/g, "+"), /_/g, "/")) || value || EMPTY;
     }
 
-    return result || value || EMPTY;
+    return EMPTY;
 }
 
 /**
@@ -391,22 +379,20 @@ export function decodeBase64Url(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function encodeAsHex(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
-        result = _toBinary(asString(value));
+        let binary = _toBinary(asString(value));
 
         let hex = [];
-        for (let idx = 0; idx < result[LENGTH]; idx++) {
-            let code = result.charCodeAt(idx);
+        for (let idx = 0; idx < binary[LENGTH]; idx++) {
+            let code = binary.charCodeAt(idx);
 
             hex.push(HEX_CHARS[(code >> 4) & 0xf], HEX_CHARS[code & 0xf]);
         }
 
-        result = hex.join("");
+        return hex.join("") || value || EMPTY;
     }
 
-    return result || value || EMPTY;
+    return EMPTY;
 }
 
 /**
@@ -457,17 +443,15 @@ export function decodeHex(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function encodeAsUri(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
         try {
-            result = encodeURIComponent(asString(value));
+            return encodeURIComponent(asString(value)) || value || EMPTY;
         } catch (e) {
             // Use original string on error
         }
     }
-    
-    return result || value || EMPTY;
+
+    return value || EMPTY;
 }
 
 /**
@@ -485,17 +469,15 @@ export function encodeAsUri(value: string): string {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function decodeUri(value: string): string {
-    let result: string;
-
     if (value || !isStrictNullOrUndefined(value)) {
         try {
-            result = decodeURIComponent(asString(value));
+            return decodeURIComponent(asString(value)) || value || EMPTY;
         } catch (e) {
             // Use original string on error
         }
     }
 
-    return result || value || EMPTY;
+    return value || EMPTY;
 }
 
 /**

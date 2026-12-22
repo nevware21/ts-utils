@@ -34,6 +34,12 @@ describe("arrUnion", () => {
         assert.deepEqual(arrUnion([1, 2, 3]), [1, 2, 3]);
     });
 
+    it("should return a new empty array when called without any arrays", () => {
+        const result = arrUnion();
+        assert.deepEqual(result, []);
+        assert.notEqual(arrUnion(), result, "a new array for each call");
+    });
+
     it("should work with array-like objects", () => {
         const arrayLike = { length: 2, 0: 1, 1: 2 };
         assert.deepEqual(arrUnion(arrayLike, [2, 3]), [1, 2, 3]);
