@@ -75,8 +75,6 @@ export function arrWith<T>(theArray: ArrayLike<T>, index: number, value: T): T[]
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function polyArrWith<T>(theArray: ArrayLike<T>, index: number, value: T): T[] {
-    let result: T[];
-
     // Like the native function the value is converted to an object (null and undefined throw a TypeError), and then its
     // length is converted (eg. a string length)
     const theObj = _toObject(theArray);
@@ -98,7 +96,7 @@ export function polyArrWith<T>(theArray: ArrayLike<T>, index: number, value: T):
     // Like the native function the new array is created with the length, and every other index is read into it (so an
     // empty slot is undefined), and (like polyArrFrom) each value is added as an own property, so a setter or read-only
     // property of the same index on Array.prototype (or Object.prototype) doesn't stop it being added
-    result = new ArrCls(len);
+    const result: T[] = new ArrCls(len);
     for (let lp = 0; lp < len; lp++) {
         _pushOwnValue(result, lp === idx ? value : (theObj as any)[lp], lp);
     }

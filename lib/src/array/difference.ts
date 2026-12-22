@@ -48,9 +48,9 @@ export function arrDifference<T>(theArray: ArrayLike<T> | null | undefined, ...e
 
 /*#__NO_SIDE_EFFECTS__*/
 export function arrDifference<T>(theArray: ArrayLike<T> | null | undefined): T[] {
-    let result: T[] = [];
-
     if (isArrayLike(theArray)) {
+        let result: T[] = [];
+
         // The arrays to exclude are the arguments after theArray, which are only read so they are not copied into a new
         // array (any value which isn't an array-like is ignored)
         let theArgs = arguments;
@@ -78,7 +78,9 @@ export function arrDifference<T>(theArray: ArrayLike<T> | null | undefined): T[]
 
             result.push(item);
         });
+
+        return result;
     }
-    
-    return result;
+
+    return [];
 }

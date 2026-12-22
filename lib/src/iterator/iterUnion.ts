@@ -28,6 +28,10 @@ export function iterUnion<T>(...iters: Array<Iterator<T> | Iterable<T>>): T[];
 export function iterUnion<T>(): T[] {
     // The iterators are only read, so the arguments are used rather than copied into a new array
     let iters: ArrayLike<Iterator<T> | Iterable<T>> = arguments;
+    if (!iters[LENGTH]) {
+        return [];
+    }
+
     let result: T[] = [];
 
     // The values which have been added (compared like arrIncludes(), SameValueZero), so a value is found in the set

@@ -39,17 +39,19 @@ import { asString } from "./as_string";
 export function strCount(value: string, searchString: string): number {
     _throwIfNullOrUndefined(value);
 
-    let count = 0;
-    let pos = 0;
     let matcher = asString(searchString);
 
     if (matcher !== EMPTY) {
+        let count = 0;
+        let pos = 0;
         let theValue = asString(value);
         while ((pos = theValue.indexOf(matcher, pos)) !== -1) {
             count++;
             pos += matcher[LENGTH];
         }
+
+        return count;
     }
 
-    return count;
+    return 0;
 }

@@ -26,17 +26,19 @@ import { strStartsWith } from "./starts_with";
 export function strStartsWithAny(value: string, searchValues: ArrayLike<string>, position?: number): boolean {
     _throwIfNullOrUndefined(value);
 
-    let result = false;
     if (searchValues && searchValues[LENGTH]) {
+        let result = false;
         arrForEach(searchValues, (searchValue) => {
             if (strStartsWith(value, searchValue, position)) {
                 result = true;
                 return -1;
             }
         });
+
+        return result;
     }
 
-    return result;
+    return false;
 }
 
 /**
@@ -53,15 +55,17 @@ export function strStartsWithAny(value: string, searchValues: ArrayLike<string>,
 export function strEndsWithAny(value: string, searchValues: ArrayLike<string>, length?: number): boolean {
     _throwIfNullOrUndefined(value);
 
-    let result = false;
     if (searchValues && searchValues[LENGTH]) {
+        let result = false;
         arrForEach(searchValues, (searchValue) => {
             if (strEndsWith(value, searchValue, length)) {
                 result = true;
                 return -1;
             }
         });
+
+        return result;
     }
 
-    return result;
+    return false;
 }

@@ -44,6 +44,10 @@ export function iterDifference<T>(iter: Iterator<T> | Iterable<T>): T[] {
         });
     }
 
+    if (!sourceValues[LENGTH]) {
+        return [];
+    }
+
     let result: T[] = [];
     arrForEach(sourceValues, (value) => {
         !excluded.has(value) && result.push(value);

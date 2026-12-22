@@ -39,9 +39,8 @@ import { arrForEach } from "./forEach";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrUnique<T>(theArray: ArrayLike<T> | null | undefined): T[] {
-    const result: T[] = [];
-
     if (isArrayLike(theArray)) {
+        const result: T[] = [];
         const seen = _createSeenSet();
 
         arrForEach(theArray, (item) => {
@@ -50,7 +49,9 @@ export function arrUnique<T>(theArray: ArrayLike<T> | null | undefined): T[] {
                 result.push(item);
             }
         });
+
+        return result;
     }
 
-    return result;
+    return [];
 }

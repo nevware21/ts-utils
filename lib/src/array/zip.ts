@@ -38,7 +38,6 @@ export function arrZip(...arrays: ArrayLike<any>[]): any[][];
 export function arrZip(): any[][] {
     // The arrays are only read, so the arguments are used rather than copied into a new array
     let arrays: ArrayLike<ArrayLike<any>> = arguments;
-    let result: any[][];
 
     if (arrays[LENGTH] !== 0) {
         // Filter out null/undefined arrays and find the minimum length
@@ -61,7 +60,7 @@ export function arrZip(): any[][] {
             // A result which would be longer than an array can be (2^32 - 1), eg. when every array has an Infinity length,
             // is not created (rather than adding groups until the runtime runs out of memory)
             if (minLen !== 0 && minLen <= 0xFFFFFFFF) {
-                result = [];
+                const result: any[][] = [];
 
                 for (let lp = 0; lp < minLen; lp++) {
                     const group: any[] = [];
@@ -72,9 +71,11 @@ export function arrZip(): any[][] {
 
                     result.push(group);
                 }
+
+                return result;
             }
         }
     }
-    
-    return result || [];
+
+    return [];
 }

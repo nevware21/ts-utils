@@ -190,6 +190,11 @@ describe("encodeAsBase64 / decodeBase64", () => {
         assert.equal(decodeBase64(""), "");
     });
 
+    it("decodeBase64 of null / undefined", () => {
+        assert.equal(decodeBase64(null as any), "");
+        assert.equal(decodeBase64(undefined as any), "");
+    });
+
     it("basic string encoding/decoding", () => {
         assert.equal(encodeAsBase64("Hello"), "SGVsbG8=");
         assert.equal(decodeBase64("SGVsbG8="), "Hello");
@@ -222,6 +227,11 @@ describe("encodeAsBase64Url / decodeBase64Url", () => {
         assert.equal(encodeAsBase64Url(undefined as any), "");
         assert.equal(encodeAsBase64Url(""), "");
         assert.equal(decodeBase64Url(""), "");
+    });
+
+    it("decodeBase64Url of null / undefined", () => {
+        assert.equal(decodeBase64Url(null as any), "");
+        assert.equal(decodeBase64Url(undefined as any), "");
     });
 
     it("URL safe encoding/decoding", () => {
@@ -288,6 +298,17 @@ describe("encodeAsUri / decodeUri", () => {
         assert.equal(encodeAsUri(undefined as any), "");
         assert.equal(encodeAsUri(""), "");
         assert.equal(decodeUri(""), "");
+    });
+
+    it("decodeUri of null / undefined", () => {
+        assert.equal(decodeUri(null as any), "");
+        assert.equal(decodeUri(undefined as any), "");
+    });
+
+    it("returns the value when it can't be encoded or decoded", () => {
+        assert.equal(encodeAsUri("\uD800"), "\uD800", "an unpaired surrogate can't be encoded");
+        assert.equal(decodeUri("%"), "%", "a % without two hex digits can't be decoded");
+        assert.equal(decodeUri("%E0%A4%A"), "%E0%A4%A", "an incomplete UTF-8 sequence can't be decoded");
     });
 
     it("basic URI encoding/decoding", () => {

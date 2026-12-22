@@ -36,8 +36,12 @@ import { objHasOwn } from "../object/has_own";
 export function arrIndexKeys<T = any>(value: ArrayLike<T>): number[] {
     _throwIfNullOrUndefined(value);
 
-    let keys: number[] = [];
     let len = _toLength(value);
+    if (!len) {
+        return [];
+    }
+
+    let keys: number[] = [];
     for (let lp = 0; lp < len; lp++) {
         if (objHasOwn(value, lp)) {
             keys.push(lp);

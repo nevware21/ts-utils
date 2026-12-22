@@ -28,7 +28,11 @@ let _symbolKeyFor: ICachedValue<(sym: symbol) => string | undefined>;
  */
 /*#__NO_SIDE_EFFECTS__*/
 function _getSymbolValue(): ICachedValue<Symbol> {
-    return (!_globalLazyTestHooks.v.lzy ? _symbol : 0) || (_symbol = (/*#__PURE__*/createCachedValue(safe(getInst<Symbol>, [SYMBOL]).v)));
+    if (!_globalLazyTestHooks.v.lzy && _symbol) {
+        return _symbol;
+    }
+
+    return (_symbol = (/*#__PURE__*/createCachedValue(safe(getInst<Symbol>, [SYMBOL]).v)));
 }
 
 function _getSymbolKey<R>(key: string) {
