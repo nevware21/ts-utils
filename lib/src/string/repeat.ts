@@ -61,7 +61,6 @@ export function polyStrRepeat(value: string, count: number): string {
     // and a negative or infinite count throws a RangeError (even for an empty string)
     let pad = _toString(value);
     let num = _toInt(count);
-    let result = EMPTY;
     if (num < 0 || num === Infinity) {
         throwRangeError("invalid count must be >= 0 && < Infinity");
     }
@@ -73,12 +72,15 @@ export function polyStrRepeat(value: string, count: number): string {
             throwRangeError("Invalid string length");
         }
 
+        let result = EMPTY;
         for (;num > 0; (num >>>= 1) && (pad += pad)) {
             if (num & 1) {
                 result += pad;
             }
         }
+
+        return result;
     }
 
-    return result;
+    return EMPTY;
 }

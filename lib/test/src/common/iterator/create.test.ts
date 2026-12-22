@@ -517,3 +517,25 @@ describe("createIterator results keep their value", () => {
         assert.equal(doneValue, undefined, "The done result's own value is used");
     });
 });
+
+describe("createIterator functions", () => {
+    it("has a throw() but no return() when the ctx has only a throw function", () => {
+        const thrown: any[] = [];
+        const iterator: any = createIterator<number>({
+            n: function() {
+                this.v = 1;
+                return false;
+            },
+            t: (value) => {
+                thrown.push(value);
+                return value;
+            }
+        });
+
+        assert.deepEqual(objKeys(iterator), ["next", "throw"]);
+        assert.deepEqual(iterator.next(), { value: 1, done: false });
+        assert.deepEqual(iterator.throw(5), { value: 5, done: true });
+        assert.deepEqual(thrown, [5]);
+        assert.deepEqual(iterator.next(), { value: undefined, done: true }, "done after throw()");
+    });
+});

@@ -57,7 +57,7 @@ export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) =>
     let lazyValue = { } as ILazyValue<T>;
     lazyValue.b = _globalLazyTestHooks.v.lzy;
 
-    objDefineProp(lazyValue, "v", {
+    return objDefineProp(lazyValue, "v", {
         configurable: true,
         get: function () {
             let result = fnApply(cb, null, argArray);
@@ -73,8 +73,6 @@ export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) =>
             return result;
         }
     });
-
-    return lazyValue;
 }
 
 /**
@@ -154,7 +152,7 @@ export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb
         }
     };
 
-    objDefineProp(lazyValue, "v", {
+    return objDefineProp(lazyValue, "v", {
         configurable: true,
         get: function () {
             let result = fnApply(cb, null, argArray);
@@ -162,7 +160,7 @@ export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb
                 // Just replace the value
                 _setValue(result);
             }
-            
+
             if (_globalLazyTestHooks.v.lzy && lazyValue.b !== _globalLazyTestHooks.v.lzy) {
                 lazyValue.b = _globalLazyTestHooks.v.lzy;
             }
@@ -171,6 +169,4 @@ export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb
         },
         set: _setValue
     });
-
-    return lazyValue;
 }

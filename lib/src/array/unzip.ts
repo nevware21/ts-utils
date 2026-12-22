@@ -33,8 +33,6 @@ import { arrForEach } from "./forEach";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrUnzip(theArray: ArrayLike<ArrayLike<any>> | null | undefined): any[][] {
-    let result: any[][];
-
     if (isArrayLike(theArray)) {
         const len = _toLength(theArray);
 
@@ -56,7 +54,7 @@ export function arrUnzip(theArray: ArrayLike<ArrayLike<any>> | null | undefined)
             // not created (rather than adding arrays until the runtime runs out of memory)
             if (maxLen !== 0 && maxLen <= 0xFFFFFFFF) {
                 // Create result arrays
-                result = [];
+                const result: any[][] = [];
 
                 for (let lp = 0; lp < maxLen; lp++) {
                     result.push([]);
@@ -72,9 +70,11 @@ export function arrUnzip(theArray: ArrayLike<ArrayLike<any>> | null | undefined)
                         }
                     }
                 });
+
+                return result;
             }
         }
     }
 
-    return result || [];
+    return [];
 }

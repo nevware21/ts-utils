@@ -106,7 +106,7 @@ export function dumpObj(object: any, format?: boolean | number, maxLength?: numb
         // The "..." is included in the length, a length less than 3 is rounded up to 3 (substring() treats the negative
         // end as 0, so the result is "..."), a fraction is rounded down (by substring()), and a surrogate pair is not
         // split. Only a number is used, so the array passed to a callback (eg. arr.map(dumpObj)) doesn't limit it
-        result = result[SUBSTRING](0, _cutLength(result, maxLength - 3)) + "...";
+        return result[SUBSTRING](0, _cutLength(result, maxLength - 3)) + "...";
     }
 
     return result;

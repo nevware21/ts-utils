@@ -39,9 +39,8 @@ import { arrForEach } from "./forEach";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrChunk<T>(theArray: ArrayLike<T> | null | undefined, size: number): T[][] {
-    const result: T[][] = [];
-    
     if (isArrayLike(theArray) && size > 0) {
+        const result: T[][] = [];
         let idx = 0;
         let chunkIdx = -1;
 
@@ -54,7 +53,9 @@ export function arrChunk<T>(theArray: ArrayLike<T> | null | undefined, size: num
             result[chunkIdx].push(item);
             idx++;
         });
+
+        return result;
     }
 
-    return result;
+    return [];
 }

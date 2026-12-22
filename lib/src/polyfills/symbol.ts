@@ -27,13 +27,13 @@ let _polyId = 0;
 
 /*#__NO_SIDE_EFFECTS__*/
 function _globalSymbolRegistry(): _GlobalPolySymbols {
-    if (!_polySymbols) {
-        let gblCfg = _getGlobalConfig();
-        // The keys have no prototype, so a key which is an Object.prototype name (eg. "__proto__") is its own key
-        _polySymbols = gblCfg.gblSym = gblCfg.gblSym || { k: _objCreateNull(), s: {} };
+    if (_polySymbols) {
+        return _polySymbols;
     }
 
-    return _polySymbols;
+    let gblCfg = _getGlobalConfig();
+    // The keys have no prototype, so a key which is an Object.prototype name (eg. "__proto__") is its own key
+    return (_polySymbols = gblCfg.gblSym = gblCfg.gblSym || { k: _objCreateNull(), s: {} });
 }
 
 /**
@@ -153,7 +153,6 @@ export function polySymbolKeyFor(sym: symbol): string | undefined {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
-    let result: symbol;
     // Only a name of the map itself (not an inherited one, eg. "toString"), checked with the intrinsic hasOwnProperty
     // (the map is an object, so objHasOwn's checks of the value aren't needed)
     let theMap = _getWellKnownSymbolMap();
@@ -164,8 +163,8 @@ export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
         // polyfills bundle and to the ES2015 and later builds (which use its Symbol polyfill), and to another copy
         let registry = _globalSymbolRegistry();
         let cache: any = registry.w || (registry.w = _objCreateNull());
-        result = cache[knownName] || (cache[knownName] = polyNewSymbol(SYMBOL + "." + knownName));
+        return cache[knownName] || (cache[knownName] = polyNewSymbol(SYMBOL + "." + knownName));
     }
 
-    return result
+    return UNDEF_VALUE;
 }

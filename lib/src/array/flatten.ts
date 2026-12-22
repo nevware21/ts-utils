@@ -110,9 +110,8 @@ export function arrFlatten<A extends ArrayLike<any>, D extends number = 1>(theAr
 export function arrFlatten<T>(theArray: ArrayLike<T | any[]> | null | undefined, depth?: number): any[];
 /*#__NO_SIDE_EFFECTS__*/
 export function arrFlatten<T>(theArray: ArrayLike<T | any[]> | null | undefined, depth?: number): any[] {
-    const result: any[] = [];
-
     if (isArrayLike(theArray)) {
+        const result: any[] = [];
         const d = isUndefined(depth) ? 1 : depth;
 
         // A level is only flattened while at least 1 level is left, so (like Array.prototype.flat() converting the depth
@@ -124,7 +123,9 @@ export function arrFlatten<T>(theArray: ArrayLike<T | any[]> | null | undefined,
                 result.push(item);
             }
         });
+
+        return result;
     }
 
-    return result;
+    return [];
 }

@@ -160,17 +160,17 @@ let _wellKnownSymbolMap: any;
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _getWellKnownSymbolMap(): any {
-    if (!_wellKnownSymbolMap) {
-        let theMap: any = {};
-        let names = "asyncIterator,hasInstance,isConcatSpreadable,iterator,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables".split(",");
-        for (let idx = 0; idx < names[LENGTH]; idx++) {
-            _assignMapValue(theMap, names[idx], names[idx]);
-            _assignMapValue(theMap, idx, names[idx]);
-        }
-
-        _wellKnownSymbolMap = objFreeze(theMap);
+    if (_wellKnownSymbolMap) {
+        return _wellKnownSymbolMap;
     }
 
-    return _wellKnownSymbolMap;
+    let theMap: any = {};
+    let names = "asyncIterator,hasInstance,isConcatSpreadable,iterator,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables".split(",");
+    for (let idx = 0; idx < names[LENGTH]; idx++) {
+        _assignMapValue(theMap, names[idx], names[idx]);
+        _assignMapValue(theMap, idx, names[idx]);
+    }
+
+    return (_wellKnownSymbolMap = objFreeze(theMap));
 }
 

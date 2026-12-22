@@ -31,11 +31,11 @@ let _cachedGlobal: ICachedValue<Window>;
 export function _getGlobalInstFn<T>(getFn: (...args: unknown[]) => T, theArgs?: unknown[]): () => T | null | undefined {
     let cachedValue: ICachedValue<T>;
     return function() {
-        if (_globalLazyTestHooks.v.lzy || !cachedValue) {
-            cachedValue = createCachedValue(safe(getFn, theArgs).v);
+        if (!_globalLazyTestHooks.v.lzy && cachedValue) {
+            return cachedValue.v;
         }
-        
-        return cachedValue.v;
+
+        return (cachedValue = createCachedValue(safe(getFn, theArgs).v)).v;
     }
 }
 
@@ -85,22 +85,22 @@ export function lazySafeGetInst<T>(name: string | number | symbol) : ILazyValue<
  * of the properties or functions. And this caches the lookup of the global as in some environments
  * this can be an expensive operation.
  * @group Environment
- * @param useCached - [Optional] used for testing to bypass the cached lookup, when `true` this will
+ * @param useCached - [Optional] used for testing to bypass the cached lookup, when `false` this will
  * cause the cached global to be reset.
  */
 export function getGlobal(useCached?: boolean): Window {
-    if (_globalLazyTestHooks.v.lzy || !_cachedGlobal || useCached === false) {
-        _cachedGlobal = createCachedValue(safe(_getGlobalValue).v || NULL_VALUE);
+    if (!_globalLazyTestHooks.v.lzy && _cachedGlobal && useCached !== false) {
+        return _cachedGlobal.v;
     }
 
-    return _cachedGlobal.v;
+    return (_cachedGlobal = createCachedValue(safe(_getGlobalValue).v || NULL_VALUE)).v;
 }
 
 /**
  * Return the named global object if available, will return null if the object is not available.
  * @group Environment
  * @param name - The globally named object, may be any valid property key (string, number or symbol)
- * @param useCached - [Optional] used for testing to bypass the cached lookup, when `true` this will
+ * @param useCached - [Optional] used for testing to bypass the cached lookup, when `false` this will
  * cause the cached global to be reset.
  * @example
  * ```ts
@@ -113,7 +113,7 @@ export function getGlobal(useCached?: boolean): Window {
  * // getInst("myGlobal") === "Darkness"
  *
  * let promiseCls = getInst("Promise");
- * // May throw if the global is not supported by the runtime
+ * // null if Promise is not supported by the runtime
  * // otherwise the Promise class.
  * ```
  */

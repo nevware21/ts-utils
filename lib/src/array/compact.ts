@@ -32,15 +32,16 @@ import { arrForEach } from "./forEach";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrCompact<T>(theArray: ArrayLike<T | null | undefined | false | 0 | ""> | null | undefined): T[] {
-    const result: T[] = [];
-
     if (isArrayLike(theArray)) {
+        const result: T[] = [];
         arrForEach(theArray, (item) => {
             if (item) {
                 result.push(item);
             }
         });
+
+        return result;
     }
 
-    return result;
+    return [];
 }

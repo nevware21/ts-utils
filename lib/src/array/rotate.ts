@@ -45,9 +45,9 @@ import { _toLength } from "../helpers/length";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function arrRotate<T>(theArray: ArrayLike<T> | null | undefined, count: number): T[] {
-    let result: T[];
-
     if (isArrayLike(theArray)) {
+        let result: T[];
+
         // A fractional length is truncated (like the native functions), so the rotation is a whole number of positions
         const len = _toLength(theArray);
 
@@ -81,10 +81,8 @@ export function arrRotate<T>(theArray: ArrayLike<T> | null | undefined, count: n
             }
         }
 
-        if (!result) {
-            result = _arrSliceToArr(theArray);
-        }
+        return result || _arrSliceToArr(theArray);
     }
 
-    return result || [];
+    return [];
 }

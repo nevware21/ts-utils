@@ -261,16 +261,14 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
 
     theTimerHandler[UNREF] = _unref;
 
-    theTimerHandler = objDefineProp(theTimerHandler, ENABLED, {
-        get: () => !!timerId,
-        set: (value: boolean) => {
-            !value && timerId && _cancel();
-            value && !timerId && _refresh();
-        }
-    });
-
     return {
-        h: theTimerHandler,
+        h: objDefineProp(theTimerHandler, ENABLED, {
+            get: () => !!timerId,
+            set: (value: boolean) => {
+                !value && timerId && _cancel();
+                value && !timerId && _refresh();
+            }
+        }),
         dn: (keep?: boolean) => {
             !keep && (timerId = NULL_VALUE);
             changes++;

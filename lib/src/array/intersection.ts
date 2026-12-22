@@ -61,8 +61,6 @@ export function arrIntersection<T>(): T[] {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function _arrIntersection<T>(theArrays: ArrayLike<ArrayLike<T>>): T[] {
-    const result: T[] = [];
-
     // Index 0 is only read when there is at least one value, as with none an index 0 inherited by the arguments (or
     // the values of iterIntersection()) would be used
     const firstArray = theArrays[LENGTH] && theArrays[0];
@@ -77,6 +75,7 @@ export function _arrIntersection<T>(theArrays: ArrayLike<ArrayLike<T>>): T[] {
         // like an array-like (its length is converted like the native functions, an empty slot is undefined and a
         // string is read by its characters, rather than its own includes() matching a substring)
         const laterIncludes: Array<(item: T) => boolean> = [];
+        const result: T[] = [];
 
         // The values which have been added, so each is only added once
         const seen = _createSeenSet();
@@ -97,7 +96,9 @@ export function _arrIntersection<T>(theArrays: ArrayLike<ArrayLike<T>>): T[] {
                 result.push(item);
             }
         });
+
+        return result;
     }
 
-    return result;
+    return [];
 }
