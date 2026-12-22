@@ -1,5 +1,13 @@
 # Unreleased
 
+## Changelog
+
+### Features
+
+### Bug Fixes
+
+# v0.21.2 Dec 22nd, 2026
+
 ## Upgrading from v0.21.1
 
 ### Breaking and behaviour changes
@@ -13,9 +21,11 @@
     - Nuxt's server build with Nitro's Node presets (eg. `node-server`, the default) now leaves the package external, as it did with v0.20.1, so Node loads the UMD module at run time where the server bundle had the tree-shaken ES module. `nitro: { externals: { inline: ["@nevware21/ts-utils"] } }` in `nuxt.config` bundles it again
   - Jest 30's ES module mode with a browser environment and Metro for the web now use the UMD module for an import (was the ES module), the one which a `require()` uses
 
-## Changelog
+### Known dependent projects
 
-### Features
+`@nevware21/chromacon` and ApplicationInsights-JS check the size of their bundles, so they need to raise some of their limits when they update to this release. `@nevware21/ts-async`, `@nevware21/ts-debug`, `@nevware21/tripwire`, `@nevware21/watchable`, `@nevware21/ts-preproc`, `@nevware21/rollup-pre-proc`, the nevware21 grunt plugins, `@microsoft/dynamicproto-js`, `@microsoft/applicationinsights-react-js`, `@microsoft/applicationinsights-react-native` and `@microsoft/applicationinsights-angularplugin-js` need no changes.
+
+## Changelog
 
 ### Bug Fixes
 
@@ -31,6 +41,8 @@
 ### Repository Improvements
 
 - A new check (`npm run bundlers-treeshake-check`) bundles an import of the packed package with webpack, Rspack, Rollup, Rolldown, Vite, esbuild and Parcel, for each build which the bundler can select, and checks that the bundler selects the build's ES module, that the bundle is tree-shaken, runs, gives the dist module's results and has one copy of the package when it both imports and requires it, and that webpack shares the package with its version as a Module Federation shared module. The new [Bundle Sizes by Bundler](https://nevware21.github.io/ts-utils/bundler-sizes.html) page has the sizes
+
+[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.21.1...0.21.2)
 
 # v0.21.1 Dec 16th, 2026
 
