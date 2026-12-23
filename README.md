@@ -377,7 +377,7 @@ The main entry points use the ES5 builds, which run in the latest browsers and i
 
 | Build | Format | Used by | Language | ![Chrome](https://raw.githubusercontent.com/alrra/browser-logos/master/src/chrome/chrome_48x48.png) ![Firefox](https://raw.githubusercontent.com/alrra/browser-logos/master/src/firefox/firefox_48x48.png) ![Edge](https://raw.githubusercontent.com/alrra/browser-logos/master/src/edge/edge_48x48.png) ![Opera](https://raw.githubusercontent.com/alrra/browser-logos/master/src/opera/opera_48x48.png) ![Safari](https://raw.githubusercontent.com/alrra/browser-logos/master/src/safari/safari_48x48.png) | ![IE](https://raw.githubusercontent.com/alrra/browser-logos/36.0.0/internet-explorer/internet-explorer_48x48.png) |
 |-------|--------|---------|:--------:|:---:|:---:|
-| `dist/es5/main/ts-utils.js` | UMD (CommonJS, AMD or a global) | The `main` field, and Node (both `require()` and `import`) | ES5 | Latest ✔ | 9+ ✔ |
+| `dist/es5/main/ts-utils.js` | UMD (CommonJS, AMD or a global) | The `main` and `jsdelivr` fields, and Node (both `require()` and `import`) | ES5 | Latest ✔ | 9+ ✔ |
 | `dist/es5/mod/ts-utils.js` | ES module | The `module` field, and bundlers | ES5 | Latest ✔ | 9+ ✔ (bundled) |
 | `bundle/es5/umd/ts-utils.js` | UMD (CommonJS, AMD or a global) | A script tag, an AMD loader or `require()` | ES5 | Latest ✔ | 9+ ✔ |
 | `bundle/es5/iife/ts-utils.js` | IIFE (sets the `nevware21["ts-utils"]` global) | A script tag | ES5 | Latest ✔ | 9+ ✔ |

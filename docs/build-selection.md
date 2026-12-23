@@ -24,6 +24,7 @@ These are the entry points of the package's `package.json`:
     "types": "./dist/types/ts-utils.d.ts",
     "main": "./dist/es5/main/ts-utils.js",
     "module": "./dist/es5/mod/ts-utils.js",
+    "jsdelivr": "./dist/es5/main/ts-utils.js",
     "browser": {
         "./dist/es5/main/browser-impl.js": "./dist/es5/mod/ts-utils.js",
         "./dist/es6/main/browser-impl.js": "./dist/es6/mod/ts-utils.js",
@@ -97,6 +98,8 @@ These are the entry points of the package's `package.json`:
 ```
 
 The top-level `esnext`, `esnext:main` and `esnext:module` fields are the ES2015 build (`dist/es6`), while the `esnext` key in `exports` is the ESNext build (`dist/esnext`). They share a name, but the `esnext` main field isn't a condition, and the `esnext` condition selects the ESNext build, not ES2015.
+
+The `jsdelivr` field is the file which jsDelivr serves (minified) for a URL without a file path, eg. `<script src="https://cdn.jsdelivr.net/npm/@nevware21/ts-utils@x.y.z"></script>` (use a specific version in production, see [Choosing the Version](https://nevware21.github.io/ts-utils/polyfills.html#choosing-the-version)). Bundlers and Node don't read it. jsDelivr minifies this file itself, so for a script tag with an `integrity` attribute use the package's own minified bundle, eg. `https://cdn.jsdelivr.net/npm/@nevware21/ts-utils@x.y.z/bundle/es5/umd/ts-utils.min.js`. Use that bundle for v0.21.2 too, as it doesn't have the field: jsDelivr then uses the `browser` condition, whose file is a CommonJS module, so `https://cdn.jsdelivr.net/npm/@nevware21/ts-utils@0.21.2` fails in a script tag with `module is not defined`. The polyfills bundles are loaded by their path, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html).
 
 The `"./*"` entry is for the polyfills bundles, which are imported by their path, see [Loading the Polyfills](https://nevware21.github.io/ts-utils/polyfills.html). Importing any other file by its path is not supported. It may work today, but it can stop working in any future release.
 

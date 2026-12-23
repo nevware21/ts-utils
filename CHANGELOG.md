@@ -6,6 +6,8 @@
 
 ### Bug Fixes
 
+- [#730](https://github.com/nevware21/ts-utils/issues/730) jsDelivr serves the UMD build for the package's default URL (`https://cdn.jsdelivr.net/npm/@nevware21/ts-utils`) again, as `package.json` has a `jsdelivr` field. In v0.21.2 it served the CommonJS file of the new `browser` condition, so a script tag failed with `module is not defined`. unpkg, URLs with a file path, bundlers and Node were not affected
+
 # v0.21.2 Dec 22nd, 2026
 
 ## Upgrading from v0.21.1
