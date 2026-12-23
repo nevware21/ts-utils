@@ -177,6 +177,7 @@
     "types": "./dist/types/ts-utils.d.ts",
     "main": "./dist/es5/main/ts-utils.js",
     "module": "./dist/es5/mod/ts-utils.js",
+    "jsdelivr": "./dist/es5/main/ts-utils.js",
     "browser": {
         "./dist/es5/main/browser-impl.js": "./dist/es5/mod/ts-utils.js",
         "./dist/es6/main/browser-impl.js": "./dist/es6/mod/ts-utils.js",
