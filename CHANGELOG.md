@@ -7,6 +7,7 @@
 ### Bug Fixes
 
 - [#730](https://github.com/nevware21/ts-utils/issues/730) jsDelivr serves the UMD build for the package's default URL (`https://cdn.jsdelivr.net/npm/@nevware21/ts-utils`) again, as `package.json` has a `jsdelivr` field. In v0.21.2 it served the CommonJS file of the new `browser` condition, so a script tag failed with `module is not defined`. unpkg, URLs with a file path, bundlers and Node were not affected
+- [#732](https://github.com/nevware21/ts-utils/issues/732) The minified ES2015 bundles (`bundle/es6/ts-polyfills-utils-es2015.min.js` and the `umd` and `iife` `ts-utils.min.js`) no longer have a `for` loop whose `let` variable has the name of a parameter or variable of its function, which Safari 10 rejects with `SyntaxError: Cannot declare a let variable twice` (a [WebKit bug](https://bugs.webkit.org/show_bug.cgi?id=171041)), so nothing in the file would run. The sizes are the same. The ES5 bundles and the files which aren't minified were not affected. `npm run bundle-check` now checks the ES2015 files for this
 
 # v0.21.2 Dec 22nd, 2026
 
