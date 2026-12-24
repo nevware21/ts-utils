@@ -9,6 +9,7 @@
 import { fnCall } from "../funcs/funcs";
 import { isRegExp } from "../helpers/base";
 import { throwTypeError } from "../helpers/throw";
+import { _objHasOwnProperty } from "../object/has_own";
 import { _toString } from "../string/as_string";
 import { EMPTY, FUNCTION, NULL_VALUE, OBJECT, RegExpProto, UNDEF_VALUE } from "./constants";
 import { _getNativeSymbol } from "./native_symbol";
@@ -34,8 +35,10 @@ let _sourceGetter: Function | null;
  */
 export function _isRegExpObj(value: any): boolean {
     if (_sourceGetter === UNDEF_VALUE) {
+        // Only its own getter is used, as the descriptor of a value (eg. ES5's) inherits a get which was added to
+        // Object.prototype, which doesn't throw, so every object would be a RegExp
         let desc = _objGetOwnPropertyDescriptor(RegExpProto, "source");
-        _sourceGetter = (desc && desc.get) || NULL_VALUE;
+        _sourceGetter = (desc && fnCall(_objHasOwnProperty, desc, "get") && desc.get) || NULL_VALUE;
     }
 
     if (_sourceGetter) {

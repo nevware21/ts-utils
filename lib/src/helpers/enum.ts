@@ -6,7 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { eMapValues, _createKeyValueMap, _assignMapValue } from "../internal/map";
+import { eMapValues, _createKeyValueMap } from "../internal/map";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { objForEachKey } from "../object/for_each_key";
 import { objFreeze } from "../object/object";
 
@@ -210,8 +211,8 @@ export function createEnumValueMap<E>(values: { [key in keyof E]: E[keyof E] }):
 export function createSimpleMap<E, V>(values: { [key in keyof E]: [ E[keyof E], V] }): EnumTypeMap<E, V> {
     let mapClass: any = {};
     objForEachKey(values, (key, value) => {
-        _assignMapValue(mapClass, key, value[1]);
-        _assignMapValue(mapClass, value[0], value[1]);
+        _defineProp(mapClass, key, value[1], _ePropFlags.Enumerable);
+        _defineProp(mapClass, value[0] as any, value[1], _ePropFlags.Enumerable);
     });
 
     return objFreeze(mapClass);

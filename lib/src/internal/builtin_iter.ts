@@ -13,7 +13,7 @@ import { safe } from "../helpers/safe";
 import { throwTypeError } from "../helpers/throw";
 import { CreateIteratorContext } from "../iterator/create";
 import { _objHasOwnProperty } from "../object/has_own";
-import { objDefineProp } from "../object/define";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { getKnownSymbol } from "../symbol/symbol";
 import { WellKnownSymbols } from "../symbol/well_known";
 import { ArrProto, UNDEF_VALUE } from "./constants";
@@ -32,31 +32,13 @@ let _iterKinds: { [tag: string]: { p: any, s: { get(value: any): () => IteratorR
 /**
  * @internal
  * @ignore
- * Defines a configurable property which isn't enumerable, with a descriptor without a prototype (so an inherited, eg.
- * polluted, get, set or enumerable can't change it), like the native iterators' properties
- * @param target - The object to define the property on
- * @param key - The property's key
- * @param value - The property's value
- * @param writable - Whether the property is writable
- */
-function _defineValue(target: any, key: any, value: any, writable?: boolean) {
-    let prop: PropertyDescriptor = _objCreateNull();
-    prop.value = value;
-    prop.writable = !!writable;
-    prop.configurable = true;
-    objDefineProp(target, key, prop);
-}
-
-/**
- * @internal
- * @ignore
  * Creates an iterator like a native iterator of the kind (eg. an Array Iterator), which it moves with the ctx like
  * {@link createIterator}. Like a native iterator it has no own properties (only without WeakMap, eg. IE 9 and 10, it has
  * one which isn't enumerable), and its prototype (shared by the iterators of the kind) has a next() which throws a
- * TypeError for a value which isn't an iterator of the kind, and a Symbol.toStringTag of the tag, which aren't
- * enumerable. Its prototype's prototype is the native %IteratorPrototype% where there is one (otherwise, eg. an engine
- * which added Symbol.iterator before it, one whose [Symbol.iterator]() returns the iterator). A result is created with
- * its value before its done, like the native one.
+ * TypeError for a value which isn't an iterator of the kind, and a Symbol.toStringTag of the tag, which (like the native
+ * iterators' properties) are configurable but aren't enumerable. Its prototype's prototype is the native
+ * %IteratorPrototype% where there is one (otherwise, eg. an engine which added Symbol.iterator before it, one whose
+ * [Symbol.iterator]() returns the iterator). A result is created with its value before its done, like the native one.
  * @param tag - The kind's Symbol.toStringTag, eg. "Array Iterator"
  * @param ctx - The context which moves the iterator, its n() returns true when it is done or sets its v
  * @returns The new iterator
@@ -82,9 +64,9 @@ export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>
         if (!iterProto || !iterProto[nativeIterSym] || iterProto[nativeIterSym]() !== iterProto) {
             let iterSym = getKnownSymbol(WellKnownSymbols.iterator);
             iterProto = {};
-            iterSym && _defineValue(iterProto, iterSym, function (this: any) {
+            iterSym && _defineProp(iterProto, iterSym, function (this: any) {
                 return this;
-            }, true);
+            }, _ePropFlags.Writable | _ePropFlags.Configurable);
         }
 
         let theKind = kind = {
@@ -92,7 +74,7 @@ export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>
             s: WeakMapCls ? new WeakMapCls() : {
                 get: (value: any) => fnCall(_objHasOwnProperty, value, stateKey) && value[stateKey],
                 set: (iter: any, next: () => IteratorResult<any>) => {
-                    _defineValue(iter, stateKey, next);
+                    _defineProp(iter, stateKey, next, _ePropFlags.Configurable);
                 }
             }
         };
@@ -108,11 +90,11 @@ export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>
 
         // A minifier removes the function's name, so it is defined like the native one's (where it can be changed, as it
         // can't on some engines from before ES2015)
-        safe(_defineValue, [nextFn, "name", "next"]);
-        _defineValue(kind.p, "next", nextFn, true);
+        safe(_defineProp, [nextFn, "name", "next", _ePropFlags.Configurable]);
+        _defineProp(kind.p, "next", nextFn, _ePropFlags.Writable | _ePropFlags.Configurable);
 
         let tagSym = getKnownSymbol(WellKnownSymbols.toStringTag);
-        tagSym && _defineValue(kind.p, tagSym, tag);
+        tagSym && _defineProp(kind.p, tagSym, tag, _ePropFlags.Configurable);
     }
 
     let iter = _objCreate(kind.p);

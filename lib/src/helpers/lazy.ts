@@ -8,7 +8,7 @@
 
 import { fnApply } from "../funcs/funcs";
 import { _GlobalTestHooks, _getGlobalConfig } from "../internal/global";
-import { objDefineProp } from "../object/define";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { getDeferred } from "./cache";
 import { ICachedValue, ILazyValue } from "./types";
 
@@ -57,22 +57,17 @@ export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) =>
     let lazyValue = { } as ILazyValue<T>;
     lazyValue.b = _globalLazyTestHooks.v.lzy;
 
-    return objDefineProp(lazyValue, "v", {
-        configurable: true,
-        get: function () {
-            let result = fnApply(cb, null, argArray);
-            if (!_globalLazyTestHooks.v.lzy) {
-                // Just replace the value
-                objDefineProp(lazyValue, "v", {
-                    value: result
-                });
-            }
-
-            lazyValue.b = _globalLazyTestHooks.v.lzy;
-
-            return result;
+    return _defineProp(lazyValue, "v", () => {
+        let result = fnApply(cb, null, argArray);
+        if (!_globalLazyTestHooks.v.lzy) {
+            // Just replace the value
+            _defineProp(lazyValue, "v", result);
         }
-    });
+
+        lazyValue.b = _globalLazyTestHooks.v.lzy;
+
+        return result;
+    }, _ePropFlags.Getter | _ePropFlags.Configurable);
 }
 
 /**
@@ -142,31 +137,24 @@ export function getWritableLazy<T, F extends (...args: any[]) => T = () => T>(cb
 
     let _setValue = (newValue: T) => {
         // Just replace the value
-        objDefineProp(lazyValue, "v", {
-            value: newValue,
-            writable: true
-        });
+        _defineProp(lazyValue, "v", newValue, _ePropFlags.Writable);
 
         if (lazyValue.b) {
             delete lazyValue.b;
         }
     };
 
-    return objDefineProp(lazyValue, "v", {
-        configurable: true,
-        get: function () {
-            let result = fnApply(cb, null, argArray);
-            if (!_globalLazyTestHooks.v.lzy) {
-                // Just replace the value
-                _setValue(result);
-            }
+    return _defineProp(lazyValue, "v", () => {
+        let result = fnApply(cb, null, argArray);
+        if (!_globalLazyTestHooks.v.lzy) {
+            // Just replace the value
+            _setValue(result);
+        }
 
-            if (_globalLazyTestHooks.v.lzy && lazyValue.b !== _globalLazyTestHooks.v.lzy) {
-                lazyValue.b = _globalLazyTestHooks.v.lzy;
-            }
+        if (_globalLazyTestHooks.v.lzy && lazyValue.b !== _globalLazyTestHooks.v.lzy) {
+            lazyValue.b = _globalLazyTestHooks.v.lzy;
+        }
 
-            return result;
-        },
-        set: _setValue
-    });
+        return result;
+    }, _ePropFlags.Getter | _ePropFlags.Configurable, _setValue);
 }
