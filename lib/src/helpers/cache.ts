@@ -8,7 +8,7 @@
 
 import { fnApply } from "../funcs/funcs";
 import { NULL_VALUE } from "../internal/constants";
-import { objDefineProp } from "../object/define";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { ICachedValue } from "./types";
 
 /**
@@ -33,9 +33,9 @@ import { ICachedValue } from "./types";
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function createCachedValue<T>(value: T): ICachedValue<T> {
-    return objDefineProp({
+    return _defineProp({
         toJSON: () => value
-    }, "v", { value }) as ICachedValue<T>;
+    }, "v", value) as ICachedValue<T>;
 }
 
 /**
@@ -103,17 +103,14 @@ export function getDeferred<R, F extends (...args: any[]) => R = (...args: any[]
         toJSON: () => theValue.v
     };
 
-    return objDefineProp(theValue as ICachedValue<R>, "v", {
-        get: () => {
-            // Use apply to call the callback with the provided arguments, and replace this getter with the result
-            objDefineProp(theValue, "v", { value: fnApply(cb, NULL_VALUE, argArray) });
-            cb = NULL_VALUE;
+    return _defineProp(theValue as ICachedValue<R>, "v", () => {
+        // Use apply to call the callback with the provided arguments, and replace this getter with the result
+        _defineProp(theValue, "v", fnApply(cb, NULL_VALUE, argArray));
+        cb = NULL_VALUE;
 
-            // The result is read back from the value rather than held in a local, which is smaller
-            return theValue.v;
-        },
-        configurable: true
-    });
+        // The result is read back from the value rather than held in a local, which is smaller
+        return theValue.v;
+    }, _ePropFlags.Getter | _ePropFlags.Configurable);
 }
 
 /**
@@ -164,23 +161,14 @@ export function getWritableDeferred<R, F extends (...args: any[]) => R = (...arg
         toJSON: () => theValue.v
     };
 
-    let _setValue = (newValue: R) => {
+    return _defineProp(theValue as ICachedValue<R>, "v", () => {
+        // As getDeferred(), the getter is replaced with the result, which is then read back from the value
+        _defineProp(theValue, "v", fnApply(cb, NULL_VALUE, argArray), _ePropFlags.Writable);
+        cb = NULL_VALUE;
+
+        return theValue.v;
+    }, _ePropFlags.Getter | _ePropFlags.Configurable, (newValue: R) => {
         // Just replace the value
-        objDefineProp(theValue, "v", {
-            value: newValue,
-            writable: true
-        });
-    };
-
-    return objDefineProp(theValue as ICachedValue<R>, "v", {
-        get: () => {
-            // As getDeferred(), the getter is replaced with the result, which is then read back from the value
-            _setValue(fnApply(cb, NULL_VALUE, argArray));
-            cb = NULL_VALUE;
-
-            return theValue.v;
-        },
-        set: _setValue,
-        configurable: true
+        _defineProp(theValue, "v", newValue, _ePropFlags.Writable);
     });
 }

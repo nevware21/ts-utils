@@ -7,7 +7,7 @@
  */
 
 import { NULL_VALUE } from "../internal/constants";
-import { objDefineProp } from "../object/define";
+import { _defineProp, _ePropFlags } from "../object/define";
 
 const REF = "ref";
 const UNREF = "unref";
@@ -262,12 +262,9 @@ export function _createTimerHandler<T>(refreshFn: (timerId: T) => T, cancelFn: (
     theTimerHandler[UNREF] = _unref;
 
     return {
-        h: objDefineProp(theTimerHandler, ENABLED, {
-            get: () => !!timerId,
-            set: (value: boolean) => {
-                !value && timerId && _cancel();
-                value && !timerId && _refresh();
-            }
+        h: _defineProp(theTimerHandler, ENABLED, () => !!timerId, _ePropFlags.Getter, (value: boolean) => {
+            !value && timerId && _cancel();
+            value && !timerId && _refresh();
         }),
         dn: (keep?: boolean) => {
             !keep && (timerId = NULL_VALUE);

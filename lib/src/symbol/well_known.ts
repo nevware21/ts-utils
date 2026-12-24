@@ -5,8 +5,8 @@
  * Copyright (c) 2022 NevWare21 Solutions LLC
  * Licensed under the MIT license.
  */
-import { _assignMapValue } from "../internal/map";
 import { LENGTH } from "../internal/constants";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { objFreeze } from "../object/object";
 
 /**
@@ -167,8 +167,8 @@ export function _getWellKnownSymbolMap(): any {
     let theMap: any = {};
     let names = "asyncIterator,hasInstance,isConcatSpreadable,iterator,match,matchAll,replace,search,species,split,toPrimitive,toStringTag,unscopables".split(",");
     for (let idx = 0; idx < names[LENGTH]; idx++) {
-        _assignMapValue(theMap, names[idx], names[idx]);
-        _assignMapValue(theMap, idx, names[idx]);
+        _defineProp(theMap, names[idx], names[idx], _ePropFlags.Enumerable);
+        _defineProp(theMap, idx, names[idx], _ePropFlags.Enumerable);
     }
 
     return (_wellKnownSymbolMap = objFreeze(theMap));

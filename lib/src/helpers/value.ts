@@ -8,20 +8,7 @@
 
 import { isArray, isBoolean, isDate, isFunction, isNullOrUndefined, isObject, isTruthy } from "./base";
 import { objKeys } from "../object/object";
-import { LENGTH, UNDEF_VALUE } from "../internal/constants";
-
-/*#__NO_SIDE_EFFECTS__*/
-function _checkLength(value: any, props: string[]) {
-    for (let lp = 0; lp < props[LENGTH]; lp++) {
-        let prop = props[lp];
-        if (prop in value) {
-            let propValue = value[prop];
-            return (isFunction(propValue) ? propValue() : propValue) > 0;
-        }
-    }
-
-    return UNDEF_VALUE;
-}
+import { LENGTH } from "../internal/constants";
 
 /*#__NO_SIDE_EFFECTS__*/
 function _hasValue(value: any, depth: number): boolean {
@@ -36,9 +23,14 @@ function _hasValue(value: any, depth: number): boolean {
             return true;
         } else if (isObject(value)) {
             try {
-                let chkValue = _checkLength(value, [ LENGTH, "byteLength", "size", "count"]);
-                if (isBoolean(chkValue)) {
-                    return chkValue;
+                // The first of the properties which the value has (or inherits) identifies whether it has a value
+                let props = [ LENGTH, "byteLength", "size", "count" ];
+                for (let lp = 0; lp < props[LENGTH]; lp++) {
+                    let prop = props[lp];
+                    if (prop in value) {
+                        let propValue = value[prop];
+                        return (isFunction(propValue) ? propValue() : propValue) > 0;
+                    }
                 }
     
                 if (isFunction((value as any).valueOf) && depth < 5) {

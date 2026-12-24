@@ -8,15 +8,3 @@
 
 export const POLYFILL_TAG = "_polyfill";
 export const POLYFILL_TYPE_NAME = "__nw21$polytype__";
-
-/**
- * Checks if the target object is a polyfill.
- * @internal
- * @ignore
- * @group Polyfill
- * @param obj - The object to check.
- * @returns True if the object is a polyfill, false otherwise.
- */
-export function _isPolyfill(obj: any): boolean {
-    return !!(obj && obj[POLYFILL_TAG]);
-}
