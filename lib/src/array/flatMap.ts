@@ -137,10 +137,6 @@ export function polyArrFlatMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: Arr
     // Like the native function an empty slot is skipped, and each value is added as an own property (so a setter or
     // read-only property of the same index on Array.prototype doesn't stop it being added), a species' result is
     // defined (like the native function a TypeError is thrown when it can't be) at the next index
-    function _addValue(value: any) {
-        _pushOwnValue(result, value, targetIdx++, isSpecies);
-    }
-
     for (let idx = 0; idx < len; idx++) {
         if (idx in theObj) {
             let value = fnCall(callbackFn, thisArg, (theObj as any)[idx], idx, theObj as any);
@@ -149,10 +145,10 @@ export function polyArrFlatMap<T, R = T>(theArray: ArrayLike<T>, callbackFn: Arr
                 // rather than with arrForEach, so a replaced Function.prototype.call isn't used to add the values)
                 let valueLen = _toLength(value);
                 for (let valueIdx = 0; valueIdx < valueLen; valueIdx++) {
-                    valueIdx in value && _addValue(value[valueIdx]);
+                    valueIdx in value && _pushOwnValue(result, value[valueIdx], targetIdx++, isSpecies);
                 }
             } else {
-                _addValue(value);
+                _pushOwnValue(result, value, targetIdx++, isSpecies);
             }
         }
     }

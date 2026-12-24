@@ -39,7 +39,7 @@ import { polyObjPreventExtensions } from "../polyfills/object/objPreventExtensio
 import { polyObjIsExtensible } from "../polyfills/object/objIsExtensible";
 import { polyObjIsFrozen } from "../polyfills/object/objIsFrozen";
 import { polyObjIsSealed } from "../polyfills/object/objIsSealed";
-import { polyObjHasOwn } from "../object/has_own";
+import { objHasOwn, polyObjHasOwn } from "../object/has_own";
 import { polyArrAt } from "../array/at";
 import { polyArrFill } from "../array/fill";
 import { polyArrFlatMap } from "../array/flatMap";
@@ -256,9 +256,10 @@ export function _installPolyfills() {
     // property (where assigning __proto__ doesn't). Like the native function, a null or
     // undefined object throws a TypeError (before a prototype which isn't an object or null does), the prototype of a
     // primitive isn't set, and the setter throws a TypeError when the object isn't extensible or the prototype's chain
-    // includes it
+    // includes it. Only the descriptor's own setter is used, as the descriptor of a value (where __proto__ isn't an
+    // accessor) inherits a set which was added to Object.prototype
     let protoDesc = safe(objGetOwnPropertyDescriptor, [ObjProto, __PROTO__]).v;
-    let protoSetter = protoDesc && protoDesc.set;
+    let protoSetter = protoDesc && objHasOwn(protoDesc, "set") && protoDesc.set;
     isFunction(protoSetter) && _addPolyfills(ObjClass, {
         "setPrototypeOf": function(obj: any, proto: any) {
             _throwIfNullOrUndefined(obj);

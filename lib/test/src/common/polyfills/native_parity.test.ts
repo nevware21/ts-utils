@@ -1179,6 +1179,40 @@ describe("polyfills match the native functions", () => {
             }
         });
 
+        it("polyGetKnownSymbol() doesn't use a w which is added to Object.prototype", () => {
+            const iterator = polyGetKnownSymbol("iterator");
+            const registry: any = _getGlobalConfig().gblSym;
+            const objProto: any = Object.prototype;
+            const savedW = registry.w;
+
+            // The string made it throw and the object returned its value as the symbol
+            ["polluted", { iterator: "polluted" }].forEach((value) => {
+                let result: any;
+
+                // Like the registry before its first well-known symbol, or one which an earlier version created
+                delete registry.w;
+                objProto.w = value;
+                try {
+                    const created = polyGetKnownSymbol("iterator");
+                    result = [
+                        (created as any)[POLYFILL_TAG],
+                        created !== iterator,
+                        polyGetKnownSymbol("iterator") === created,
+                        Object.getOwnPropertyDescriptor(registry, "w").value.iterator === created
+                    ];
+                } catch (e) {
+                    result = e;
+                } finally {
+                    delete objProto.w;
+                    registry.w = savedW;
+                }
+
+                assert.deepEqual(result, [true, true, true, true], "With Object.prototype.w " + dumpObj(value));
+            });
+
+            assert.strictEqual(polyGetKnownSymbol("iterator"), iterator, "The registry was restored");
+        });
+
         it("polySymbolKeyFor() returns the key of a symbol which an earlier version added to the shared registry", () => {
             polySymbolFor("the registry exists");
             const registry: any = _getGlobalConfig().gblSym;

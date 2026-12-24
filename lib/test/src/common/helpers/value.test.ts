@@ -98,6 +98,16 @@ describe("value helpers", () => {
             assert.equal(hasValue({ count: () => undefined as any }), false, "Checking object with count function of undefined");
             assert.equal(hasValue({ count: () => null as any }), false, "Checking object with count function of undefined");
 
+            // Only the first of length, byteLength, size and count which the object has (or inherits) is used
+            assert.equal(hasValue({ count: 1, size: 1, byteLength: 1, length: 0 }), false, "length is used before the others");
+            assert.equal(hasValue({ count: 0, size: 0, byteLength: 0, length: 1 }), true, "length is used before the others");
+            assert.equal(hasValue({ count: 1, size: 1, byteLength: 0 }), false, "byteLength is used before size and count");
+            assert.equal(hasValue({ count: 0, size: 0, byteLength: 1 }), true, "byteLength is used before size and count");
+            assert.equal(hasValue({ count: 1, size: 0 }), false, "size is used before count");
+            assert.equal(hasValue({ count: 0, size: 1 }), true, "size is used before count");
+            assert.equal(hasValue({ size: 1, length: undefined as any }), false, "A length of undefined is used");
+            assert.equal(hasValue(Object.create({ length: 1 })), true, "An inherited length is used");
+
             assert.equal(hasValue({ valueOf: () => 0 }), true, "Checking object with valueOf function of 0");
             assert.equal(hasValue({ valueOf: () => 1 }), true, "Checking object with valueOf function of 1");
             assert.equal(hasValue({ valueOf: () => undefined as any}), false, "Checking object with valueOf function of undefined");

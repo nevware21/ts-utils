@@ -14,8 +14,8 @@ import { fnCall } from "../funcs/funcs";
 import { asString } from "../string/as_string";
 import { _GlobalPolySymbols, _getGlobalConfig } from "../internal/global";
 import { objKeys } from "../object/object";
-import { _setOwnValue, objDefineProp } from "../object/define";
-import { POLYFILL_TAG, POLYFILL_TYPE_NAME, _isPolyfill } from "../internal/poly_helpers";
+import { _defineProp, _ePropFlags } from "../object/define";
+import { POLYFILL_TAG, POLYFILL_TYPE_NAME } from "../internal/poly_helpers";
 import { _objCreateNull } from "../internal/own_props";
 import { _uniqueInstanceId } from "../internal/instance";
 
@@ -57,26 +57,18 @@ export function polyNewSymbol(description?: string | number): symbol {
     const uniqueId = "_" + _polyId++ + "_" + _uniqueInstanceId.v;
     const symString = SYMBOL + "(" + (desc || EMPTY) + ")";
 
-    function _setProp(name: string, value: any) {
-        // A descriptor without a prototype (like objDefine()), so an inherited (eg. polluted) get, set or writable can't
-        // change it, with the same attributes as objDefine({ v: value, e: false, w: false }) (only configurable)
-        let prop: PropertyDescriptor = _objCreateNull();
-        prop.value = value;
-        prop.configurable = true;
-        objDefineProp(theSymbol as any, name, prop);
-    }
-
     let theSymbol = _objCreateNull() as symbol;
 
-    _setProp("description", desc);
-    _setProp(TO_STRING, () => symString + POLY_SYM + uniqueId);
-    _setProp("valueOf", () => theSymbol);
-    _setProp("v", symString);
-    _setProp("_uid", uniqueId);
+    // Each property is only configurable, with the same attributes as objDefine({ v: value, e: false, w: false })
+    _defineProp(theSymbol, "description", desc, _ePropFlags.Configurable);
+    _defineProp(theSymbol, TO_STRING, () => symString + POLY_SYM + uniqueId, _ePropFlags.Configurable);
+    _defineProp(theSymbol, "valueOf", () => theSymbol, _ePropFlags.Configurable);
+    _defineProp(theSymbol, "v", symString, _ePropFlags.Configurable);
+    _defineProp(theSymbol, "_uid", uniqueId, _ePropFlags.Configurable);
 
     // Tagged as a polyfill symbol (see isSymbol() and polySymbolKeyFor())
-    _setProp(POLYFILL_TAG, true);
-    _setProp(POLYFILL_TYPE_NAME, SYMBOL_TYPE);
+    _defineProp(theSymbol, POLYFILL_TAG, true, _ePropFlags.Configurable);
+    _defineProp(theSymbol, POLYFILL_TYPE_NAME, SYMBOL_TYPE, _ePropFlags.Configurable);
 
     return theSymbol;
 }
@@ -100,7 +92,7 @@ export function polySymbolFor(key: string): symbol {
         newSymbol[UNIQUE_REGISTRY_ID] = () => regId + "_" + newSymbol[TO_STRING]();
         // Defined (not assigned) as an own property, so a key such as "__proto__" is a registry key (also when the registry
         // is a plain object from an older version), with a descriptor without a prototype, like objDefine({ v, w, e, c })
-        _setOwnValue(registry.k, key, newSymbol, true);
+        _defineProp(registry.k, key, newSymbol, _ePropFlags.All);
         registry.s[newSymbol[UNIQUE_REGISTRY_ID]()] = key;
     }
 
@@ -117,7 +109,7 @@ export function polySymbolFor(key: string): symbol {
 /*#__NO_SIDE_EFFECTS__*/
 export function polySymbolKeyFor(sym: symbol): string | undefined {
     // A polyfill symbol of every version has the polyfill tag (only v0.12.0 and later also have the polyfill type)
-    let isPoly = _isPolyfill(sym);
+    let isPoly = sym && (sym as any)[POLYFILL_TAG];
 
     // Like the native function a value which isn't a symbol throws a TypeError without converting it (so the message
     // only includes its type), while a native symbol (eg. on a runtime without Symbol.keyFor) has no key, like v0.16.0
@@ -161,8 +153,9 @@ export function polyGetKnownSymbol(name: string | WellKnownSymbols): symbol {
         // Kept in the global registry (without a prototype), so every copy of this library uses the same well-known
         // symbols, eg. an iterable which the ES5 build in an application's bundle creates is iterable to the full
         // polyfills bundle and to the ES2015 and later builds (which use its Symbol polyfill), and to another copy
+        // (only its own w is used, as the registry inherits a w which a page or another library adds to Object.prototype)
         let registry = _globalSymbolRegistry();
-        let cache: any = registry.w || (registry.w = _objCreateNull());
+        let cache: any = fnCall(_objHasOwnProperty, registry, "w") ? registry.w : (registry.w = _objCreateNull());
         return cache[knownName] || (cache[knownName] = polyNewSymbol(SYMBOL + "." + knownName));
     }
 

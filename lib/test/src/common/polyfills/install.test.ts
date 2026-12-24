@@ -618,6 +618,31 @@ describe("polyfills entry installs the polyfills", () => {
         assert.isFunction(Object.setPrototypeOf, "The native function was restored");
     });
 
+    it("doesn't install Object.setPrototypeOf with a set added to Object.prototype when __proto__ isn't an accessor", () => {
+        const results: any = {};
+        const objProto: any = Object.prototype;
+
+        _withoutNatives([[Object, "setPrototypeOf"], [Object.prototype, "__proto__"]], () => {
+            defineProperty(objProto, "__proto__", { value: null, writable: true, configurable: true });
+            objProto.set = () => {
+                // Doesn't set the prototype, so Object.setPrototypeOf would do nothing
+            };
+
+            try {
+                _installPolyfills();
+                results.type = typeof (Object as any).setPrototypeOf;
+            } catch (e) {
+                results.error = e;
+            } finally {
+                delete objProto.set;
+            }
+        });
+
+        assert.isUndefined(results.error, "The polyfills were installed without an error");
+        assert.equal(results.type, "undefined", "Object.setPrototypeOf is not installed");
+        assert.isFunction(getOwnPropertyDescriptor(Object.prototype, "__proto__").set, "The native accessor was restored");
+    });
+
     it("registers the Symbol polyfill in the global config (not as the global Symbol) on a runtime without Symbol", () => {
         const results: any = {};
         const gbl: any = getGlobal();
