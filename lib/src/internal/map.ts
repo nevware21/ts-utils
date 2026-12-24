@@ -6,7 +6,7 @@
  * Licensed under the MIT license.
  */
 
-import { objDefineProp } from "../object/define";
+import { _defineProp, _ePropFlags } from "../object/define";
 import { objForEachKey } from "../object/for_each_key";
 import { objFreeze } from "../object/object";
 
@@ -33,25 +33,9 @@ export const enum eMapValues {
 export function _createKeyValueMap(values: any, keyType: eMapValues, valueType: eMapValues) {
     let theMap: any = {};
     objForEachKey(values, (key, value) => {
-        _assignMapValue(theMap, key, keyType ? value : key);
-        _assignMapValue(theMap, value, valueType ? value : key);
+        _defineProp(theMap, key, keyType ? value : key, _ePropFlags.Enumerable);
+        _defineProp(theMap, value, valueType ? value : key, _ePropFlags.Enumerable);
     });
 
     return objFreeze(theMap);
-}
-
-/**
- * @internal
- * @ignore
- * Internal Helper function to assign a key and value to the map
- * @param theMap - The map to assign the key and value to
- * @param key - The key to assign
- * @param value - The value to assign
- */
-export function _assignMapValue(theMap: any, key: any, value: any) {
-    objDefineProp(theMap, key, {
-        value: value,
-        enumerable: true,
-        writable: false
-    });
 }

@@ -99,17 +99,16 @@ export type ObjDefinePropDescriptorMap = Record<PropertyKey, ObjDefinePropDescri
 /**
  * @internal
  * @ignore
- * Mapping from ObjDefinePropDescriptor key to PropertyDescriptor key, the lazy value ("l") is mapped to itself, but
- * it is read before the other keys (to create the getter and setter), so the loop in _createProp() skips it
+ * Mapping from ObjDefinePropDescriptor key to PropertyDescriptor key, the lazy value ("l") isn't included, as it is read
+ * before the other keys (to create the getter and setter), so the loop in _createProp() skips it
  */
-const propMap: { [key in "e" | "c" | "v" | "w" | "g" | "s" | "l"]: keyof PropertyDescriptor | "l" } = {
+const propMap: { [key in "e" | "c" | "v" | "w" | "g" | "s"]: keyof PropertyDescriptor } = {
     e: "enumerable",
     c: "configurable",
     v: "value",
     w: "writable",
     g: "get",
-    s: "set",
-    l: "l"
+    s: "set"
 };
 
 /**
@@ -127,9 +126,8 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     // Object.defineProperty() also reads the inherited properties of the descriptor, so it has no prototype (and only
     // the own properties of the value are used), so a property added to Object.prototype (eg. by prototype pollution
     // of "value", "get" or "l") can't change the defined property
-    let prop: PropertyDescriptor & { l?: ILazyValue<any> } = _objCreateNull();
-    prop[propMap["c"]] = true;
-    prop[propMap["e"]] = true;
+    let prop: PropertyDescriptor = _objCreateNull();
+    prop[propMap["c"]] = prop[propMap["e"]] = true;
 
     if (objHasOwn(value, "l")) {
         let lazyValue = value.l;
@@ -156,9 +154,8 @@ function _createProp(value: ObjDefinePropDescriptor): PropertyDescriptor {
     // getter of a descriptor key is thrown (objForEachKey() skips the key, which would define the property with that
     // key's default, eg. an enumerable property, or an undefined value rather than a getter)
     for (const key in value) {
-        // Only assign properties that are own keys of the value and are present in the propMap,
-        // excluding the lazy key "l"
-        if (key !== "l" && objHasOwn(value, key) && objHasOwn(propMap, key)) {
+        // Only assign properties that are own keys of the value and are present in the propMap (so not the lazy key "l")
+        if (objHasOwn(value, key) && objHasOwn(propMap, key)) {
             // As in v0.16.0 an undefined value keeps the current one (the default true for "c" / "e", or the lazy
             // getter / setter for "g" / "s"), otherwise the key is added as undefined, eg. { v: undefined } replaces
             // the value of an existing property. The descriptor has no prototype, so nothing inherited is read
@@ -282,29 +279,75 @@ export function objDefine<T>(target: T, key: keyof T, propDesc: ObjDefinePropDes
 /**
  * @internal
  * @ignore
+ * The attributes of the property which {@link _defineProp} defines, combined into one number as it is smaller (in each
+ * minified call) than passing each one
+ */
+export const enum _ePropFlags {
+    Writable = 1,
+    Enumerable = 2,
+    Configurable = 4,
+
+    /**
+     * Writable, enumerable and configurable, like a property which is added by assigning it
+     */
+    All = Writable | Enumerable | Configurable,
+
+    /**
+     * The value is the getter of the property (which can't be combined with Writable)
+     */
+    Getter = 8
+}
+
+/**
+ * @internal
+ * @ignore
+ * Defines a property with a value, or a getter and an optional setter, using a descriptor without a prototype (like
+ * objDefine()), so a property added to Object.prototype (eg. "get", "set" or "writable") can't change the property or stop
+ * it being defined, without adding objDefine() to the bundles which only use eg. getDeferred, arrWith or the polyfills
+ * (which is also why the names aren't read from the propMap). Only the flags which are set are in the descriptor, so (like
+ * Object.defineProperty()) any other attribute is false for a new property and keeps its value for an existing one, while
+ * a getter always replaces the setter (also when there isn't one).
+ * @param target - The object to define the property on
+ * @param key - The key of the property
+ * @param value - The value of the property, or its getter with the Getter flag
+ * @param flags - The {@link _ePropFlags} of the property
+ * @param setter - The setter of the property, only used with the Getter flag
+ * @returns The target
+ */
+export function _defineProp<T>(target: T, key: PropertyKey, value: any, flags?: number, setter?: (value: any) => void): T {
+    let prop: PropertyDescriptor = _objCreateNull();
+    if (flags & _ePropFlags.Getter) {
+        prop.get = value;
+        prop.set = setter;
+    } else {
+        prop.value = value;
+    }
+
+    (flags & _ePropFlags.Writable) && (prop.writable = true);
+    (flags & _ePropFlags.Enumerable) && (prop.enumerable = true);
+    (flags & _ePropFlags.Configurable) && (prop.configurable = true);
+
+    return objDefineProp(target, key, prop);
+}
+
+/**
+ * @internal
+ * @ignore
  * Adds (or replaces) the key of the target as an own data property (writable, enumerable and configurable), like the
  * native CreateDataPropertyOrThrow() used by the functions which create an object (eg. `Object.fromEntries()`), so an
  * inherited setter or read-only property (eg. "__proto__" or one added to Object.prototype) doesn't stop it being added
- * (or change the prototype). The value is defined when `isDefine` is set (eg. for an object which was created by a
- * constructor or species, which is defined like the native functions, so a TypeError is thrown when it can't be), when
- * the target "has" the key (it is inherited or a duplicate, which is rare) or when the key is an object (so it is
- * converted once, by the runtime, eg. its Symbol.toPrimitive / toString()), otherwise (for a new `{}` or `[]` whose
- * prototype chain is the default one) it is assigned, as defining every value is ~65x slower than assigning it. The
- * descriptor has no prototype (like objDefine()), so a property added to Object.prototype (eg. "get" or "set") can't
- * change it, and using Object.defineProperty() directly keeps objDefine() out of the bundles which only use eg.
- * arrWith, arrFlatMap or the polyfills.
+ * (or change the prototype). The value is defined (see {@link _defineProp}) when the target "has" the key (it is
+ * inherited or a duplicate, which is rare) or when the key is an object (so it is converted once, by the runtime, eg.
+ * its Symbol.toPrimitive / toString()), otherwise (for a new `{}` whose prototype chain is the default one) it is
+ * assigned, as defining every value is ~65x slower than assigning it.
  * @param target - The object to add the property to
  * @param key - The key of the property
  * @param value - The value of the property
- * @param isDefine - Always define the property
  */
-export function _setOwnValue(target: any, key: any, value: any, isDefine?: boolean): void {
+export function _setOwnValue(target: any, key: any, value: any): void {
     let keyType = typeof key;
-    if (isDefine || (key && (keyType === OBJECT || keyType === FUNCTION)) || key in target) {
-        let prop: PropertyDescriptor = _objCreateNull();
-        prop.value = value;
-        prop.writable = prop.enumerable = prop.configurable = true;
-        objDefineProp(target, key, prop);
+    if ((key && (keyType === OBJECT || keyType === FUNCTION)) || key in target) {
+        _defineProp(target, key, value, _ePropFlags.All);
     } else {
         target[key as any] = value;
     }
@@ -332,7 +375,7 @@ export function _pushOwnValue<T>(theArray: T[], value: T, idx: number = theArray
     // (usual) assignment is inline, as this is called for every value (calling _setOwnValue() for each one is ~10-25%
     // slower)
     if (isDefine || (_objGetPrototypeOf && _objGetPrototypeOf(ArrProto) !== ObjProto) || idx in theArray) {
-        _setOwnValue(theArray, idx, value, true);
+        _defineProp(theArray, idx, value, _ePropFlags.All);
     } else {
         theArray[idx] = value;
     }
