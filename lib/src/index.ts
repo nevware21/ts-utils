@@ -72,7 +72,7 @@ export {
 } from "./helpers/enum";
 export {
     getGlobal, getInst, lazySafeGetInst, hasDocument, getDocument, hasWindow, getWindow, hasNavigator, getNavigator, hasHistory,
-    getHistory, isNode, isWebWorker, hasQueueMicrotask, getQueueMicrotask
+    getHistory, getProcess, isNode, isWebWorker, hasQueueMicrotask, getQueueMicrotask
 } from "./helpers/environment";
 export {
     encodeAsHtml, encodeAsJson, normalizeJsName, encodeAsBase64, decodeBase64, encodeAsBase64Url,

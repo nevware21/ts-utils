@@ -10,35 +10,27 @@ import { NULL_VALUE, SYMBOL, SYMBOL_TYPE, UNDEF_VALUE } from "../internal/consta
 import { polyGetKnownSymbol, polyNewSymbol, polySymbolFor, polySymbolKeyFor } from "../polyfills/symbol";
 import { WellKnownSymbols, _getWellKnownSymbolMap } from "./well_known";
 import { _createIsWithPoly } from "../helpers/base";
-import { _globalLazyTestHooks } from "../helpers/lazy";
-import { createCachedValue } from "../helpers/cache";
-import { ICachedValue } from "../helpers/types";
-import { safe } from "../helpers/safe";
-import { getInst } from "../helpers/environment";
+import { _getGlobalInstFn, getInst } from "../helpers/environment";
 import { _getGlobalConfig } from "../internal/global";
-
-let _symbol: ICachedValue<Symbol>;
-let _symbolFor: ICachedValue<(key: string) => symbol>;
-let _symbolKeyFor: ICachedValue<(sym: symbol) => string | undefined>;
 
 /**
  * @internal
  * @ignore
- * Returns the current (cached) global Symbol, or causes it to get initialized
+ * Returns the current (cached) Symbol.for() of the global Symbol
  */
-/*#__NO_SIDE_EFFECTS__*/
-function _getSymbolValue(): ICachedValue<Symbol> {
-    if (!_globalLazyTestHooks.v.lzy && _symbol) {
-        return _symbol;
-    }
+const _getSymbolFor = (/*#__PURE__*/_getGlobalInstFn<typeof Symbol.for>(_getSymbolKey, ["for"]));
 
-    return (_symbol = (/*#__PURE__*/createCachedValue(safe(getInst<Symbol>, [SYMBOL]).v)));
-}
+/**
+ * @internal
+ * @ignore
+ * Returns the current (cached) Symbol.keyFor() of the global Symbol
+ */
+const _getSymbolKeyFor = (/*#__PURE__*/_getGlobalInstFn<typeof Symbol.keyFor>(_getSymbolKey, ["keyFor"]));
 
-function _getSymbolKey<R>(key: string) {
-    let gblSym: any = _getSymbolValue();
+function _getSymbolKey(key: string): any {
+    let gblSym: any = getSymbol();
 
-    return (gblSym.v ? gblSym.v[key] : UNDEF_VALUE) as R;
+    return gblSym ? gblSym[key] : UNDEF_VALUE;
 }
 
 /**
@@ -63,14 +55,14 @@ export function hasSymbol(): boolean {
 
 /**
  * If Symbols are supported then attempt to return the named Symbol
+ * @function
  * @group Symbol
+ * @param useCached - [Optional] When `false` the global `Symbol` is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4). {@link symbolFor}, {@link symbolKeyFor} and the iterator functions (eg.
+ * {@link isIterable} and {@link iterForOf}) keep using the `Symbol` (or its polyfill) which they used first.
  * @returns The value of the named Symbol (if available)
  */
-/*#__NO_SIDE_EFFECTS__*/
-export function getSymbol(): Symbol {
-    // Get the current lazy symbol or cause it to get initialized
-    return _getSymbolValue().v;
-}
+export const getSymbol = (/*#__PURE__*/_getGlobalInstFn<Symbol>(getInst, [SYMBOL]));
 
 /**
  * If Symbols are supported then get the property of the global Symbol, if Symbol's are
@@ -91,7 +83,7 @@ export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPo
     let knownName = _getWellKnownSymbolMap()[name];
 
     // Get the current lazy symbol or cause it to get initialized
-    let sym: any = _getSymbolValue().v;
+    let sym: any = getSymbol();
 
     //#if ES_VERSION >= 2015
     // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
@@ -125,7 +117,7 @@ export function getKnownSymbol<T = symbol>(name: string | WellKnownSymbols, noPo
 /*#__NO_SIDE_EFFECTS__*/
 export function newSymbol(description?: string | number, noPoly?: boolean): symbol {
     // Get the current lazy symbol or cause it to get initialized
-    let sym: any = _getSymbolValue().v;
+    let sym: any = getSymbol();
 
     //#if ES_VERSION >= 2015
     // A runtime without Symbol (eg. IE, with this build transpiled to ES5) uses the Symbol polyfill which the full
@@ -157,10 +149,7 @@ export function newSymbol(description?: string | number, noPoly?: boolean): symb
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function symbolFor(key: string): symbol {
-    // Cause lazy symbol to get initialized
-    _symbolFor = ((!_globalLazyTestHooks.v.lzy ? _symbolFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.for>, ["for"]).v)));
-
-    return (_symbolFor.v
+    return (_getSymbolFor()
         //#if ES_VERSION < 2015
         // The polyfill on a runtime without Symbol (ES2015)
         || polySymbolFor
@@ -182,10 +171,7 @@ export function symbolFor(key: string): symbol {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function symbolKeyFor(sym: symbol): string | undefined {
-    // Cause lazy symbol to get initialized
-    _symbolKeyFor = ((!_globalLazyTestHooks.v.lzy ? _symbolKeyFor : 0) || (/*#__PURE__*/createCachedValue(safe(_getSymbolKey<typeof Symbol.keyFor>, ["keyFor"]).v)));
-
-    return (_symbolKeyFor.v
+    return (_getSymbolKeyFor()
         //#if ES_VERSION < 2015
         // The polyfill on a runtime without Symbol (ES2015)
         || polySymbolKeyFor

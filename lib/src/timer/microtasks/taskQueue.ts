@@ -10,6 +10,7 @@ import { isStrictUndefined } from "../../helpers/base";
 import { throwRangeError } from "../../helpers/throw";
 import { ScheduleMicrotaskFn } from "../../helpers/types";
 import { LENGTH, UNDEF_VALUE } from "../../internal/constants";
+import { _objCreateNull } from "../../internal/own_props";
 import { ITimerHandler, _refreshingHandler } from "../handler";
 import { _runMicroTask } from "./runMicrotask";
 import { _createTimeoutWith, _getTimeoutFn, _noOverrides, _setMicrotaskCallback } from "../timeout";
@@ -38,11 +39,18 @@ export interface _IQueueRunner<K> {
     k?: K;
 
     /**
-     * The (cached) schedule functions for each queue type
+     * The implementation which the schedule functions (f) use
+     */
+    i?: K;
+
+    /**
+     * The (cached) schedule functions for each queue type, which are only returned while i is the current implementation
      */
     f?: { [key in _eTaskQueueType]?: ScheduleMicrotaskFn };
 }
 
+// The queues and their run counts are created together when the first callback is added, they have no prototype so that
+// an inherited Object.prototype[0] or [1] isn't used as a queue or its count
 let _taskQueues: { [key in _eTaskQueueType]?: (() => void)[] } | undefined;
 
 /**
@@ -51,7 +59,7 @@ let _taskQueues: { [key in _eTaskQueueType]?: (() => void)[] } | undefined;
  * (pending) tasks are counted against the maximum, and a flush which was stopped by an error which escaped a task
  * resumes after it
  */
-let _runCount: number[] = [];
+let _runCount: { [key in _eTaskQueueType]?: number };
 
 // Identifies that the queues are being flushed
 let _isFlushingQueues: boolean;
@@ -130,7 +138,12 @@ function _flushTaskQueue(queueType: _eTaskQueueType): void {
  * _failedFlushes) before it is called, so it can identify the error of a flush which it runs.
  */
 export function _addToQueue(queueType: _eTaskQueueType, callback: () => void, maxQueuedTasks: number | undefined, addedFn: (failed: number) => void): void {
-    let queue = (_taskQueues || (_taskQueues = {}))[queueType] || (_taskQueues[queueType] = []);
+    if (!_taskQueues) {
+        _taskQueues = _objCreateNull();
+        _runCount = _objCreateNull();
+    }
+
+    let queue = _taskQueues[queueType] || (_taskQueues[queueType] = []);
     let runCount = _runCount[queueType] || 0;
     let pending = queue[LENGTH] - runCount;
 
@@ -230,8 +243,14 @@ export function _ensureSharedTimer(failed: number): void {
 
     try {
         setFn = _getTimeoutFn(0);
-        timer = _sharedTimer = (_sharedTimer && _sharedTimer.s === setFn) ? _sharedTimer :
-            ((_homeTimer && _homeTimer.s === setFn) ? _homeTimer : { s: setFn });
+        timer = (_sharedTimer && _sharedTimer.s === setFn) ? _sharedTimer : _homeTimer;
+        if (!timer || timer.s !== setFn) {
+            // Has no prototype, so that an inherited h isn't used as its handler and a read only s, h or r doesn't cause
+            // an error when it is set
+            timer = _objCreateNull();
+            timer.s = setFn;
+        }
+        _sharedTimer = timer;
 
         // The timer's callback sets r of its record (timer isn't changed once the record is selected)
         handler = timer.h;
@@ -293,12 +312,31 @@ export function _resetSharedTimer(): void {
 
 /**
  * @internal
+ * Creates the state of a scheduler, which has no prototype as assigning one of its properties would otherwise throw when
+ * Object.prototype has a read only property with the same name. Each scheduler creates its state when it is first used.
+ * @param requestFn - Requests the flush using the implementation
+ */
+export function _createRunner<K>(requestFn: (impl: K, flushFn: () => void) => void): _IQueueRunner<K> {
+    let runner: _IQueueRunner<K> = _objCreateNull();
+    runner.r = requestFn;
+
+    return runner;
+}
+
+/**
+ * @internal
  * Returns the (cached) function which adds the callback to the queue and ensures that a flush is requested using
  * the runner's implementation (or the shared timer when the implementation throws, see _ensureSharedTimer()), the
- * function is cached for each queue type until the runner is reset.
+ * function is cached for each queue type until the implementation changes (eg. the queueMicrotask of a fake clock while
+ * the lazy cache is bypassed, and the runtime's one after it).
  */
 export function _getRunnerQueueFn<K>(runner: _IQueueRunner<K>, impl: K, queueType: _eTaskQueueType): ScheduleMicrotaskFn {
-    let queueFns = runner.f || (runner.f = {});
+    if (runner.i !== impl) {
+        runner.i = impl;
+        runner.f = _objCreateNull();
+    }
+
+    let queueFns = runner.f;
     let result = queueFns[queueType];
     if (!result) {
         let addedFn = (failed: number) => {
@@ -348,14 +386,6 @@ export function _getRunnerQueueFn<K>(runner: _IQueueRunner<K>, impl: K, queueTyp
 
 /**
  * @internal
- * Resets the runner, clearing the cached schedule functions and any pending state.
- */
-export function _resetRunner<K>(runner: _IQueueRunner<K>): void {
-    runner.f = runner.k = UNDEF_VALUE;
-}
-
-/**
- * @internal
  * Reset helper for tests.
  * @since 0.15.0
  */
@@ -365,6 +395,4 @@ export function _clearTaskQueues(): void {
         _taskQueues[_eTaskQueueType.microtask] = UNDEF_VALUE;
         _taskQueues = UNDEF_VALUE;
     }
-
-    _runCount = [];
 }

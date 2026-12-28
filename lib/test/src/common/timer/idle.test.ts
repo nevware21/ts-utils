@@ -211,6 +211,107 @@ describe("idle tests", () => {
         assert.equal(!!cancelIdleFn, !!theRequestIdleCallback, "getCancelIdleCallback should match environment capabilities");
     });
 
+    describe("a handler whose idle functions are no longer available", () => {
+        let names = [ "requestIdleCallback", "cancelIdleCallback" ];
+        let gbl: any;
+        let orgFns: any;
+        let requested: number;
+        let cancelled: number[];
+
+        function _refreshCached() {
+            setBypassLazyCache(false);
+            getIdleCallback(false);
+            getCancelIdleCallback(false);
+        }
+
+        beforeEach(() => {
+            gbl = getGlobal();
+            orgFns = {};
+            requested = 0;
+            cancelled = [];
+
+            names.forEach((name) => {
+                if (name in gbl) {
+                    orgFns[name] = gbl[name];
+                }
+            });
+
+            gbl.requestIdleCallback = () => ++requested;
+            gbl.cancelIdleCallback = (idleId: number) => {
+                cancelled.push(idleId);
+            };
+        });
+
+        afterEach(() => {
+            names.forEach((name) => {
+                if (name in orgFns) {
+                    gbl[name] = orgFns[name];
+                } else {
+                    delete gbl[name];
+                }
+            });
+
+            // Restore the functions of the runtime (the clock may also replace them) before they are cached again
+            clock.restore();
+            _refreshCached();
+        });
+
+        [ true, false ].forEach((bypass) => {
+            let desc = bypass ? " while the cache is bypassed" : " after the cached functions were refreshed";
+
+            function _removeFns() {
+                gbl.requestIdleCallback = null;
+                gbl.cancelIdleCallback = null;
+                !bypass && _refreshCached();
+                assert.ok(!hasIdleCallback(), "Expected the requestIdleCallback to not exist");
+            }
+
+            it("cancel() doesn't throw" + desc, () => {
+                let handler = scheduleIdleCallback(() => assert.ok(false, "Should not be called"));
+                assert.equal(handler.enabled, true, "The handler is enabled");
+
+                _removeFns();
+                handler.cancel();
+                assert.equal(handler.enabled, false, "The handler is not enabled");
+                assert.deepEqual(cancelled, [], "There was no function to cancel it with");
+            });
+
+            it("refresh() doesn't throw and leaves it disabled" + desc, () => {
+                let handler = scheduleIdleCallback(() => assert.ok(false, "Should not be called"));
+
+                _removeFns();
+                assert.equal(handler.refresh(), handler, "The handler is returned");
+                assert.equal(handler.enabled, false, "Nothing was requested, so it is not enabled");
+                handler.enabled = true;
+                assert.equal(handler.enabled, false, "It still can't be enabled");
+                assert.equal(requested, 1, "Only the initial request was made");
+            });
+        });
+
+        it("refresh() and cancel() use the functions once they are available again", () => {
+            let requestFn = gbl.requestIdleCallback;
+            let cancelFn = gbl.cancelIdleCallback;
+            let handler = scheduleIdleCallback(() => assert.ok(false, "Should not be called"));
+
+            gbl.requestIdleCallback = null;
+            gbl.cancelIdleCallback = null;
+            handler.refresh();
+            assert.equal(handler.enabled, false, "The handler is not enabled");
+
+            gbl.requestIdleCallback = requestFn;
+            gbl.cancelIdleCallback = cancelFn;
+            handler.refresh();
+            assert.equal(handler.enabled, true, "The handler is enabled again");
+            assert.equal(requested, 2, "It was requested again");
+
+            handler.refresh();
+            assert.deepEqual(cancelled, [2], "A refresh cancels the previous request");
+            handler.cancel();
+            assert.deepEqual(cancelled, [2, 3], "The last request was cancelled");
+            assert.equal(handler.enabled, false, "The handler is not enabled");
+        });
+    });
+
     describe("remove requestIdleCallback", () => {
 
         beforeEach(() => {
@@ -343,6 +444,57 @@ describe("idle tests", () => {
             assert.equal(idleCalled, 0, "Idle should not have been called yet");
             clock.tick(1000);
         });
+    });
+
+    it("doesn't keep a fake requestIdleCallback once the lazy cache is no longer bypassed (#738)", () => {
+        let theGlobal: any = getGlobal();
+        let names = ["requestIdleCallback", "cancelIdleCallback"];
+        let orgDescs = names.map((name) => Object.getOwnPropertyDescriptor(theGlobal, name));
+        let calls: string[] = [];
+
+        function _useIdleCallback(id: number) {
+            [() => {
+                calls.push("request " + id);
+                return id;
+            }, (idleId: number) => {
+                calls.push("cancel " + idleId + " with " + id);
+            }].forEach((fn, idx) => {
+                Object.defineProperty(theGlobal, names[idx], { value: fn, configurable: true, enumerable: true, writable: true });
+            });
+        }
+
+        function _restoreIdleCallback() {
+            names.forEach((name, idx) => {
+                if (orgDescs[idx]) {
+                    Object.defineProperty(theGlobal, name, orgDescs[idx] as PropertyDescriptor);
+                } else {
+                    delete theGlobal[name];
+                }
+            });
+        }
+
+        function _scheduleAndCancel() {
+            scheduleIdleCallback(() => {
+                // Never called, it is cancelled
+            }).cancel();
+        }
+
+        try {
+            _useIdleCallback(1);
+            _scheduleAndCancel();
+
+            _useIdleCallback(2);
+            _scheduleAndCancel();
+
+            // Like a fake clock, which is restored before the bypass is turned off
+            _restoreIdleCallback();
+            setBypassLazyCache(false);
+            _scheduleAndCancel();
+        } finally {
+            _restoreIdleCallback();
+        }
+
+        assert.deepEqual(calls, ["request 1", "cancel 1 with 1", "request 2", "cancel 2 with 2"], "Each fake is only used while the bypass is on");
     });
 
     describe("setDefaultIdleTimeout tests", () => {

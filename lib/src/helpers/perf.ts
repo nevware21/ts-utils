@@ -6,14 +6,8 @@
  * Licensed under the MIT license.
  */
 
-import { createCachedValue } from "./cache";
 import { utcNow } from "./date";
-import { getInst } from "./environment";
-import { _globalLazyTestHooks } from "./lazy";
-import { safe } from "./safe";
-import { ICachedValue } from "./types";
-
-let _perf: ICachedValue<Performance>
+import { _getGlobalInstFn, getInst } from "./environment";
 
 /**
  * Identify whether the runtimne contains a `performance` object
@@ -33,18 +27,15 @@ export function hasPerformance(): boolean {
  * point of exposure for the Performance Timeline API, the High Resolution Time
  * API, the Navigation Timing API, the User Timing API, and the Resource Timing API.
  *
+ * @function
  * @since 0.4.4
  * @group Environment
+ * @param useCached - [Optional] When `false` the `performance` object is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4). A start time which {@link perfNow} returned before the `performance` was
+ * replaced can't be used after it is refreshed.
  * @returns The global performance object if available.
  */
-/*#__NO_SIDE_EFFECTS__*/
-export function getPerformance(): Performance {
-    if (!_globalLazyTestHooks.v.lzy && _perf) {
-        return _perf.v;
-    }
-
-    return (_perf = createCachedValue(safe(getInst<Performance>, ["performance"]).v)).v;
-}
+export const getPerformance = (/*#__PURE__*/_getGlobalInstFn<Performance>(getInst, ["performance"]));
 
 /**
  * Returns the number of milliseconds that has elapsed since the time origin, if

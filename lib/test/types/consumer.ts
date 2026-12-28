@@ -15,9 +15,10 @@ import {
     arrAt, arrEvery, arrFilter, arrFind, arrFindLast, ArrFlatten, arrFlatten, ArrReduceCallbackFn, arrReverse, arrFlatMap, arrForEach, ArrFlatMapCallbackFn, arrFrom, ArrFromMapFn, arrGroupBy, arrIncludes, arrIndexOfSubset,
     arrLastIndexOfSubset, arrMap, ArrMapCallbackFn, arrReduce, arrSlice, BoundFunction, createCachedValue,
     createCustomError, createEnum, createIterable, createTimeout, createTimeoutWith, DeepPartial, DeepReadonly,
-    DeepRequired, deepExtend, fnApply, fnBind, fnCall, getLazy, IAsyncIterable, IIdleDeadline, isAsyncIterable, isDefined,
-    isObject, isPromiseLike, iterMap, iterToArray, Mutable, NonEmptyArray, objDeepCopy, objDefineProps, objEntries,
-    objForEachKey, objForEachKeySafe, forEachOwnKey, forEachOwnKeySafe, iterForOf, objFreeze, objFromEntries, objOmit, objPick, polyArrFlatMap, polyArrFrom, STOP_ITERATION, ReadonlyRecord, scheduleIdleCallback, scheduleInterval,
+    DeepRequired, deepExtend, fnApply, fnBind, fnCall, getCancelIdleCallback, getDocument, getGlobal,
+    getHistory, getIdleCallback, getLazy, getNavigator, getPerformance, getProcess, getProcessNextTick, getQueueMicrotask, getSymbol, getWindow,
+    IAsyncIterable, IIdleDeadline, isAsyncIterable, isDefined, isNode, isObject, isPromiseLike, isWebWorker, iterMap, iterToArray, Mutable, NonEmptyArray, objDeepCopy, objDefineProps, objEntries,
+    objForEachKey, objForEachKeySafe, forEachOwnKey, forEachOwnKeySafe, iterForOf, objFreeze, objFromEntries, objOmit, objPick, polyArrFlatMap, polyArrFrom, safe, STOP_ITERATION, ReadonlyRecord, scheduleIdleCallback, scheduleInterval,
     scheduleTimeout, scheduleTimeoutWith, strCamelCase, strPadStart, strSlice, TimeoutOverrideFn, ValueOf
 } from "@nevware21/ts-utils";
 
@@ -386,6 +387,24 @@ const idle = scheduleIdleCallback((deadline: IIdleDeadline) => {
 }, { timeout: 10 });
 idle.cancel();
 
+// The getters of the cached globals have an optional useCached argument, and can still be used as a function without one
+const getters: Array<() => any> = [
+    getCancelIdleCallback, getDocument, getGlobal, getHistory, getIdleCallback, getNavigator, getPerformance, getProcess, getProcessNextTick,
+    getQueueMicrotask, getSymbol, getWindow, isNode, isWebWorker
+];
+const refreshed: any[] = [
+    getCancelIdleCallback(false), getDocument(false), getGlobal(false), getHistory(false), getIdleCallback(false), getNavigator(false),
+    getPerformance(false), getProcess(false), getProcessNextTick(false), getQueueMicrotask(false), getSymbol(false), isWebWorker(false)
+];
+const theWindow: Window = getWindow(false);
+const nodeRuntime: boolean = isNode(false);
+const lazyWindow: Window = getLazy(getWindow).v;
+
+// safe() accepts a function with any arguments
+const safeWindow: Window | undefined = safe(getWindow).v;
+const safeRuntime: boolean | undefined = safe(isNode, [false]).v;
+const safeLength: number | undefined = safe((value: string) => value.length, ["a"]).v;
+
 // Strings
 const strings: string = strCamelCase("hello-darkness") + strPadStart("a", 3, "-") + strSlice("abc") + strSlice("abc", undefined, 2);
 
@@ -397,5 +416,6 @@ export const results = [
     _arrayOrString, _objectOrNull, _genericObject, notFound, foundNames, onlyNames, firstName, lastName, otherNames, explicitNames,
     explicitName, rowTotal, joinedNames, longestName, lastLength, reduceOptional, reversedNames, reversedText, reversedExplicit,
     lineList, lineType, flatLine, deepList, deepType, oneLevelList, oneLevelType, noLevelList, noLevelType, anyFlat, nullFlat, explicitFlat, infiniteFlat,
-    frozenIsReadonly, frozenNamesType, frozenTuple, frozenFnType, frozenCounter, frozenCount, frozenNothing
+    frozenIsReadonly, frozenNamesType, frozenTuple, frozenFnType, frozenCounter, frozenCount, frozenNothing,
+    getters, refreshed, theWindow, nodeRuntime, lazyWindow, safeWindow, safeRuntime, safeLength
 ];
