@@ -71,12 +71,23 @@ export function getLazy<T, F extends (...args: any[]) => T = (...args: any[]) =>
 }
 
 /**
- * Test Hook function used to cause the internal caching of objects to be bypassed, this should never
- * be enabled for production as it has additional performance impact caused by the repetitive creation
- * of the lazy wrappers.
+ * Test Hook function used to cause the internal caching of objects to be bypassed, it is **only for testing** (eg. while
+ * a test replaces a global or uses fake timers) and should **never** be used in production. It also affects
+ * the other copies of this library on the same page (or in the same process), and each cached global is looked up again
+ * every time it is used, which has an additional performance impact.
+ *
+ * In production, when a global was replaced refresh its cached value by passing `false` as the `useCached` argument of
+ * the function which returns it, eg. {@link getProcess | getProcess(false)} or {@link getNavigator | getNavigator(false)}.
+ *
+ * A value (eg. of {@link getNavigator} or a lazy value) which is read while the bypass is enabled isn't cached, so once it
+ * is disabled the value which was cached before it is used again, or it is read again (and then cached) without one.
+ * This is also the case when `false` is passed as the `useCached` argument, so to replace a cached global call its
+ * function with `false` while the bypass is disabled.
  * @group Lazy
  * @since 0.5.0
- * @param newValue - When `true` will cause all new lazy implementations to bypass the cached lookup.
+ * @param newValue - When `true` will cause all new lazy implementations and the cached globals to bypass the cached
+ * lookup (a lazy value which was already evaluated keeps its value), tests should always set it back to `false` once they
+ * are finished.
  */
 export function setBypassLazyCache(newValue: boolean) {
     _globalLazyTestHooks.v.lzy = newValue;

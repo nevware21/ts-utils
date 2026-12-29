@@ -8,8 +8,8 @@
 
 import { NULL_VALUE, UNDEF_VALUE } from "../internal/constants";
 import { _getGlobalValue } from "../internal/global";
-import { _globalLazyTestHooks, getLazy } from "./lazy";
 import { createCachedValue } from "./cache";
+import { _globalLazyTestHooks, getLazy } from "./lazy";
 import { safe } from "./safe";
 import { ICachedValue, ILazyValue, ScheduleMicrotaskFn } from "./types";
 
@@ -18,8 +18,6 @@ const WINDOW = "window";
 declare let WorkerGlobalScope: any;
 declare let self: any;
 
-let _cachedGlobal: ICachedValue<Window>;
-
 /**
  * @internal
  * @ignore
@@ -27,16 +25,23 @@ let _cachedGlobal: ICachedValue<Window>;
  * @param getFn - The function to use to get the global object
  * @param instName - The name of the global object to get, may be any valid PropertyKey (string, number or symbol)
  * @returns A function which will return the named global object if available, the funcion will return `null` if the object is not available.
+ * It has an optional useCached parameter, when `false` the value is looked up again and replaces the cached one.
  */
-export function _getGlobalInstFn<T>(getFn: (...args: unknown[]) => T, theArgs?: unknown[]): () => T | null | undefined {
-    let cachedValue: ICachedValue<T>;
-    return function() {
-        if (!_globalLazyTestHooks.v.lzy && cachedValue) {
-            return cachedValue.v;
+export function _getGlobalInstFn<T>(getFn: (...args: unknown[]) => T, theArgs?: unknown[]): (useCached?: boolean) => T | null | undefined {
+    let cachedValue: ICachedValue<T | null | undefined>;
+    return function(useCached?: boolean) {
+        if (!_globalLazyTestHooks.v.lzy) {
+            if (cachedValue && useCached !== false) {
+                return cachedValue.v;
+            }
+
+            // Create and cache the value since it hasn't been cached yet
+            return (cachedValue = createCachedValue(safe(getFn, theArgs).v)).v;
         }
 
-        return (cachedValue = createCachedValue(safe(getFn, theArgs).v)).v;
-    }
+        // Lazy bypass is on, just return the value without caching
+        return safe(getFn, theArgs).v;
+    };
 }
 
 /**
@@ -84,24 +89,19 @@ export function lazySafeGetInst<T>(name: string | number | symbol) : ILazyValue<
  * While the return type is a Window for the normal case, not all environments will support all
  * of the properties or functions. And this caches the lookup of the global as in some environments
  * this can be an expensive operation.
+ * @function
  * @group Environment
- * @param useCached - [Optional] used for testing to bypass the cached lookup, when `false` this will
- * cause the cached global to be reset.
+ * @param useCached - [Optional] When `false` the global is looked up again and replaces the cached one, defaults to
+ * returning the cached global.
  */
-export function getGlobal(useCached?: boolean): Window {
-    if (!_globalLazyTestHooks.v.lzy && _cachedGlobal && useCached !== false) {
-        return _cachedGlobal.v;
-    }
-
-    return (_cachedGlobal = createCachedValue(safe(_getGlobalValue).v || NULL_VALUE)).v;
-}
+export const getGlobal = (/*#__PURE__*/_getGlobalInstFn<Window>(() => _getGlobalValue() || NULL_VALUE));
 
 /**
  * Return the named global object if available, will return null if the object is not available.
  * @group Environment
  * @param name - The globally named object, may be any valid property key (string, number or symbol)
- * @param useCached - [Optional] used for testing to bypass the cached lookup, when `false` this will
- * cause the cached global to be reset.
+ * @param useCached - [Optional] When `false` the global scope object (see {@link getGlobal}) is looked up again and
+ * replaces the cached one, defaults to using the cached one. The named object itself is never cached.
  * @example
  * ```ts
  * // This does not cause the evaluation to occur
@@ -119,12 +119,7 @@ export function getGlobal(useCached?: boolean): Window {
  */
 /*#__NO_SIDE_EFFECTS__*/
 export function getInst<T>(name: string | number | symbol, useCached?: boolean): T | null {
-    let gbl: any;
-    if (!_cachedGlobal || useCached === false) {
-        gbl = getGlobal(useCached);
-    } else {
-        gbl = _cachedGlobal.v;
-    }
+    let gbl: any = getGlobal(useCached);
 
     if (gbl && gbl[name]) {
         return gbl[name] as T;
@@ -157,6 +152,8 @@ export function hasDocument(): boolean {
  * Return the global `document` instance.
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the `document` is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4)
  * @returns
  */
 export const getDocument = (/*#__PURE__*/_getGlobalInstFn<Document>(getInst, ["document"]));
@@ -175,6 +172,8 @@ export function hasWindow(): boolean {
  * Return the global `window` instance.
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the `window` is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4)
  * @returns
  */
 export const getWindow = (/*#__PURE__*/_getGlobalInstFn<Window>(getInst, [WINDOW]));
@@ -193,6 +192,8 @@ export function hasNavigator(): boolean {
  * Returns the global `navigator` instance
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the `navigator` is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4)
  * @returns
  */
 export const getNavigator = (/*#__PURE__*/_getGlobalInstFn<Navigator>(getInst, ["navigator"]));
@@ -211,19 +212,51 @@ export function hasHistory(): boolean {
  * Returns the global `history` instance
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the `history` is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4)
  * @returns
  */
 export const getHistory = (/*#__PURE__*/_getGlobalInstFn<History>(getInst, ["history"]));
 
 /**
+ * Returns the global `process` object if available, otherwise `null` (eg. in a browser).
+ *
+ * The lookup is cached, so when the global `process` is replaced after the first call pass `false` to use the new one.
+ * This cached value is also used by {@link isNode} and {@link getProcessNextTick}, which each cache their own result.
+ * Refresh them after it in the same way, `isNode` before `getProcessNextTick` (which uses its result).
+ * @function
+ * @since 0.21.4
+ * @group Environment
+ * @param useCached - [Optional] When `false` the global `process` is looked up again and replaces the cached one,
+ * defaults to returning the cached `process`.
+ * @returns The global `process` object, or `null` when it is not available (`undefined` when reading it throws an error)
+ * @example
+ * ```ts
+ * let theProcess = getProcess();
+ * if (theProcess) {
+ *     console.log(theProcess.platform);
+ * }
+ *
+ * // After the global process has been replaced
+ * getProcess(false);           // Returns (and caches) the new process
+ * isNode(false);               // Checks the new process
+ * getProcessNextTick(false);   // Returns the nextTick of the new process
+ * ```
+ */
+export const getProcess = (/*#__PURE__*/_getGlobalInstFn<any>(getInst, ["process"]));
+
+/**
  * Simple method to determine if we are running in a node environment
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the cached result is replaced by checking the `process` which
+ * {@link getProcess} has cached again, defaults to returning the cached result (since 0.21.4). When the global
+ * `process` was replaced call `getProcess(false)` first.
  * @returns True if you are
  */
 export const isNode = (/*#__PURE__*/_getGlobalInstFn<boolean>(() => {
     return !!safe(() => {
-        let processInst = getInst<any>("process");
+        let processInst = getProcess();
         return processInst && (processInst.versions || {}).node;
     }).v;
 }));
@@ -232,6 +265,8 @@ export const isNode = (/*#__PURE__*/_getGlobalInstFn<boolean>(() => {
  * Helper to identify if you are running as a Dedicated, Shared or Service worker
  * @function
  * @group Environment
+ * @param useCached - [Optional] When `false` the runtime is checked again and replaces the cached result, defaults to
+ * returning the cached result (since 0.21.4)
  * @returns True if the environment you are in looks like a Web Worker
  */
 export const isWebWorker = (/*#__PURE__*/_getGlobalInstFn<boolean>(() => {
@@ -246,6 +281,8 @@ export const isWebWorker = (/*#__PURE__*/_getGlobalInstFn<boolean>(() => {
  * @since 0.15.0
  * @group Timer
  * @group Environment
+ * @param useCached - [Optional] When `false` the function is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4)
  * @example
  * ```ts
  * const queueFn = getQueueMicrotask();

@@ -9,13 +9,10 @@
 import { getQueueMicrotask } from "../../helpers/environment";
 import { ScheduleMicrotaskFn } from "../../helpers/types";
 import { UNDEF_VALUE } from "../../internal/constants";
-import { _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner, _resetRunner } from "./taskQueue";
+import { _createRunner, _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner } from "./taskQueue";
 
-const _microtaskRunner: _IQueueRunner<ScheduleMicrotaskFn> = {
-    r: (microtaskFn, flushFn) => {
-        microtaskFn(flushFn);
-    }
-};
+// Created when it is first used
+let _microtaskRunner: _IQueueRunner<ScheduleMicrotaskFn> | undefined;
 
 /**
  * @internal
@@ -28,8 +25,15 @@ const _microtaskRunner: _IQueueRunner<ScheduleMicrotaskFn> = {
  */
 export function _getMicrotaskQueueFn(queueType: _eTaskQueueType): ScheduleMicrotaskFn | undefined {
     let queueFn = getQueueMicrotask();
+    if (queueFn) {
+        !_microtaskRunner && (_microtaskRunner = _createRunner((microtaskFn, flushFn) => {
+            microtaskFn(flushFn);
+        }));
 
-    return queueFn ? _getRunnerQueueFn(_microtaskRunner, queueFn, queueType) : UNDEF_VALUE;
+        return _getRunnerQueueFn(_microtaskRunner, queueFn, queueType);
+    }
+
+    return UNDEF_VALUE;
 }
 
 /**
@@ -38,6 +42,6 @@ export function _getMicrotaskQueueFn(queueType: _eTaskQueueType): ScheduleMicrot
  * @since 0.15.0
  */
 export function _resetMicrotaskQueueFns(): void {
-    _resetRunner(_microtaskRunner);
+    _microtaskRunner && (_microtaskRunner.k = UNDEF_VALUE);
 }
 
