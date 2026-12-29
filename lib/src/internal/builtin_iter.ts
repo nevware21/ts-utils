@@ -7,7 +7,7 @@
  */
 
 import { fnCall } from "../funcs/funcs";
-import { getInst } from "../helpers/environment";
+import { _getGlobalInstFn, getInst } from "../helpers/environment";
 import { _globalLazyTestHooks } from "../helpers/lazy";
 import { safe } from "../helpers/safe";
 import { throwTypeError } from "../helpers/throw";
@@ -28,6 +28,13 @@ import { _objCreate, _objCreateNull, _objGetPrototypeOf } from "./own_props";
  * neither uses nor keeps them.
  */
 let _iterKinds: { [tag: string]: { p: any, s: { get(value: any): () => IteratorResult<any>, set(iter: any, next: () => IteratorResult<any>): void } } };
+
+/**
+ * @internal
+ * @ignore
+ * Returns the current (cached) global WeakMap class, or null when it is not available
+ */
+const _getWeakMapCls = (/*#__PURE__*/_getGlobalInstFn<any>(getInst, ["WeakMap"]));
 
 /**
  * @internal
@@ -53,7 +60,7 @@ export function _createBuiltinIter<T>(tag: string, ctx: CreateIteratorContext<T>
     if (!kind) {
         // An iterator's next() is kept in a WeakMap where there is one, otherwise in a property (not enumerable) of the
         // iterator, which is only read when it is its own (so an object which inherits from an iterator isn't one)
-        let WeakMapCls = getInst<any>("WeakMap");
+        let WeakMapCls = _getWeakMapCls();
         let stateKey = "_$nw21" + tag;
 
         // The native %IteratorPrototype%, the prototype of the prototype of the native array iterators. On an engine

@@ -7,7 +7,7 @@
  */
 
 import { isArray, isFunction, isStrictUndefined } from "../helpers/base";
-import { _getGlobalInstFn, getInst, isNode } from "../helpers/environment";
+import { _getGlobalInstFn, getProcess, isNode } from "../helpers/environment";
 import { ITimerHandler } from "./handler";
 import { _createCancellableTask } from "./microtasks/cancellableTask";
 import { _getProcessNextTickFn } from "./microtasks/processNextTick";
@@ -99,6 +99,9 @@ export function setNextTickFallbackOptions(options?: NextTickOptions): void {
  * @since 0.15.0
  * @group Timer
  * @group Environment
+ * @param useCached - [Optional] When `false` the cached function is replaced by reading it again from the `process`
+ * which {@link getProcess} has cached, defaults to returning the cached function (since 0.21.4). When the global
+ * `process` was replaced call `getProcess(false)` and then `isNode(false)` first, as it uses both of them.
  * @example
  * ```ts
  * const nextTickFn = getProcessNextTick();
@@ -110,7 +113,7 @@ export function setNextTickFallbackOptions(options?: NextTickOptions): void {
  * ```
  */
 export const getProcessNextTick = (/*#__PURE__*/_getGlobalInstFn<ProcessNextTickFn | null>(() => {
-    let processInst = getInst<any>("process");
+    let processInst = getProcess();
     return isNode() && processInst && isFunction(processInst.nextTick) ? processInst.nextTick as ProcessNextTickFn : null;
 }));
 

@@ -260,7 +260,7 @@ Check and access runtime environment features safely:
 ```typescript
 import { 
   isNode, isWebWorker, hasWindow, hasDocument,
-  getGlobal, getWindow, getDocument, getNavigator 
+  getGlobal, getWindow, getDocument, getNavigator, getProcess
 } from "@nevware21/ts-utils";
 
 // Environment detection
@@ -275,6 +275,7 @@ if (isNode()) {
 // Safe access to global objects
 const global = getGlobal();
 const doc = hasDocument() ? getDocument() : null;
+const theProcess = getProcess(); // null when the runtime doesn't have a process
 ```
 
 ## Scheduling Semantics and Known Limitations
@@ -329,6 +330,45 @@ scheduleNextTick(() => {
 // "user timeout"
 // "scheduleNextTick"
 ```
+
+### Known issue when the global `process` is replaced
+
+The global `process` isn't expected to be replaced while an application runs. `getProcess()`, `isNode()`, `getProcessNextTick()` and `scheduleNextTick()` share one cached lookup of it, which is made by the first of them that is called, and the last three also cache their own result. So a `process` which is assigned after that isn't used until the cached values are refreshed.
+
+#### In production: refresh the cached values
+
+Call the function which returns the cached value with `false` as its optional `useCached` argument. It looks the value up again, and caches and returns the new one. Refresh them in this order, as `isNode()` uses the cached value of `getProcess()`, and `getProcessNextTick()` uses both:
+
+```typescript
+import { getProcess, getProcessNextTick, isNode } from "@nevware21/ts-utils";
+
+// After the global process has been replaced
+getProcess(false);
+isNode(false);
+getProcessNextTick(false);
+```
+
+- `getProcess()` and the `useCached` argument are available since 0.21.4 (`getGlobal()` already had it). The other functions which return a cached global (eg. `getWindow(false)`, `getNavigator(false)` or `getPerformance(false)`) and `isWebWorker()` have it too. When the global scope object itself was replaced, call `getGlobal(false)` first.
+- Each copy of ts-utils has its own cached values, so when the page (or the process) has more than one only the copy whose functions are called is refreshed.
+- `scheduleNextTick()` can't be refreshed: once it has been called it keeps using the `process.nextTick` which it found then, or a fallback when there wasn't one. For it to use the new `process`, replace the `process` and refresh `getProcess()` and `isNode()` before the first call of `scheduleNextTick()`.
+
+#### In tests: bypass the cache
+
+Call `setBypassLazyCache(true)` while the `process` is replaced, then each call (also of `scheduleNextTick()`) uses the current `process`. Always turn it off again when the test has finished. The values which were cached before are then used again, also when a function was called with `false` while the bypass was on:
+
+```typescript
+import { setBypassLazyCache } from "@nevware21/ts-utils";
+
+beforeEach(() => {
+  setBypassLazyCache(true);
+});
+
+afterEach(() => {
+  setBypassLazyCache(false);
+});
+```
+
+> **Never use `setBypassLazyCache()` in production.** It is a test hook: while it is on the lookups aren't cached, so each global is looked up again every time it is used, and it also affects the other copies of ts-utils on the same page (or in the same process).
 
 ### Errors thrown by fallback callbacks
 

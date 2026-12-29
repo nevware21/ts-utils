@@ -179,6 +179,9 @@ export function hasIdleCallback(): boolean {
  * @since 0.11.2
  * @group Idle
  * @group Environment
+ * @param useCached - [Optional] When `false` the function is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4). Always refresh it together with {@link getCancelIdleCallback}, an idle
+ * callback which was scheduled before that can't be cancelled after it.
  */
 export const getIdleCallback = (/*#__PURE__*/_getGlobalInstFn<RequestIdleCallback>(getInst, ["requestIdleCallback"]));
 
@@ -191,6 +194,9 @@ export const getIdleCallback = (/*#__PURE__*/_getGlobalInstFn<RequestIdleCallbac
  * @since 0.11.2
  * @group Idle
  * @group Environment
+ * @param useCached - [Optional] When `false` the function is looked up again and replaces the cached one, defaults to
+ * returning the cached one (since 0.21.4). Always refresh it together with {@link getIdleCallback}, an idle
+ * callback which was scheduled before that can't be cancelled after it.
  */
 export const getCancelIdleCallback = (/*#__PURE__*/_getGlobalInstFn<CancelIdleCallback>(getInst, ["cancelIdleCallback"]));
 
@@ -292,18 +298,25 @@ export function scheduleIdleCallback(callback: IdleCallbackFn, options?: IIdleRe
         };
     }
 
+    // The functions may no longer be available when the handler is used later (eg. once a test which added them has
+    // finished), then nothing is cancelled or requested and the handler isn't enabled
+    function _cancelIdle(idleId: number) {
+        let cancelFn = getCancelIdleCallback();
+        cancelFn && cancelFn(idleId);
+    }
+
     if (hasIdleCallback()) {
         // The idle callback is requested after the handler is assigned (rather than by _createTimerHandler()), as a
         // requestIdleCallback (eg. a test shim) may call the callback synchronously, which uses the handler
         let handler = _createTimerHandler((idleId: number) => {
-            idleId && getCancelIdleCallback()(idleId);
-            return getIdleCallback()((deadline: IIdleDeadline) => {
+            idleId && _cancelIdle(idleId);
+
+            let requestFn = getIdleCallback();
+            return requestFn && requestFn((deadline: IIdleDeadline) => {
                 handler.dn();
                 callback(deadline || _createDeadline(false));
             }, options);
-        }, (idleId: number) => {
-            getCancelIdleCallback()(idleId);
-        });
+        }, _cancelIdle);
 
         return handler.h.refresh();
     }

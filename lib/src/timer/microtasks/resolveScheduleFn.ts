@@ -7,19 +7,24 @@
  */
 
 import { isFunction, isStrictUndefined } from "../../helpers/base";
-import { createCachedValue } from "../../helpers/cache";
-import { getInst } from "../../helpers/environment";
-import { _globalLazyTestHooks } from "../../helpers/lazy";
-import { ICachedValue, ScheduleMicrotaskFn } from "../../helpers/types";
+import { _getGlobalInstFn, getInst } from "../../helpers/environment";
+import { ScheduleMicrotaskFn } from "../../helpers/types";
 import { UNDEF_VALUE } from "../../internal/constants";
-import { _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner, _resetRunner } from "./taskQueue";
+import { _createRunner, _eTaskQueueType, _getRunnerQueueFn, _IQueueRunner } from "./taskQueue";
 
-let _promiseCls: ICachedValue<PromiseConstructor | undefined>;
-const _promiseRunner: _IQueueRunner<PromiseConstructor> = {
-    r: (promiseCls, flushFn) => {
-        promiseCls.resolve().then(flushFn);
-    }
-};
+/**
+ * @internal
+ * @ignore
+ * Returns the current (cached) global Promise class, or undefined when it is not available or can't be used
+ */
+const _getPromiseCls = (/*#__PURE__*/_getGlobalInstFn<PromiseConstructor | undefined>(() => {
+    let promClass = getInst<PromiseConstructor>("Promise");
+
+    return promClass && isFunction(promClass.resolve) ? promClass : UNDEF_VALUE;
+}));
+
+// Created when it is first used
+let _promiseRunner: _IQueueRunner<PromiseConstructor> | undefined;
 
 /**
  * @internal
@@ -47,24 +52,18 @@ export function _resolveScheduleFn(options: _IFallbackScheduleOptions | undefine
             ? options.useTimeout
             : (defaultOptions && defaultOptions.useTimeout));
         if (usePromise) {
-            // Use the Promise based fallback if available, otherwise use setTimeout. The global Promise is re-resolved
-            // when the lazy bypass flag is active (e.g. during tests) so that changes to the global Promise are
-            // reflected
-            if (_globalLazyTestHooks.v.lzy || !_promiseCls) {
-                let promClass = getInst<PromiseConstructor>("Promise");
-                if (promClass && isFunction(promClass.resolve)) {
-                    _promiseCls = createCachedValue(promClass);
-                    _promiseRunner.f = UNDEF_VALUE;
-                } else {
-                    // Clear stale Promise cache when Promise is unavailable or invalid so callers can
-                    // reliably fall back to timer-backed scheduling.
-                    _promiseCls = UNDEF_VALUE;
-                    _resetRunner(_promiseRunner);
-                }
+            // Use the Promise based fallback if available, otherwise use setTimeout
+            let promClass = _getPromiseCls();
+            if (promClass) {
+                !_promiseRunner && (_promiseRunner = _createRunner((promiseCls, flushFn) => {
+                    promiseCls.resolve().then(flushFn);
+                }));
+                resolvedFn = _getRunnerQueueFn(_promiseRunner, promClass, taskQueueType);
+            } else {
+                // A flush which is pending for a Promise which was used before may never run, so it isn't waited for when
+                // that Promise is used again (also by a handler which keeps its schedule function)
+                _promiseRunner && (_promiseRunner.k = UNDEF_VALUE);
             }
-
-            // The Promise class is only cached when it's available
-            resolvedFn = _promiseCls ? _getRunnerQueueFn(_promiseRunner, _promiseCls.v, taskQueueType) : UNDEF_VALUE;
         }
     }
 

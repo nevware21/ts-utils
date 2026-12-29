@@ -11,9 +11,9 @@ import { getGlobal, isNode } from "../../../../src/helpers/environment";
 import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { scheduleMicrotask, setMicroTaskFallbackOptions } from "../../../../src/timer/microtask";
 import { getProcessNextTick, hasProcessNextTick, scheduleNextTick, setNextTickFallbackOptions } from "../../../../src/timer/nextTick";
-import { _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
+import { _getMicrotaskQueueFn, _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
 import { scheduleTimeout, setTimeoutOverrides } from "../../../../src/timer/timeout";
-import { _clearTaskQueues, _resetSharedTimer } from "../../../../src/timer/microtasks/taskQueue";
+import { _clearTaskQueues, _eTaskQueueType, _resetSharedTimer } from "../../../../src/timer/microtasks/taskQueue";
 import { ITimerHandler } from "../../../../src/timer/handler";
 
 describe("nextTick tests", () => {
@@ -311,6 +311,99 @@ describe("nextTick tests", () => {
             assert.equal(calledCount, 6, "Expected callback argument 'count' to be passed");
             assert.equal(handler.enabled, false, "Check that the handler is stopped");
             done();
+        }, 10);
+    });
+
+    it("uses the current queueMicrotask while the lazy cache is bypassed, and the runtime's one once it isn't (#738)", (done) => {
+        let theGlobal: any = getGlobal();
+        let events: string[] = [];
+        let batches: Array<() => void>[] = [];
+
+        function _useFakeQueue() {
+            let batch: Array<() => void> = [];
+            batches.push(batch);
+            theGlobal.queueMicrotask = (callback: () => void) => {
+                batch.push(callback);
+            };
+        }
+
+        // Like a browser, there is no process.nextTick
+        theGlobal.process = {
+            version: orgProcess && orgProcess.version,
+            versions: orgProcess && orgProcess.versions,
+            nextTick: null
+        };
+
+        _useFakeQueue();
+        scheduleNextTick(() => {
+            events.push("first");
+        });
+        let firstBatches = batches[0].length;
+        batches[0][0]();
+
+        _useFakeQueue();
+        scheduleNextTick(() => {
+            events.push("second");
+        });
+        let secondBatches = batches[1].length;
+        batches[1][0] && batches[1][0]();
+
+        // Uses the queue directly, as a process.nextTick which was cached before the bypass is used again once it is off
+        theGlobal.queueMicrotask = orgQueueMicrotask;
+        theGlobal.process = orgProcess;
+        setBypassLazyCache(false);
+        (_getMicrotaskQueueFn(_eTaskQueueType.nextTick) as any)(() => {
+            events.push("third");
+        });
+
+        orgSetTimeout(() => {
+            try {
+                assert.equal(firstBatches, 1, "The first queueMicrotask is used");
+                assert.equal(secondBatches, 1, "The second queueMicrotask is used");
+                assert.equal(batches[0].length, 1, "The first queueMicrotask is only used once");
+                assert.equal(batches[1].length, 1, "The second queueMicrotask is only used once");
+                assert.deepEqual(events, ["first", "second", "third"], "Each nextTick ran");
+                done();
+            } catch (e) {
+                done(e as Error);
+            }
+        }, 10);
+    });
+
+    it("uses the runtime's process.nextTick again once the lazy cache is no longer bypassed for a fake process (#738)", (done) => {
+        let theGlobal: any = getGlobal();
+        let events: string[] = [];
+        let fakeCalls = 0;
+
+        theGlobal.process = {
+            version: orgProcess && orgProcess.version,
+            versions: orgProcess && orgProcess.versions,
+            nextTick: (callback: () => void) => {
+                fakeCalls++;
+                callback();
+            }
+        };
+
+        scheduleNextTick(() => {
+            events.push("first");
+        });
+        let bypassCalls = fakeCalls;
+
+        theGlobal.process = orgProcess;
+        setBypassLazyCache(false);
+        scheduleNextTick(() => {
+            events.push("second");
+        });
+
+        orgSetTimeout(() => {
+            try {
+                assert.equal(bypassCalls, isNode() ? 1 : 0, "The fake process.nextTick is only used in Node runtimes");
+                assert.equal(fakeCalls, bypassCalls, "The fake process.nextTick isn't used once the bypass is off");
+                assert.deepEqual(events, ["first", "second"], "Each nextTick ran");
+                done();
+            } catch (e) {
+                done(e as Error);
+            }
         }, 10);
     });
 
