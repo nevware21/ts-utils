@@ -13,6 +13,7 @@ import { setBypassLazyCache } from "../../../../src/helpers/lazy";
 import { scheduleMicrotask, setMicroTaskFallbackOptions } from "../../../../src/timer/microtask";
 import { _getMicrotaskQueueFn, _resetMicrotaskQueueFns } from "../../../../src/timer/microtasks/microtaskQueue";
 import { _addMicrotaskQueue } from "../../../../src/timer/microtasks/timerQueue";
+import { _resolveScheduleFn } from "../../../../src/timer/microtasks/resolveScheduleFn";
 import { _runMicroTask } from "../../../../src/timer/microtasks/runMicrotask";
 import { createTimeout, scheduleTimeout, scheduleTimeoutWith, setTimeoutOverrides } from "../../../../src/timer/timeout";
 import { _clearTaskQueues, _eTaskQueueType, _resetSharedTimer } from "../../../../src/timer/microtasks/taskQueue";
@@ -252,6 +253,36 @@ describe("microtask tests", () => {
         }, 0);
     });
 
+    it("uses the runtime's queueMicrotask again once the lazy cache is no longer bypassed for a fake clock (#738)", (done) => {
+        let events: string[] = [];
+        let clock = sinon.useFakeTimers({ toFake: ["queueMicrotask"] });
+        try {
+            scheduleMicrotask(() => {
+                events.push("first");
+            });
+
+            assert.deepEqual(events, [], "The fake clock hasn't run the microtask");
+            clock.tick(1);
+            assert.deepEqual(events, ["first"], "The fake clock ran the microtask");
+        } finally {
+            clock.restore();
+        }
+
+        setBypassLazyCache(false);
+        scheduleMicrotask(() => {
+            events.push("second");
+        });
+
+        orgSetTimeout(() => {
+            try {
+                assert.deepEqual(events, ["first", "second"], "The microtask isn't queued with the fake clock which was restored");
+                done();
+            } catch (e) {
+                done(e as Error);
+            }
+        }, 10);
+    });
+
     describe("without queueMicrotask", () => {
         beforeEach(() => {
             (<any>getGlobal()).queueMicrotask = null;
@@ -259,6 +290,91 @@ describe("microtask tests", () => {
 
         afterEach(() => {
             setMicroTaskFallbackOptions();
+        });
+
+        it("uses the current Promise while the lazy cache is bypassed, and the runtime's one once it isn't (#738)", (done) => {
+            let theGlobal: any = getGlobal();
+            let events: string[] = [];
+            let batches: Array<() => void>[] = [];
+
+            function _useFakePromise() {
+                let batch: Array<() => void> = [];
+                batches.push(batch);
+                theGlobal.Promise = {
+                    resolve: () => {
+                        return {
+                            then: (callback: () => void) => {
+                                batch.push(callback);
+                            }
+                        };
+                    }
+                };
+            }
+
+            _useFakePromise();
+            scheduleMicrotask(() => {
+                events.push("first");
+            });
+            let firstBatches = batches[0].length;
+            batches[0][0]();
+
+            _useFakePromise();
+            scheduleMicrotask(() => {
+                events.push("second");
+            });
+            let secondBatches = batches[1].length;
+            batches[1][0] && batches[1][0]();
+
+            // Uses the Promise directly, as a queueMicrotask which was cached before the bypass is used again once it is off
+            theGlobal.Promise = orgPromise;
+            setBypassLazyCache(false);
+            (_resolveScheduleFn(undefined, undefined, _eTaskQueueType.microtask) as any)(() => {
+                events.push("third");
+            });
+
+            orgSetTimeout(() => {
+                try {
+                    assert.equal(firstBatches, 1, "The first Promise is used");
+                    assert.equal(secondBatches, 1, "The second Promise is used");
+                    assert.equal(batches[0].length, 1, "The first Promise is only used once");
+                    assert.equal(batches[1].length, 1, "The second Promise is only used once");
+                    assert.deepEqual(events, ["first", "second", "third"], "Each microtask ran");
+                    done();
+                } catch (e) {
+                    done(e as Error);
+                }
+            }, 10);
+        });
+
+        it("runs the callback with a timeout when reading the global Promise throws", (done) => {
+            let theGlobal: any = getGlobal();
+            let orgDescriptor = Object.getOwnPropertyDescriptor(theGlobal, "Promise");
+            let called = 0;
+
+            Object.defineProperty(theGlobal, "Promise", {
+                configurable: true,
+                get: () => {
+                    throw new Error("No Promise");
+                }
+            });
+
+            try {
+                scheduleMicrotask(() => {
+                    called++;
+                });
+            } finally {
+                Object.defineProperty(theGlobal, "Promise", orgDescriptor as PropertyDescriptor);
+            }
+
+            assert.equal(called, 0, "The callback isn't called at once");
+            orgSetTimeout(() => {
+                try {
+                    assert.equal(called, 1, "The callback was called");
+                    done();
+                } catch (e) {
+                    done(e as Error);
+                }
+            }, 10);
         });
 
         it("refresh reschedules Promise fallback callback", (done) => {
@@ -2179,6 +2295,46 @@ describe("microtask tests", () => {
             assert.equal(thens.length, 2, "The restored Promise was asked for a new run");
             thens[1]();
             assert.deepEqual(events, ["microtask-1", "microtask-2", "microtask-3"], "Its run ran every microtask");
+        });
+
+        it("requests a run from a Promise which is restored after it was removed while a run was pending, for the refresh() of a handler which was created before", () => {
+            let events: string[] = [];
+            let thens: Array<() => void> = [];
+            let promiseLike = {
+                resolve: () => ({
+                    then: (callback: () => void) => {
+                        thens.push(callback);
+                    }
+                })
+            };
+
+            // The timer-backed queue's timeout (used while there is no Promise) isn't run
+            setTimeoutOverrides([
+                (function () {
+                    return 1;
+                }) as any,
+                function () {
+                    // Nothing is pending
+                }
+            ]);
+
+            (<any>getGlobal()).Promise = promiseLike;
+            let handler = scheduleMicrotask(() => {
+                events.push("microtask-1");
+            });
+
+            // Without a Promise the fallback's pending run is reset
+            (<any>getGlobal()).Promise = undefined;
+            scheduleMicrotask(() => {
+                events.push("microtask-2");
+            });
+
+            (<any>getGlobal()).Promise = promiseLike;
+            handler.refresh();
+
+            assert.equal(thens.length, 2, "The restored Promise was asked for a new run");
+            thens[1]();
+            assert.deepEqual(events, ["microtask-2", "microtask-1"], "Its run ran every microtask");
         });
 
         it("uses a fake clock which is installed after the timer-backed queue has run", (done) => {
@@ -4647,6 +4803,42 @@ describe("microtask tests", () => {
 
             firstSchedulerBatches[0]();
             assert.deepEqual(events, ["nextTick", "microtask"], "Expected stale first scheduler callback to have no additional effect");
+        });
+
+        it("requests a new run after a reset while one is pending, also for a queue function which was returned before it", () => {
+            let batches: Array<() => void> = [];
+            let events: string[] = [];
+
+            _resetMicrotaskQueueFns();
+            (getGlobal() as any).queueMicrotask = (cb: () => void) => {
+                batches.push(cb);
+            };
+
+            let queueFn = _getMicrotaskQueueFn(_eTaskQueueType.microtask);
+            queueFn(() => {
+                events.push("microtask-1");
+            });
+            queueFn(() => {
+                events.push("microtask-2");
+            });
+            assert.equal(batches.length, 1, "One run is pending");
+
+            _resetMicrotaskQueueFns();
+            queueFn(() => {
+                events.push("microtask-3");
+            });
+            assert.equal(batches.length, 2, "A new run was requested after the reset");
+
+            _getMicrotaskQueueFn(_eTaskQueueType.microtask)(() => {
+                events.push("microtask-4");
+            });
+            assert.equal(batches.length, 2, "Which is used by a function which is returned after it");
+
+            batches[1]();
+            assert.deepEqual(events, ["microtask-1", "microtask-2", "microtask-3", "microtask-4"], "The new run ran every microtask");
+
+            batches[0]();
+            assert.equal(events.length, 4, "The first run has nothing to run");
         });
 
         it("a timer callback which runs synchronously inside a nextTick (eg. a fake clock) doesn't run the microtasks before the nextTicks finish", () => {

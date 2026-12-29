@@ -56,12 +56,12 @@ export interface ISafeReturn<T extends (...args: any) => R, R = SafeReturnType<T
  *
  * let result2 = safe((value: string) => {
  *   return JSON.parse(value);
- * }, ["{ valid: 'json value' }"]);
+ * }, ['{ "valid": "json value" }']);
  *
- * // result2.v === { valid: "json value" }
+ * // result2.v is { valid: "json value" }
  * ```
  */
-export function safe<F extends (...args: unknown[]) => R, R = ReturnType<F>>(func: F, argArray?: any[]): ISafeReturn<F, R> {
+export function safe<F extends (...args: any[]) => R, R = ReturnType<F>>(func: F, argArray?: any[]): ISafeReturn<F, R> {
     try {
         return {
             v: fnApply(func, this, argArray)
