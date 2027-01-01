@@ -183,7 +183,12 @@
         "./dist/es6/main/browser-impl.js": "./dist/es6/mod/ts-utils.js",
         "./dist/es2020/main/browser-impl.js": "./dist/es2020/mod/ts-utils.js",
         "./dist/es2022/main/browser-impl.js": "./dist/es2022/mod/ts-utils.js",
-        "./dist/esnext/main/browser-impl.js": "./dist/esnext/mod/ts-utils.js"
+        "./dist/esnext/main/browser-impl.js": "./dist/esnext/mod/ts-utils.js",
+        "./dist/es5/mod/browser.js": "./dist/es5/mod/ts-utils.js",
+        "./dist/es6/mod/browser.js": "./dist/es6/mod/ts-utils.js",
+        "./dist/es2020/mod/browser.js": "./dist/es2020/mod/ts-utils.js",
+        "./dist/es2022/mod/browser.js": "./dist/es2022/mod/ts-utils.js",
+        "./dist/esnext/mod/browser.js": "./dist/esnext/mod/ts-utils.js"
     },
     "esnext:main": "./dist/es6/main/ts-utils.js",
     "esnext": "./dist/es6/mod/ts-utils.js",
@@ -257,7 +262,12 @@
         "./bundle/es2022/ts-polyfills-utils-es2022.js",
         "./bundle/es2022/ts-polyfills-utils-es2022.min.js",
         "./bundle/es5/ts-polyfills-utils-loader.js",
-        "./bundle/es5/ts-polyfills-utils-loader.min.js"
+        "./bundle/es5/ts-polyfills-utils-loader.min.js",
+        "./dist/es5/mod/browser.js",
+        "./dist/es6/mod/browser.js",
+        "./dist/es2020/mod/browser.js",
+        "./dist/es2022/mod/browser.js",
+        "./dist/esnext/mod/browser.js"
     ],
     "repository": {
         "type": "git",
