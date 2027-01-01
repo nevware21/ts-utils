@@ -6,6 +6,12 @@
 
 ### Bug Fixes
 
+# v0.21.5 Jan 1st, 2027
+
+## Changelog
+
+### Bug Fixes
+
 - [#742](https://github.com/nevware21/ts-utils/issues/742) An esbuild bundle for the browser which both imports and requires the package (eg. `@nevware21/ts-async` imports it and a CommonJS dependency requires it) no longer throws, eg. `arrSlice is not a function` (a short name in a minified bundle), when you set your own `conditions` without `module`, `node` or `react-native`, eg. `["es2020"]`, use Wrangler, which does the same, or use esbuild before v0.16. Since v0.21.2 it did unless the `require()` ran first, as esbuild left out the `export *` of `dist/<build>/mod/browser.js`, which the `package.json` in that folder now lists in `sideEffects`
   - A Rolldown or Vite 8 bundle which both imports and requires the package no longer throws either, when you set your own conditions with `browser` and without `module`, as the package's `package.json` now lists these files in `sideEffects` too. With v0.21.2 to v0.21.4 an import by name threw before Rolldown v1.0.2 (Vite v8.0.14), and with later versions some imports through another file or package which re-exports this one did, eg. an `import * as` of a file with `export * from "@nevware21/ts-utils"` which is used as an object
   - **Known issue:** With Rolldown v1.0.2 to v1.1.1 (Vite v8.0.14 to v8.0.16) a bundle which is split into chunks and also requires the package can still throw, eg. `init_ts_utils is not defined`, when one chunk uses an `import * as` of the package as an object, eg. `const { arrSlice } = utils`, and another chunk imports the package too. Most of these cases also throw with v0.21.4, but with your own conditions which have `browser` and not `module` it now also happens when the other chunk imports a function by its name through a file which re-exports the package. Update Rolldown to v1.1.2 (Vite to v8.1.0) or later, or set `strictExecutionOrder: true` in its `output` options, see [One Copy for an Import and a `require()`](./docs/build-selection.md#one-copy-for-an-import-and-a-require)
@@ -17,6 +23,8 @@
 - [#743](https://github.com/nevware21/ts-utils/pull/743) A Vite 6 or 7 build for the browser uses the ES module for an import again when you set your own conditions with `browser` and without `module`, eg. `["es2020", "browser"]`, as the package's `browser` field now also replaces each `dist/<build>/mod/browser.js`
   - Since v0.21.2 it used the UMD module, so an `import("@nevware21/ts-utils")` didn't have the functions (eg. `isString is not a function`) and an import by name added the whole package (~52 kB minified with the ES5 build). A build which also requires the package now has one copy of it, not two
   - A server (SSR) build for Node which bundles the package, and Rolldown's `neutral` platform, still need `module` in the conditions, see [One Copy for an Import and a `require()`](./docs/build-selection.md#one-copy-for-an-import-and-a-require)
+
+[Full Changelog](https://github.com/nevware21/ts-utils/compare/0.21.4...0.21.5)
 
 # v0.21.4 Dec 28th, 2026
 
