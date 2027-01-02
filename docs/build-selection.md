@@ -125,20 +125,31 @@ For the last row an import gets `dist/<build>/mod/browser.js` and a `require()` 
 In v0.21.2 to v0.21.4 these bundles which both import and require the package throw, eg. `arrSlice is not a function` (a short name in a minified bundle), unless the `require()` runs first:
 
 - An esbuild bundle for the browser, when you set your own `conditions` without `module`, `node` or `react-native`, or use esbuild before v0.16. esbuild only includes `module` from v0.16, and only when you don't set any conditions
-- A Rolldown or Vite 8 bundle, when you set your own conditions with `browser` and without `module`. Before Rolldown v1.0.2 (Vite v8.0.14) an import by name throws. In later versions only some imports through another file or package which re-exports this one do, eg. an `import * as` of a file with `export * from "@nevware21/ts-utils"` which is used as an object
+- A Rolldown or Vite 8 bundle, when you set your own conditions without `module` (for Vite with `browser`). Before Rolldown v1.0.2 (Vite v8.0.14) an import by name throws. In later versions only some imports through another file or package which re-exports this one do, eg. an `import * as` of a file with `export * from "@nevware21/ts-utils"` which is used as an object
 
 Update the package, or add `module` to the conditions (for Wrangler set the `WRANGLER_BUILD_CONDITIONS` environment variable to `workerd,worker,browser,module`).
 
-An import through another file which re-exports this package (of another package, or of your application) can still throw in an esbuild, Rolldown or Vite 8 bundle which also requires it, also with the bundler's default conditions. Which imports throw depends on the bundler's version and on how the file re-exports the package. Both of these work in every version we tested (esbuild v0.15.18 to v0.28.2, Rolldown v1.0.1 to v1.6.0 and Vite v8.0.13 to v8.4.6), except for some split bundles with Rolldown v1.0.2 to v1.1.1, see below:
+An import through another file which re-exports this package (of another package, or of your application) can still throw in an esbuild, Rolldown or Vite 8 bundle which also requires it, also with the bundler's default conditions. Which imports throw depends on the bundler's version and on how the file re-exports the package. Both of these work in every version we tested (esbuild v0.15.18 to v0.28.2, Rolldown v1.0.1 to v1.6.0 and Vite v8.0.13 to v8.4.6), except for some bundles which Rolldown or Vite 8 splits into chunks, see below:
 
 - Import from `@nevware21/ts-utils` itself
 - Use `export * from "@nevware21/ts-utils"` in the file which re-exports the package, not the names of the exports. If its `package.json` sets `sideEffects` to `false` or to a list, also list every file there which re-exports this package, directly or through another of these files, eg. `"sideEffects": ["./index.js", "./utils.js"]`
 
-If you can't change the import or that file (eg. it's in another package), use one of these settings. In our tests with the same versions each of them fixed all of these imports, and none which already worked stopped working:
+If you can't change the import or that file (eg. it's in another package), use one of these. In our tests with the same versions each of them fixed all of these imports, and none which already worked stopped working, except with CommonJS output which is split into chunks before Rolldown v1.2.1 (Vite v8.2.1), see below:
 
-- With Rolldown or Vite 8 set `strictExecutionOrder: true` in the `output` options. Rolldown then wraps every ES module of the bundle, so they always run in the order of their imports, which makes the bundle larger. In our tests this package added up to ~1.2 kB minified with Rolldown v1.6.0. With v1.0.1 to v1.1.2 it added up to ~10 kB to an import by name in a split bundle, and up to ~57 kB to an entry of one with an import which nothing uses
+- With esbuild and Wrangler add a CommonJS file which requires this package to your application, and make it the first import of each of your entry files, so the ES module runs before the code which uses it. This needs no option of the bundler (Wrangler has neither of the esbuild settings below), and adds almost nothing to a bundle which already requires the package. If the `package.json` of your application sets `sideEffects`, add this file to the list (instead of `false` use `["./load-ts-utils.cjs"]`), as otherwise esbuild leaves it out. With `splitting: true` also make it the first import of each file which uses the package while it loads, as esbuild can move that file to a chunk which runs before your entry file
+- With Rolldown or Vite 8 set `strictExecutionOrder: true` in the `output` options. Rolldown then wraps every ES module of the bundle, so they always run in the order of their imports, which makes the bundle larger. In our tests this package added up to ~1.2 kB minified with Rolldown v1.6.0. With v1.0.1 to v1.1.2 it added up to ~10 kB to an import by name in a split bundle, and up to ~57 kB to an entry of one with an import which nothing uses. Don't set it for CommonJS output which is split into chunks before Rolldown v1.2.1 (Vite v8.2.1), as more of these bundles throw with it
 - With esbuild set `ignoreAnnotations: true` (`--ignore-annotations`). esbuild then ignores the `sideEffects` and the `/* @__PURE__ */` comments of every package, so the bundle can have more of your other packages. This package adds nothing more to a bundle which also requires it, as that already has all of it, but one which only imports it gets ~11 kB larger
 - With esbuild's JavaScript API you can use a plugin instead, which only marks the files of the packages that re-export this one as having side effects, so the rest of the bundle doesn't change
+
+```js
+// load-ts-utils.cjs, for esbuild and Wrangler
+require("@nevware21/ts-utils");
+```
+
+```js
+// The first line of each entry file
+import "./load-ts-utils.cjs";
+```
 
 ```js
 // rolldown.config.js
@@ -179,12 +190,19 @@ const keepReExports = {
 
 With v0.21.2 to v0.21.4 also add `module` to the conditions, as above.
 
-With Rolldown v1.0.2 to v1.1.1 (Vite v8.0.14 to v8.0.16) a bundle which is split into chunks and also requires the package can still throw, eg. `init_ts_utils is not defined`, also after you update this package. This happens when one chunk uses an `import * as` as an object, eg. `const { arrSlice } = utils`, in one of these cases:
+A Rolldown or Vite 8 bundle which is split into chunks and also requires the package can still throw, eg. `init_ts_utils is not defined`, also after you update this package.
 
-- It is an `import * as` of `@nevware21/ts-utils` itself, another chunk imports the package too, and you set your own conditions with `browser` and without `module`
+With ES module output this happens with Rolldown v1.0.2 to v1.1.1 (Vite v8.0.14 to v8.0.16), when one chunk uses an `import * as` as an object, eg. `const { arrSlice } = utils`, in one of these cases:
+
+- It is an `import * as` of `@nevware21/ts-utils` itself, another chunk imports the package too, and you set your own conditions without `module` (for Vite with `browser`)
 - It is an `import * as` of a file with `export * from "@nevware21/ts-utils"`, and another chunk imports the same file, also with the default conditions
 
 Update Rolldown to v1.1.2 (Vite to v8.1.0) or later. If you can't, set `strictExecutionOrder: true` as above, or add `module` to the conditions and use the `import * as` of `@nevware21/ts-utils` itself.
+
+With CommonJS output (`format: "cjs"`) it happens with more imports. Before Rolldown v1.2.1 (Vite v8.2.1) this includes an import by name, eg. when two chunks import a function and a third one requires the package, and you set your own conditions without `module` (for Vite with `browser`). With every version, also with the default conditions, a chunk which is loaded with `import()` can throw, eg. `arrSlice is not a function`, when the `require()` is in the entry and hasn't run yet:
+
+- Update Rolldown to v1.2.1 (Vite to v8.2.1) or later, and set `strictExecutionOrder: true` as above
+- If you can't update don't set it, as more of these bundles throw with it. Instead keep `module` in the conditions, import from `@nevware21/ts-utils` itself, and make `load-ts-utils.cjs` (see above) the first import of each entry file
 
 In v0.21.2 to v0.21.4 a Vite 6 or 7 build gets the UMD module for an import when you set your own conditions with `browser` and without `module`, also when nothing requires the package:
 
