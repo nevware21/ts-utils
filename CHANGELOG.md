@@ -6,6 +6,10 @@
 
 ### Bug Fixes
 
+- [#747](https://github.com/nevware21/ts-utils/issues/747) `safe()` now returns an object without a prototype, so an `e` or `v` property which a page or another library added to `Object.prototype` is no longer taken for the error or the value of its result. With an `e` a call which succeeded looked like one which threw (`"e" in result`), and with a `v` a call which threw returned the added value, eg. `isWebWorker()` returned `true` in Node
+  - The result no longer has the `Object.prototype` methods, so use `"e" in result` or `objHasOwnProperty(result, "e")`, not `result.hasOwnProperty("e")`, which now throws. A comparison which also checks the prototype (eg. Node's `assert.deepStrictEqual`) no longer matches a plain object
+  - Each call takes a little longer (~30 ns with Node 22)
+
 # v0.21.5 Jan 1st, 2027
 
 ## Changelog
