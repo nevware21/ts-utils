@@ -22,12 +22,27 @@ If making a large change we request that you open an [issue][GitHubIssue] first.
 	npm install
 	```
 
+	The build uses Rollup 5, which needs Node.js 22.22 or later. To build with an earlier Node.js (eg. 18 or 20), install Rollup 4 after each `npm install`. The `cleanBuild` and `prep-release` scripts always need Node.js 22.22 or later.
+
+	```
+	npm install --no-save rollup@4
+	```
+
 3. Build
 
 	Rebuilding also runs all of the tests in node, browser, a web worker and generates the typedoc docs.
 
 	```
 	npm run rebuild
+	```
+
+	With an earlier Node.js (eg. 18 or 20) run these instead, as the `size` step of `rebuild` needs Node.js 22.18 or later.
+
+	```
+	npm run build
+	npm run test
+	npm run size-check
+	npm run bundle-check
 	```
 
 
@@ -65,6 +80,8 @@ This will build and run all of the tests in node and in headless chromium.
 	```
 	npm run rebuild
 	```
+
+With an earlier Node.js (eg. 18 or 20) run the commands in step 3 of [Clone and setup](#clone-and-setup) instead.
 
 
 If you are changing package versions or adding/removing any package dependencies, run> **npm install** before building. Please check-in any files that change under docs\ folder.

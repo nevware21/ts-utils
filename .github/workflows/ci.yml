@@ -18,6 +18,8 @@ jobs:
       NODE_OPTIONS: --max-old-space-size=8192    
 
     strategy:
+      # Run every version when one fails, as the versions don't all use the same Rollup (see "Use Rollup 4")
+      fail-fast: false
       matrix:
         node: [ 18, 20, 22, 24 ]
         # See supported Node.js release schedule at https://nodejs.org/en/about/releases/
@@ -29,6 +31,10 @@ jobs:
       with:
         node-version: ${{ matrix.node }}
     - run: npm install
+    # Rollup 5 needs Node 22.22 or later (it fails to start on Node 18), so the earlier versions build and check with Rollup 4
+    - name: Use Rollup 4
+      if: matrix.node < 22
+      run: npm install --no-save rollup@4
     - name: Build
       run: npm run build --verbose
       timeout-minutes: 15
