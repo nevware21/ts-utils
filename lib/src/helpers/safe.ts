@@ -1,4 +1,3 @@
-import { fnApply } from "../funcs/funcs";
 /*
  * @nevware21/ts-utils
  * https://github.com/nevware21/ts-utils
@@ -6,6 +5,9 @@ import { fnApply } from "../funcs/funcs";
  * Copyright (c) 2022 NevWare21 Solutions LLC
  * Licensed under the MIT license.
  */
+
+import { fnApply } from "../funcs/funcs";
+import { _objCreateNull } from "../internal/own_props";
 
 /**
  * Infers the return type of the specified function
@@ -39,13 +41,17 @@ export interface ISafeReturn<T extends (...args: any) => R, R = SafeReturnType<T
  * block and the result returned wrapped in an {@link ISafeReturn} instance. If the function call throws an
  * exception the {@link ISafeReturn.e | error} property will contain the exception otherwise the {@link ISafeReturn.v | value}
  * property will contain the value returned from the function.
+ *
+ * The result only has the property which was set, and it has no prototype, so a property which was added to
+ * `Object.prototype` is never taken for the error or the value. As it also doesn't have the `Object.prototype` methods
+ * use `"e" in result` or {@link objHasOwnProperty} to check for an error, not `result.hasOwnProperty("e")`.
  * @since 0.10.5
  * @group Safe
  * @typeParam F - The type of the function to call
  * @typeParam R - The return type of the function to call
  * @param func - The function to call
  * @param argArray - An array of the arguments to pass to the function
- * @returns The return value of the function or undefined if an exception is thrown
+ * @returns An object without a prototype, which has either the value returned by the function or the error it threw
  * @example
  * ```ts
  * let result = safe((value: string) => {
@@ -62,11 +68,14 @@ export interface ISafeReturn<T extends (...args: any) => R, R = SafeReturnType<T
  * ```
  */
 export function safe<F extends (...args: any[]) => R, R = ReturnType<F>>(func: F, argArray?: any[]): ISafeReturn<F, R> {
+    // Without a prototype, so the property which isn't set can't be inherited from Object.prototype
+    let result: ISafeReturn<F, R> = _objCreateNull();
+
     try {
-        return {
-            v: fnApply(func, this, argArray)
-        };
+        result.v = fnApply(func, this, argArray);
     } catch (e) {
-        return { e };
+        result.e = e;
     }
+
+    return result;
 }
